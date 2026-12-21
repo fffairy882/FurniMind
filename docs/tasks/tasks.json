@@ -55,7 +55,7 @@
     {
       "id": "T05",
       "owner": "P0",
-      "status": "pending",
+      "status": "done",
       "depends_on": [
         "T04"
       ],
@@ -63,12 +63,13 @@
       "acceptance": [
         "远程源码和在线访问实测"
       ],
-      "blocked_by": "用户登录 GitHub"
+      "blocked_by": "",
+      "evidence": "docs/evidence/T05.md"
     },
     {
       "id": "T06",
       "owner": "P0",
-      "status": "pending",
+      "status": "in_progress",
       "depends_on": [
         "T04"
       ],
@@ -76,7 +77,32 @@
       "acceptance": [
         "链接、任务同步、成员加入"
       ],
-      "blocked_by": "用户登录飞书"
+      "blocked_by": "飞书未找到两名成员账号，等待成员申请协作权限",
+      "evidence": "docs/evidence/T06.md"
+    },
+    {
+      "id": "T08",
+      "owner": "B",
+      "status": "pending",
+      "depends_on": [
+        "T02"
+      ],
+      "deliverable": "成员实际试用与建模成果核实",
+      "acceptance": [
+        "体验在线系统并确认分工"
+      ]
+    },
+    {
+      "id": "T09",
+      "owner": "C",
+      "status": "pending",
+      "depends_on": [
+        "T03"
+      ],
+      "deliverable": "成员实际试用与交互成果核实",
+      "acceptance": [
+        "体验在线系统并确认分工"
+      ]
     }
   ]
 }
