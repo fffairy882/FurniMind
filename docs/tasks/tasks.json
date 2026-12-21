@@ -1,1 +1,82 @@
-{"version":1,"tasks":[{"id":"T01","owner":"A","status":"in_progress","depends_on":[],"deliverable":"src/optimizer.js","acceptance":["运行固定种子优化，检查多方案与预算约束"]},{"id":"T02","owner":"B","status":"in_progress","depends_on":[],"deliverable":"src/geometry.js","acceptance":["生成尺寸一致的部件及STL、BOM、SVG"]},{"id":"T03","owner":"C","status":"in_progress","depends_on":["T01","T02"],"deliverable":"index.html, style.css, src/app.js","acceptance":["浏览器需求-优化-展示-导出链路"]},{"id":"T04","owner":"P0","status":"pending","depends_on":["T01","T02","T03"],"deliverable":"tests, evidence","acceptance":["独立测试，联调和评审"]}]}
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "T01",
+      "owner": "A",
+      "status": "done",
+      "depends_on": [],
+      "deliverable": "src/optimizer.js",
+      "acceptance": [
+        "运行固定种子优化，检查多方案与预算约束"
+      ],
+      "evidence": "docs/evidence/T01.md"
+    },
+    {
+      "id": "T02",
+      "owner": "B",
+      "status": "done",
+      "depends_on": [],
+      "deliverable": "src/geometry.js",
+      "acceptance": [
+        "生成尺寸一致的部件及STL、BOM、SVG"
+      ],
+      "evidence": "docs/evidence/T02.md"
+    },
+    {
+      "id": "T03",
+      "owner": "C",
+      "status": "done",
+      "depends_on": [
+        "T01",
+        "T02"
+      ],
+      "deliverable": "index.html, style.css, src/app.js",
+      "acceptance": [
+        "浏览器需求-优化-展示-导出链路"
+      ],
+      "evidence": "docs/evidence/T03.md"
+    },
+    {
+      "id": "T04",
+      "owner": "P0",
+      "status": "done",
+      "depends_on": [
+        "T01",
+        "T02",
+        "T03"
+      ],
+      "deliverable": "tests, evidence",
+      "acceptance": [
+        "独立测试，联调和评审"
+      ],
+      "evidence": "docs/evidence/T04.md"
+    },
+    {
+      "id": "T05",
+      "owner": "P0",
+      "status": "pending",
+      "depends_on": [
+        "T04"
+      ],
+      "deliverable": "GitHub 仓库与 Pages 地址",
+      "acceptance": [
+        "远程源码和在线访问实测"
+      ],
+      "blocked_by": "用户登录 GitHub"
+    },
+    {
+      "id": "T06",
+      "owner": "P0",
+      "status": "pending",
+      "depends_on": [
+        "T04"
+      ],
+      "deliverable": "飞书任务看板",
+      "acceptance": [
+        "链接、任务同步、成员加入"
+      ],
+      "blocked_by": "用户登录飞书"
+    }
+  ]
+}
