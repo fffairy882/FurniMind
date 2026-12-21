@@ -1,0 +1,304 @@
+{
+  "request": {
+    "width": 1800,
+    "height": 2400,
+    "depth": 500,
+    "budget": 1500,
+    "weights": {
+      "storage": 0.4,
+      "cost": 0.3,
+      "stability": 0.3
+    },
+    "needs": {
+      "desk": true,
+      "storage": true,
+      "display": true
+    },
+    "seed": 42
+  },
+  "candidate": {
+    "design": {
+      "bays": 2,
+      "deskBay": 0,
+      "shelves": [
+        2,
+        6
+      ],
+      "thickness": 18,
+      "material": "plywood",
+      "backPanel": true
+    },
+    "metrics": {
+      "cost": 1377.34,
+      "storage": 100,
+      "stability": 77.68,
+      "materialArea": 13.334,
+      "violations": []
+    },
+    "score": 65.76,
+    "feasible": true,
+    "penalty": 0,
+    "rank": 0,
+    "crowding": 0.7057927254861884
+  },
+  "geometry": {
+    "parts": [
+      {
+        "id": "upright-0",
+        "name": "侧板",
+        "x": -891,
+        "y": 1200,
+        "z": 0,
+        "w": 18,
+        "h": 2400,
+        "d": 500,
+        "material": "plywood"
+      },
+      {
+        "id": "upright-1",
+        "name": "竖隔板",
+        "x": 0,
+        "y": 1200,
+        "z": 0,
+        "w": 18,
+        "h": 2400,
+        "d": 500,
+        "material": "plywood"
+      },
+      {
+        "id": "upright-2",
+        "name": "侧板",
+        "x": 891,
+        "y": 1200,
+        "z": 0,
+        "w": 18,
+        "h": 2400,
+        "d": 500,
+        "material": "plywood"
+      },
+      {
+        "id": "bottom-0",
+        "name": "底板",
+        "x": -445.5,
+        "y": 9,
+        "z": 3,
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood"
+      },
+      {
+        "id": "top-0",
+        "name": "顶板",
+        "x": -445.5,
+        "y": 2391,
+        "z": 3,
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood"
+      },
+      {
+        "id": "worktop-0",
+        "name": "桌板",
+        "x": -445.5,
+        "y": 731,
+        "z": 3,
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood"
+      },
+      {
+        "id": "shelf-1-0",
+        "name": "层板",
+        "x": -445.5,
+        "y": 1287.3333333333335,
+        "z": 3,
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood"
+      },
+      {
+        "id": "shelf-2-0",
+        "name": "层板",
+        "x": -445.5,
+        "y": 1834.6666666666667,
+        "z": 3,
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood"
+      },
+      {
+        "id": "back-0",
+        "name": "背板",
+        "x": -445.5,
+        "y": 1200,
+        "z": -247,
+        "w": 873,
+        "h": 2364,
+        "d": 6,
+        "material": "plywood"
+      },
+      {
+        "id": "bottom-1",
+        "name": "底板",
+        "x": 445.5,
+        "y": 9,
+        "z": 3,
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood"
+      },
+      {
+        "id": "top-1",
+        "name": "顶板",
+        "x": 445.5,
+        "y": 2391,
+        "z": 3,
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood"
+      },
+      {
+        "id": "shelf-1-1",
+        "name": "层板",
+        "x": 445.5,
+        "y": 355.7142857142857,
+        "z": 3,
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood"
+      },
+      {
+        "id": "shelf-2-1",
+        "name": "层板",
+        "x": 445.5,
+        "y": 693.4285714285714,
+        "z": 3,
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood"
+      },
+      {
+        "id": "shelf-3-1",
+        "name": "层板",
+        "x": 445.5,
+        "y": 1031.142857142857,
+        "z": 3,
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood"
+      },
+      {
+        "id": "shelf-4-1",
+        "name": "层板",
+        "x": 445.5,
+        "y": 1368.857142857143,
+        "z": 3,
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood"
+      },
+      {
+        "id": "shelf-5-1",
+        "name": "层板",
+        "x": 445.5,
+        "y": 1706.5714285714287,
+        "z": 3,
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood"
+      },
+      {
+        "id": "shelf-6-1",
+        "name": "层板",
+        "x": 445.5,
+        "y": 2044.2857142857142,
+        "z": 3,
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood"
+      },
+      {
+        "id": "back-1",
+        "name": "背板",
+        "x": 445.5,
+        "y": 1200,
+        "z": -247,
+        "w": 873,
+        "h": 2364,
+        "d": 6,
+        "material": "plywood"
+      }
+    ],
+    "bom": [
+      {
+        "name": "侧板",
+        "w": 18,
+        "h": 2400,
+        "d": 500,
+        "material": "plywood",
+        "quantity": 2
+      },
+      {
+        "name": "竖隔板",
+        "w": 18,
+        "h": 2400,
+        "d": 500,
+        "material": "plywood",
+        "quantity": 1
+      },
+      {
+        "name": "底板",
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood",
+        "quantity": 2
+      },
+      {
+        "name": "顶板",
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood",
+        "quantity": 2
+      },
+      {
+        "name": "桌板",
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood",
+        "quantity": 1
+      },
+      {
+        "name": "层板",
+        "w": 873,
+        "h": 18,
+        "d": 494,
+        "material": "plywood",
+        "quantity": 8
+      },
+      {
+        "name": "背板",
+        "w": 873,
+        "h": 2364,
+        "d": 6,
+        "material": "plywood",
+        "quantity": 2
+      }
+    ]
+  }
+}

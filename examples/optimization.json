@@ -1,0 +1,306 @@
+{
+  "history": [
+    {
+      "generation": 0,
+      "best": 64.67,
+      "mean": 57.96
+    },
+    {
+      "generation": 1,
+      "best": 65.19,
+      "mean": 57.47
+    },
+    {
+      "generation": 2,
+      "best": 65.76,
+      "mean": 58.69
+    },
+    {
+      "generation": 3,
+      "best": 65.76,
+      "mean": 57.64
+    },
+    {
+      "generation": 4,
+      "best": 65.76,
+      "mean": 57.98
+    },
+    {
+      "generation": 5,
+      "best": 65.76,
+      "mean": 59.04
+    },
+    {
+      "generation": 6,
+      "best": 65.76,
+      "mean": 59.51
+    },
+    {
+      "generation": 7,
+      "best": 65.76,
+      "mean": 59.64
+    },
+    {
+      "generation": 8,
+      "best": 65.76,
+      "mean": 58.95
+    },
+    {
+      "generation": 9,
+      "best": 65.76,
+      "mean": 58.15
+    },
+    {
+      "generation": 10,
+      "best": 65.76,
+      "mean": 58.15
+    },
+    {
+      "generation": 11,
+      "best": 65.76,
+      "mean": 57.96
+    },
+    {
+      "generation": 12,
+      "best": 65.76,
+      "mean": 57.53
+    },
+    {
+      "generation": 13,
+      "best": 65.76,
+      "mean": 57.14
+    },
+    {
+      "generation": 14,
+      "best": 65.76,
+      "mean": 57.14
+    },
+    {
+      "generation": 15,
+      "best": 65.76,
+      "mean": 57.14
+    },
+    {
+      "generation": 16,
+      "best": 65.76,
+      "mean": 57.08
+    },
+    {
+      "generation": 17,
+      "best": 65.76,
+      "mean": 57.08
+    },
+    {
+      "generation": 18,
+      "best": 65.76,
+      "mean": 57.23
+    },
+    {
+      "generation": 19,
+      "best": 65.76,
+      "mean": 57.41
+    },
+    {
+      "generation": 20,
+      "best": 65.76,
+      "mean": 57.28
+    },
+    {
+      "generation": 21,
+      "best": 65.76,
+      "mean": 57.14
+    },
+    {
+      "generation": 22,
+      "best": 65.76,
+      "mean": 57.41
+    },
+    {
+      "generation": 23,
+      "best": 65.76,
+      "mean": 57.29
+    },
+    {
+      "generation": 24,
+      "best": 65.76,
+      "mean": 56.95
+    }
+  ],
+  "baseline": {
+    "design": {
+      "bays": 2,
+      "deskBay": 0,
+      "shelves": [
+        2,
+        2
+      ],
+      "thickness": 18,
+      "material": "plywood",
+      "backPanel": false
+    },
+    "metrics": {
+      "cost": 950.78,
+      "storage": 64.67,
+      "stability": 62.68,
+      "materialArea": 7.529,
+      "violations": []
+    },
+    "score": 55.66,
+    "feasible": true,
+    "penalty": 0,
+    "rank": 0,
+    "crowding": null
+  },
+  "solutions": [
+    {
+      "design": {
+        "bays": 2,
+        "deskBay": 0,
+        "shelves": [
+          2,
+          6
+        ],
+        "thickness": 18,
+        "material": "plywood",
+        "backPanel": true
+      },
+      "metrics": {
+        "cost": 1377.34,
+        "storage": 100,
+        "stability": 77.68,
+        "materialArea": 13.334,
+        "violations": []
+      },
+      "score": 65.76,
+      "feasible": true,
+      "penalty": 0,
+      "rank": 0,
+      "crowding": 0.7057927254861884
+    },
+    {
+      "design": {
+        "bays": 2,
+        "deskBay": 0,
+        "shelves": [
+          3,
+          5
+        ],
+        "thickness": 18,
+        "material": "plywood",
+        "backPanel": false
+      },
+      "metrics": {
+        "cost": 1171.57,
+        "storage": 100,
+        "stability": 62.68,
+        "materialArea": 9.274,
+        "violations": []
+      },
+      "score": 65.37,
+      "feasible": true,
+      "penalty": 0,
+      "rank": 0,
+      "crowding": null
+    },
+    {
+      "design": {
+        "bays": 2,
+        "deskBay": 1,
+        "shelves": [
+          2,
+          5
+        ],
+        "thickness": 18,
+        "material": "plywood",
+        "backPanel": false
+      },
+      "metrics": {
+        "cost": 1116.37,
+        "storage": 97,
+        "stability": 62.68,
+        "materialArea": 8.838,
+        "violations": []
+      },
+      "score": 65.28,
+      "feasible": true,
+      "penalty": 0,
+      "rank": 0,
+      "crowding": 0.02728667010578294
+    },
+    {
+      "design": {
+        "bays": 2,
+        "deskBay": 1,
+        "shelves": [
+          2,
+          5
+        ],
+        "thickness": 18,
+        "material": "plywood",
+        "backPanel": true
+      },
+      "metrics": {
+        "cost": 1322.74,
+        "storage": 95.84,
+        "stability": 77.68,
+        "materialArea": 12.903,
+        "violations": []
+      },
+      "score": 65.19,
+      "feasible": true,
+      "penalty": 0,
+      "rank": 0,
+      "crowding": 0.04698201977184532
+    },
+    {
+      "design": {
+        "bays": 2,
+        "deskBay": 1,
+        "shelves": [
+          3,
+          5
+        ],
+        "thickness": 21,
+        "material": "plywood",
+        "backPanel": false
+      },
+      "metrics": {
+        "cost": 1345.4,
+        "storage": 100,
+        "stability": 66.11,
+        "materialArea": 9.245,
+        "violations": []
+      },
+      "score": 62.92,
+      "feasible": true,
+      "penalty": 0,
+      "rank": 0,
+      "crowding": null
+    },
+    {
+      "design": {
+        "bays": 2,
+        "deskBay": 0,
+        "shelves": [
+          3,
+          4
+        ],
+        "thickness": 21,
+        "material": "plywood",
+        "backPanel": false
+      },
+      "metrics": {
+        "cost": 1282.14,
+        "storage": 96.5,
+        "stability": 66.11,
+        "materialArea": 8.811,
+        "violations": []
+      },
+      "score": 62.79,
+      "feasible": true,
+      "penalty": 0,
+      "rank": 0,
+      "crowding": 0.03313119954373988
+    }
+  ]
+}
