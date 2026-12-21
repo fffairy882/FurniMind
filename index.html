@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从空间需求到可计算、可迭代的模块化家具方案">
+  <title>FurniMind · 家具智能设计工作台</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="logo" aria-hidden="true">F</div><div><strong>FurniMind</strong><small>模块化家具智能设计</small></div></div>
+  <div class="workspace-name">设计工作台 <span>/</span> 模块化家具</div>
+  <div class="system-state"><span class="signal"></span> 本地计算引擎</div>
+</header>
+<main class="workspace">
+  <aside class="sidebar">
+    <div class="side-heading"><span class="eyebrow">DESIGN BRIEF</span><h1>设计需求</h1><p>定义空间与偏好，启动智能设计。</p></div>
+    <section class="section">
+      <label for="intent" class="field-title">自然语言需求</label>
+      <textarea id="intent" rows="4">我有一面宽1800mm、高2400mm的墙，深度500mm，希望在1500元预算内设计兼顾学习、收纳和展示的组合家具。</textarea>
+      <button type="button" class="secondary full" id="parse">解析需求 <span>↗</span></button>
+    </section>
+    <section class="section">
+      <h2>空间约束</h2>
+      <div class="dimensions">
+        <label>宽度 <div class="input-wrap"><input id="width" type="number" min="900" max="3000" step="10" value="1800"><span>mm</span></div></label>
+        <label>高度 <div class="input-wrap"><input id="height" type="number" min="1200" max="2600" step="10" value="2400"><span>mm</span></div></label>
+        <label>深度 <div class="input-wrap"><input id="depth" type="number" min="300" max="800" step="10" value="500"><span>mm</span></div></label>
+        <label>预算 <div class="input-wrap"><input id="budget" type="number" min="300" max="15000" step="50" value="1500"><span>元</span></div></label>
+      </div>
+    </section>
+    <section class="section">
+      <h2>功能需求</h2>
+      <div class="checks">
+        <label><input type="checkbox" id="desk" checked> 学习办公</label>
+        <label><input type="checkbox" id="storage" checked> 开放收纳</label>
+        <label><input type="checkbox" id="display" checked> 艺术展示</label>
+      </div>
+    </section>
+    <section class="section">
+      <h2>评价偏好 <small>权重</small></h2>
+      <label class="range-label">空间利用率 <output id="storageOut">40</output></label><input type="range" id="storageWeight" min="0" max="100" value="40">
+      <label class="range-label">成本优先 <output id="costOut">30</output></label><input type="range" id="costWeight" min="0" max="100" value="30">
+      <label class="range-label">结构合理性 <output id="stabilityOut">30</output></label><input type="range" id="stabilityWeight" min="0" max="100" value="30">
+      <label class="seed">随机种子 <input id="seed" type="number" min="1" max="2147483647" value="42"></label>
+    </section>
+    <div class="sidebar-footer"><button type="button" class="primary full" id="run">生成与优化方案 <span>→</span></button><p id="notice" role="status">准备就绪。</p></div>
+  </aside>
+  <section class="main-panel">
+    <div class="panel-title">
+      <div><span class="eyebrow">GENERATIVE DESIGN</span><h2>设计方案工作台</h2><p>多目标优化 · 参数化建模 · 工程交付</p></div>
+      <button id="downloadProject" class="secondary">导出设计档案 <span>↓</span></button>
+    </div>
+    <div class="steps" aria-label="智能体协作流程">
+      <div class="step"><b>01</b><div><strong>需求分析</strong><small>解析空间与意图</small></div></div>
+      <span class="step-arrow">→</span>
+      <div class="step"><b>02</b><div><strong>方案生成</strong><small>组合模块与材料</small></div></div>
+      <span class="step-arrow">→</span>
+      <div class="step"><b>03</b><div><strong>设计评价</strong><small>约束与指标校验</small></div></div>
+      <span class="step-arrow">→</span>
+      <div class="step"><b>04</b><div><strong>优化决策</strong><small>迭代与方案筛选</small></div></div>
+    </div>
+    <div class="content-grid">
+      <section class="card viewport">
+        <div class="card-heading"><div><span class="eyebrow">3D VIEWPORT</span><h3>空间参数化模型</h3></div><span id="modelTag" class="pill">等待生成</span></div>
+        <div class="view-body">
+          <canvas id="model" tabindex="0" aria-label="家具三维模型，拖动或方向键旋转，滚轮缩放"></canvas>
+          <div class="view-tools"><button id="front" title="正视图">正视</button><button id="iso" title="轴测视图">轴测</button><button id="zoomIn" title="放大">＋</button><button id="zoomOut" title="缩小">−</button></div>
+          <span class="view-hint">拖动旋转 · 滚轮缩放</span>
+        </div>
+        <div class="view-footer"><span id="dimensionsSummary">—</span><span id="partSummary">—</span></div>
+      </section>
+      <section class="card results">
+        <div class="card-heading"><div><span class="eyebrow">CANDIDATES</span><h3>候选方案</h3></div><span id="candidateCount" class="pill">0</span></div>
+        <div id="candidates" class="candidates" aria-live="polite"></div>
+        <div class="metric-detail" id="metricDetail"></div>
+      </section>
+    </div>
+    <div class="analysis-grid">
+      <section class="card chart-card">
+        <div class="card-heading"><div><span class="eyebrow">OPTIMIZATION</span><h3>优化迭代曲线</h3></div><span id="generationCount" class="pill">—</span></div>
+        <canvas id="chart" aria-label="迭代最优得分与平均得分曲线"></canvas>
+        <div class="chart-legend"><span><i></i> 最优综合得分</span><span><i></i> 平均综合得分</span><b id="improvement">—</b></div>
+      </section>
+      <section class="card logs-card">
+        <div class="card-heading"><div><span class="eyebrow">AGENT ACTIVITY</span><h3>执行追踪</h3></div><span class="pill"><span class="signal"></span> 本轮记录</span></div>
+        <div id="logs" class="logs" aria-live="polite"></div>
+      </section>
+    </div>
+    <section class="card exports">
+      <div class="card-heading"><div><span class="eyebrow">ENGINEERING OUTPUT</span><h3>工程交付</h3><p>当前选中方案的真实部件与清单。</p></div><div class="export-buttons"><button class="secondary" id="stl">STL 模型 ↓</button><button class="secondary" id="bom">BOM CSV ↓</button><button class="secondary" id="drawing">SVG 图纸 ↓</button></div></div>
+      <div class="table-wrap"><table><thead><tr><th>部件名称</th><th>宽 × 高 × 深（mm）</th><th>材质</th><th>数量</th></tr></thead><tbody id="parts"></tbody></table></div>
+      <p class="disclaimer">成本为材料估算值，结构合理性是规则评分；制造前需结合连接件、荷载等实际工况进行工程验证。</p>
+    </section>
+  </section>
+</main>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
+
