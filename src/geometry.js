@@ -7,14 +7,45 @@ export function buildGeometry(req, design) {
   const { bays, deskBay, shelves, thickness: t, material, backPanel } = design;
   const clear = (W - (bays + 1) * t) / bays;
   const innerDepth = D - (backPanel ? 6 : 0);
+  const hasDeskHeight = design.deskHeight !== undefined && design.deskHeight !== null;
+  const dh = hasDeskHeight ? design.deskHeight : 740;
+  if (hasDeskHeight && (!Number.isFinite(dh) || dh < 700 || dh > 800)) {
+    throw new RangeError('桌面高度 deskHeight 必须介于 700 和 800 mm 之间');
+  }
+  const MODULE_TYPES = new Set(['open','desk','door','drawer','wardrobe','tv']);
+  const modules = design.modules === undefined || design.modules === null ? null : design.modules;
+  if (modules && (!Array.isArray(modules) || modules.length !== bays ||
+      !modules.every(m => m && typeof m === 'object' && MODULE_TYPES.has(m.type) &&
+        (m.shelves === undefined || (Number.isInteger(m.shelves) && m.shelves >= 0))))) {
+    throw new RangeError('模块配置无效：需为长度等于 bays 的合法模块数组');
+  }
+  const shelfCount = i => {
+    if (!modules) return shelves[i];
+    const m = modules[i];
+    if (m.type === 'drawer') return 0; // 抽屉模块的 shelves 表示抽屉个数
+    if (m.type === 'wardrobe' || m.type === 'tv') return m.shelves ?? 0;
+    return m.shelves ?? shelves[i];
+  };
+  if (modules && !Array.from({length:bays},(_,i)=>shelfCount(i))
+      .every(n => Number.isInteger(n) && n >= 0)) {
+    throw new RangeError('模块层板数量无效');
+  }
   if (![W,H,D,t,clear,innerDepth].every(Number.isFinite) ||
       clear <= 0 || H <= 2*t || innerDepth <= 0 || t <= 0 ||
       !Number.isInteger(bays) || bays < 1 ||
       !Array.isArray(shelves) || shelves.length !== bays ||
       !shelves.every(n => Number.isInteger(n) && n >= 0) ||
       !Number.isInteger(deskBay) || deskBay < -1 || deskBay >= bays ||
-      (deskBay >= 0 && (740-t <= t || 740 >= H-t))) {
+      (deskBay >= 0 && (dh-t <= t || dh >= H-t))) {
     throw new RangeError('家具几何参数无效，无法生成板件');
+  }
+  if (hasDeskHeight) {
+    for (let i = 0; i < bays; i++) {
+      const start = i === deskBay || modules?.[i]?.type === 'desk' ? dh : t;
+      if ((H-t-start)/(shelfCount(i)+1) <= t+1) {
+        throw new RangeError('家具几何参数无效，无法生成板件');
+      }
+    }
   }
 
   const parts = [];
@@ -33,14 +64,78 @@ export function buildGeometry(req, design) {
     panel('bottom', '底板', t/2);
     panel('top', '顶板', H-t/2);
 
-    const isDesk = i === deskBay;
-    if (isDesk) panel('worktop', '桌板', 740-t/2);
-    const shelfStart = isDesk ? 740 : t;
-    for (let j = 1; j <= shelves[i]; j++) {
-      const center = shelfStart + (H-t-shelfStart)*j/(shelves[i]+1);
+    const isDesk = i === deskBay || modules?.[i]?.type === 'desk';
+    if (isDesk) panel('worktop', '桌板', dh-t/2);
+    const shelfStart = isDesk ? dh : t;
+    const nShelves = shelfCount(i);
+    for (let j = 1; j <= nShelves; j++) {
+      const center = shelfStart + (H-t-shelfStart)*j/(nShelves+1);
       panel('shelf-'+j, '层板', center);
     }
     if (backPanel) add('back-'+i, '背板', x,H/2,-D/2+3,clear,H-2*t,6);
+  }
+
+  // 模块附加板件：柜门、抽屉盒、挂衣杆、电视背板，均位于柜体外侧或空腔内，零体积重叠。
+  if (modules) {
+    for (let i = 0; i < bays; i++) {
+      const type = modules[i].type;
+      if (type !== 'door' && type !== 'drawer' && type !== 'wardrobe' && type !== 'tv') continue;
+      const left = -W/2 + t + i*(clear+t), right = left + clear, cx = left + clear/2;
+      const frontZ = D/2, backZ = backPanel ? -D/2 + 6 : -D/2;
+      const horizontalY = parts.filter(p =>
+        (p.name === '底板' || p.name === '顶板' || p.name === '层板' || p.name === '桌板') &&
+        p.x - p.w/2 >= left - 0.01 && p.x + p.w/2 <= right + 0.01)
+        .map(p => [p.y - p.h/2, p.y + p.h/2]).sort((a,b) => a[0] - b[0]);
+      const gaps = [];
+      let cursor = t;
+      for (const [lo,hi] of horizontalY) {
+        if (lo > cursor) gaps.push([cursor, lo]);
+        cursor = Math.max(cursor, hi);
+      }
+      if (H - t > cursor) gaps.push([cursor, H - t]);
+      const widestGap = gaps.sort((a,b) => (b[1]-b[0]) - (a[1]-a[0]))[0] ?? [t, H-t];
+
+      const addDoors = (prefix, yBottom, yTop) => {
+        const leaves = clear + t > 900 ? 2 : 1, gap = 3;
+        const leafW = leaves === 1 ? clear + t : (clear + t - gap) / 2;
+        for (let k = 0; k < leaves; k++) {
+          const x0 = left - t/2 + k*(leafW + gap);
+          add(prefix+'-'+i+'-'+(k+1), '柜门', x0 + leafW/2, (yBottom+yTop)/2, frontZ + t/2, leafW, yTop - yBottom, t);
+        }
+      };
+
+      if (type === 'door') addDoors('door', t, H - t);
+      if (type === 'wardrobe') {
+        const [g0,g1] = widestGap;
+        if (g1 - g0 >= 60) add('rod-'+i, '挂衣杆', cx, (g0+g1)/2, 0, clear, 25, 25);
+        addDoors('wardrobe-door', t, H - t);
+      }
+      if (type === 'drawer') {
+        const n = Math.max(1, Math.min(4, modules[i].shelves ?? 2));
+        const slotH = (H - 2*t) / n;
+        const zBack = backZ + 6, zFront = frontZ - 2;
+        const boxD = zFront - zBack;
+        for (let k = 0; k < n; k++) {
+          const slotBottom = t + k*slotH, slotTop = slotBottom + slotH;
+          const panelH = slotH - 6, py = (slotBottom + slotTop) / 2;
+          add('drawer-front-'+i+'-'+(k+1), '抽屉面板', cx, py, frontZ + t/2, clear + t, panelH, t);
+          const sideX = [left + 4 + t/2, right - 4 - t/2];
+          sideX.forEach((sx, si) => add('drawer-side-'+i+'-'+(k+1)+'-'+si, '抽屉侧板',
+            sx, py, (zBack + zFront)/2, t, panelH, boxD));
+          const innerW = clear - 8 - 2*t;
+          if (innerW > 20 && boxD > 2*t + 20) {
+            add('drawer-bottom-'+i+'-'+(k+1), '抽屉底板', cx, slotBottom + 3 + t/2,
+              (zBack + zFront)/2, innerW, t, boxD - 2*t);
+            add('drawer-back-'+i+'-'+(k+1), '抽屉背板', cx, py, zBack + t/2, innerW, panelH, t);
+          }
+        }
+      }
+      if (type === 'tv') {
+        const [g0,g1] = widestGap;
+        const panelH = Math.min(900, g1 - g0 - 20);
+        if (panelH >= 200) add('tv-back-'+i, '电视背板', cx, (g0+g1)/2, backZ + t/2, clear, panelH, t);
+      }
+    }
   }
 
   const grouped = new Map();
@@ -129,7 +224,8 @@ export function exportSVG(parts, req) {
   const desktop=parts.find(p=>p.name==='桌板');
   if(desktop){
     const x=frontX+(desktop.x+W/2)*s, y=frontY+(H-desktop.y-desktop.h/2)*s;
-    drawings+=line(x,y,x,bottom,'stroke="#527e69" stroke-dasharray="3 3"')+label(x+6,y+20,'740 mm','fill="#527e69" font-size="12"');
+    const deskTop=Number((desktop.y+desktop.h/2).toFixed(1));
+    drawings+=line(x,y,x,bottom,'stroke="#527e69" stroke-dasharray="3 3"')+label(x+6,y+20,deskTop+' mm','fill="#527e69" font-size="12"');
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${pageW}" height="${pageH}" viewBox="0 0 ${pageW} ${pageH}"><title>FurniMind 家具正视与侧视尺寸图</title><defs><marker id="arrow" markerWidth="5" markerHeight="5" refX="2.5" refY="2.5" orient="auto-start-reverse"><path d="M0,0 L5,2.5 L0,5" fill="#315e68"/></marker></defs><rect width="100%" height="100%" fill="white"/><g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#243f4c">${label(50,40,'FurniMind | 家具尺寸图','font-size="23" font-weight="bold"')}${label(50,66,'单位 mm · 组合板件 · 概念设计图','font-size="13"')}${drawings}${label((frontLeft+frontRight)/2,bottom+35,'正视图','text-anchor="middle" font-size="16"')}${label(sideX+D*s/2,bottom+35,'右视图','text-anchor="middle" font-size="16"')}${label(50,700,'板件总数：'+parts.length+'  ·  比例 '+s.toFixed(3)+' px/mm','font-size="14"')}${label(50,725,'供方案比较与建模复核；加工前需确认连接、封边、公差与结构安全。','font-size="12"')}</g></svg>`;
 }

@@ -1,86 +1,86 @@
-# 模块化家具智能设计系统 · FurniMind
+# 面向真实定制需求的全流程智能家具设计系统 · FurniMind V3
 
-面向小空间家具设计，以约束规则、多目标遗传优化和参数化建模实现从个性化需求到工程交付的闭环。用户输入空间尺寸、预算、学习/收纳/展示等功能需求，系统自动搜索多个可行候选，比较成本、收纳能力和结构合理性代理评分，并生成可交互查看的三维家具模型及工程文件。
+FurniMind 以约束规则、人体工学、真实物品装箱、多目标遗传优化和参数化板件建模，完成从「真实使用条件」到「可制造工程交付」的全流程闭环。用户输入身高、空间尺寸、收纳物品、风格与预算，系统生成三种不同布局与外观的方案，按真实板件逐项校验尺寸、结构、舒适度、成本与材料利用率，并输出标准板排料图、连接件孔位、装配动画与完整工程文件。
 
-[在线设计工作台](https://fffairy882.github.io/FurniMind/) · [工程交付样例](examples/) · [多 Agent 协作记录](docs/agent-collaboration.md) · [测试说明](docs/tests.md)
+[在线设计工作台](https://fffairy882.github.io/FurniMind/) · [离线单文件](离线设计工作台.html) · [V3 工程交付样例](examples/v3-demo/) · [V3 接口契约](docs/contracts/V3-contract.md) · [多 Agent 协作记录](docs/agent-collaboration.md) · [测试说明](docs/tests.md)
 
-![实际运行界面](docs/evidence/T03-ui.png)
+![V3 全流程工作台实拍](evidence/v3/01-v3-fullflow.png)
+
+## 一个可复现的真实案例
+
+> 我身高165厘米，想在1.8米宽的空间里设计一个带书桌、书架和储物柜的组合家具，能够放置电脑和30本书，喜欢原木色，预算2000元。
+
+系统真实计算结果（全部由板件几何推算，无虚构数据）：
+
+| 方案 | 布局基因 | 净料成本 | 全流程制造成本 | 标准板利用率 | 物品分配 | 桌面高 | 验证分 |
+|---|---|---|---|---|---|---|---|
+| 均衡工作型 | 2格 / 桌位第2格 / 21mm 多层板 / 背板 | ¥1548.28 | ¥2668.67 | 63.7% | 电脑 1/1、书籍 30/30 | 730mm | 75.9 |
+| 开放展示型 | 2格 / 桌位第1格 / 18mm 竹集成板 | ¥1355.22 | ¥2074.10 | 70.6% | 电脑 1/1、书籍 30/30 | 730mm | 78.4 |
+| 收纳强化型 | 2格 / 桌位第2格 / 21mm 多层板 / 背板 | ¥1485.71 | ¥2246.19 | 71.9% | 电脑 1/1、书籍 30/30 | 730mm | 80.1 |
 
 ## 核心功能
 
-| 功能 | 实际实现 |
-|---|---|
-| 需求解析与约束 | 读取中文尺寸、预算、功能和偏好；检查桌板净宽/净深、层间净高、跨度及预算等规则 |
-| 多目标方案生成 | 默认 48 个初始候选、24 代演化，通过可行性优先、Pareto 等级与综合评分比较不同方案 |
-| 交互三维预览 | 根据选中候选的实际板件尺寸与坐标在 Canvas 中绘制模型，支持旋转、缩放及视角切换 |
-| 优化过程展示 | 候选指标、迭代最佳/平均得分曲线、四个规则驱动阶段的执行日志 |
-| 工程文件交付 | 下载 JSON 设计档案、STL 三维模型、CSV 格式 BOM 板件清单和 SVG 尺寸图 |
+| 环节 | 实际实现 | 关键模块 |
+|---|---|---|
+| 01 需求理解 | 中文尺寸（宽/高/深、mm/cm/米）、身高 → 桌面高/坐高/舒适取物区/站立最大取物高、风格色板、10 类真实物品尺寸与自然数量解析 | `src/requirements.js` |
+| 02 智能设计 | 以 1.0 Pareto 候选为种子，结合三形态模板与确定性局部搜索，生成「均衡工作型 / 开放展示型 / 收纳强化型」三种不同布局；目标融合真实物品落位、人体工学、预算、结构与排料利用率 | `src/design-v3.js`、`src/optimizer.js` |
+| 03 方案验证 | 基于真实板件的逐层物品装箱；简支梁挠度 `δ=5qL⁴/(384EI)`、立板高厚比、跨度、桌板净宽/净深、层间净高、抗倾覆代理；分段列出通过/警告/错误与修复建议；无解时输出具体冲突诊断 | `src/requirements.js`、`src/design-v3.js` |
+| 04 成果交付 | 2440×1220 标准板 MaxRects 排料（4mm 锯缝、按厚度/材料分组）、相邻板件 32mm 系统连接件与孔位、拓扑装配步骤与三维分步动画、整板/封边/五金/工时制造成本、10 类工程文件导出 | `src/manufacturing.js`、`src/geometry.js`、`src/app.js` |
+| 1.0 兼容 | 顶部可切换「经典 1.0」模式；1.0 的 `parseIntent / evaluate / optimize / buildGeometry / exportSTL / exportBOM / exportSVG` 接口与默认输出逐字节不变 | `src/optimizer.js`、`src/geometry.js` |
 
-系统运行时使用浏览器本地的规则与算法模块。改变预算、空间尺寸或评价偏好，可以重新生成候选并切换工程输出。
+三维视图支持轴测 / 正视 / 爆炸图、三种饰面、人体尺度与舒适取物区参照、尺寸标注、旋转缩放，以及装配动画逐步高亮当前板件。
 
 ## 运行与复现
 
-在线使用无需安装。需要本地运行时，在项目根目录使用 Node.js（测试环境 v24.24.0）：
+在线使用无需安装；需要本地运行时使用 Node.js 18+：
 
 ```bash
-node server.mjs
+node server.mjs               # 打开 http://127.0.0.1:4173
+node build-offline.mjs        # 由源码重建双击可运行的 离线设计工作台.html
+node --test                   # 22 项单元与集成测试
+node examples/generate.mjs    # 复现 1.0 五份默认样例
+node examples/generate-v3.mjs # 复现 V3 十三份真实工程样例
+node tests/browser-check.mjs  # Chrome headless 端到端 17 项检查与截图
 ```
 
-打开 `http://127.0.0.1:4173`。执行下列命令可复现测试和默认工程交付样例：
-
-```bash
-node --test
-node examples/generate.mjs
-```
-
-默认需求为 1800 × 2400 × 500 mm、预算 1500 元、三种功能启用、权重 40/30/30、种子 42。实际生成 6 个可行候选，推荐方案估算成本 1377.34 元、综合得分 65.76（固定基准 55.66）、18 个板件。预算降低到 1000 元可以重算；300 元压力测试返回未找到可行方案的提示与冲突信息。
+1.0 默认需求为 1800 × 2400 × 500 mm、预算 1500 元、权重 40/30/30、种子 42，生成 6 个可行候选，推荐方案 ¥1377.34 / 65.76 分 / 18 块板件，与 `examples/` 和 `03_工程交付样例` 逐字节一致。
 
 ## 系统架构
 
 ```mermaid
 flowchart LR
-    UI[用户输入与交互] --> A[optimizer.js<br/>需求解析与多目标优化]
-    A --> C[候选方案与迭代记录]
-    C --> G[geometry.js<br/>参数化板件与 BOM]
-    G --> V[app.js<br/>三维展示与文件下载]
-    V --> UI
+    U[真实需求输入] --> R[requirements.js<br/>尺寸·身高·物品·风格]
+    R --> D[design-v3.js<br/>三布局生成·结构/人体工学验证]
+    D --> G[geometry.js<br/>真实板件与 BOM]
+    G --> M[manufacturing.js<br/>排料·连接件·装配·制造成本]
+    M --> V[app.js<br/>三维场景·验证面板·动画·导出]
+    V --> U
 ```
 
-需求、候选和板件数据通过 [接口契约](docs/design/design.md) 统一。算法与几何采用一致的尺寸公式；模型、材料清单和工程文件由同一组选定参数计算。
+冻结契约见 [V3-contract.md](docs/contracts/V3-contract.md)，1.0 接口契约见 [docs/design/design.md](docs/design/design.md)。所有模块共用 mm / CNY / x向右·y向上·z朝用户的坐标与单位约定。
 
 ## 仓库结构与交付成果
 
 | 路径 | 内容 |
 |---|---|
-| [`src/optimizer.js`](src/optimizer.js) | 需求解析、约束评价、遗传优化与候选推荐 |
-| [`src/geometry.js`](src/geometry.js) | 参数化家具板件、BOM 及 STL/CSV/SVG 输出 |
-| [`src/app.js`](src/app.js) | 交互界面、三维投影、候选选择、曲线、日志及下载 |
-| [`tests/`](tests/) | 几何与集成测试；4 项测试通过，包含 30 种几何组合及异常输入 |
-| [`docs/`](docs/) | 需求规格、设计契约、规则库、任务、交接、独立评审及验收证据 |
-| [`examples/`](examples/) | 默认需求的真实计算交付样例和可复现生成脚本 |
+| [`src/requirements.js`](src/requirements.js) | 物品目录、风格预设、人体工学、需求解析与真实板件装箱 |
+| [`src/design-v3.js`](src/design-v3.js) | 三布局生成、真实面积成本评价、结构校验与四阶段验证 |
+| [`src/manufacturing.js`](src/manufacturing.js) | MaxRects 排料、连接件与孔位、装配拓扑、制造成本与工程导出 |
+| [`src/optimizer.js`](src/optimizer.js) | 1.0 约束解析与多目标 Pareto 遗传优化（V3 复用其种子） |
+| [`src/geometry.js`](src/geometry.js) | 参数化板件、BOM 及 STL/CSV/SVG 输出（支持人体工学桌高与模块扩展） |
+| [`src/app.js`](src/app.js) | 全流程工作台、三维渲染、装配动画、冲突诊断与 10 类下载 |
+| [`build-offline.mjs`](build-offline.mjs) | 模块作用域隔离打包为离线单文件 |
+| [`tests/`](tests/) | 22 项 `node --test` + 17 项浏览器端到端检查（含真实截图） |
+| [`examples/v3-demo/`](examples/v3-demo/) | V3 真实案例的 13 份工程交付样例 |
+| [`evidence/v3/`](evidence/v3/) | 真实系统截图与浏览器检查报告 |
 
-直接查看或下载默认设计成果：
+## 多 Agent 协作与评审
 
-- [设计档案（JSON）](examples/design.json)：需求、推荐候选、板件坐标和 BOM。
-- [优化记录（JSON）](examples/optimization.json)：迭代历史、基准及候选列表。
-- [三维模型（STL）](examples/model.stl)：由板件几何生成的三角面模型。
-- [材料清单（CSV）](examples/parts.csv)：板件名称、尺寸、材料和数量。
-- [尺寸图（SVG）](examples/drawing.svg)：正视及侧视概念尺寸图。
-- [生成脚本](examples/generate.mjs)：调用真实算法和几何内核重建上述文件。
-
-## 多人团队与多 Agent 开发协作
-
-开发过程中，由 P0 统一接口及验收口径，三个开发 Agent 在同一工作区分工、交接和交叉评审，分别使用独立 Git 分支。飞书任务看板用于团队任务分解、技术验收状态同步及成员复核。
-
-| 角色 | 主要成果 | 可核验记录 |
-|---|---|---|
-| A 算法 Agent | 意图解析、约束规则、Pareto 搜索 | [独立分支](https://github.com/fffairy882/FurniMind/tree/p1/T01-algorithm)、[T01 验收](docs/evidence/T01.md) |
-| B 几何 Agent | 参数化板件、工程导出、交叉评审 | [独立分支](https://github.com/fffairy882/FurniMind/tree/p1/T02-geometry)、[T02 验收](docs/evidence/T02.md) |
-| C 界面 Agent | 需求交互、三维显示、下载和浏览器回归 | [独立分支](https://github.com/fffairy882/FurniMind/tree/p2/T03-interface)、[T03 验收](docs/evidence/T03.md) |
-| P0 集成协调 | 契约冻结、合并、集成测试与线上发布 | [集成验证](docs/evidence/T04.md)、[线上验证](docs/evidence/T05.md) |
-
-实际交叉评审中，B 发现 400 mm 柜体在启用 6 mm 背板时，桌板实际净深为 394 mm，而算法仍判为可行；A 改为检查实际净深，B 重新执行定向断言，确认违规被正确识别。详见 [原始评审与复验记录](docs/review/T01-cross-review.md)。独立分支、评审后合并及发布过程可在 [实际提交历史](https://github.com/fffairy882/FurniMind/commits/main/) 中查看；任务分解见 [13 项模块任务](docs/tasks/module-workbreakdown.md)。
+V3 升级在冻结契约后由三个独立开发 Agent 并行实现，分别使用独立工作树与分支：`p3/T06-requirements`（`ed43e34`）、`p3/T07-design-verification`（`61bc63e`）、`p3/T08-manufacturing`（`296856c`）；P0 完成跨模块评审合并（`f0ab54c`），修复 4 项真实集成缺陷。详见 [协作记录](docs/agent-collaboration.md)、[交接文档](docs/handoffs/)、[V3 跨模块评审](docs/review/V3-cross-review.md)。1.0 阶段三个人类组员及多 Agent 协作证据保留在 `docs/evidence/`、`docs/review/` 与 `04_协作证据/`，未作改写。
 
 ## 适用边界与后续改进
 
-这是教学用途的概念设计系统。材料价格、跨度和稳定性评价均采用简化假设，制造前需要结合实际材料、连接结构、工艺公差、荷载及结构安全验证。STL、BOM、SVG 是由真实几何计算生成的设计交付样例。系统可进一步扩展更多家具类型、实际报价、工程仿真及人机协同设计能力。
+- 系统聚焦**单面墙的组合家具**（书桌 / 收纳 / 展示及其模块扩展），不包含房间多件家具布局、异形结构或柜内五金动力学仿真。
+- 材料单价、简支梁挠度与跨度阈值、连接件密度、装配工时均为**课程概念设计代理模型**，用于方案比较与工程逻辑演示；实际制造前需结合板材抽检、连接构造、工艺公差、荷载与结构安全进行工程复核。
+- 预算 ¥2000 在 1.0 口径下衡量板件净料 + 基础五金；全流程制造成本另含整板采购余料、封边、连接件与装配工时，界面以警告形式呈现两者的工程权衡。
+- 后续可扩展：真实板材报价接口、多品类家具、CNC 加工路径与结构有限元校核。

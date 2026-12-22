@@ -3,99 +3,172 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="从空间需求到可计算、可迭代的模块化家具方案">
-  <title>FurniMind · 家具智能设计工作台</title>
+  <meta name="description" content="FurniMind：面向真实定制需求的全流程智能家具设计系统，涵盖需求理解、人体工学、物品规划、多目标设计、结构验证、标准板排料、连接件与装配交付。">
+  <title>FurniMind · 全流程智能家具设计系统</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="logo" aria-hidden="true">F</div><div><strong>FurniMind</strong><small>模块化家具智能设计</small></div></div>
-  <div class="workspace-name">设计工作台 <span>/</span> 模块化家具</div>
-  <div class="system-state"><span class="signal"></span> 本地计算引擎</div>
+  <div class="brand"><div class="logo" aria-hidden="true">F</div><div><strong>FurniMind</strong><small>全流程智能家具设计系统</small></div></div>
+  <div class="top-nav" aria-label="设计流程">
+    <span class="nav-step" data-anchor="brief"><b>01</b> 需求理解</span><i>→</i>
+    <span class="nav-step" data-anchor="layouts"><b>02</b> 智能设计</span><i>→</i>
+    <span class="nav-step" data-anchor="verify"><b>03</b> 方案验证</span><i>→</i>
+    <span class="nav-step" data-anchor="deliver"><b>04</b> 成果交付</span>
+  </div>
+  <div class="top-right">
+    <div class="mode-switch" role="group" aria-label="运行模式">
+      <button type="button" class="active" data-mode="v3">全流程 V3</button>
+      <button type="button" data-mode="classic">经典 1.0</button>
+    </div>
+    <span class="engine"><i></i> 本地真实计算</span>
+  </div>
 </header>
+
 <main class="workspace">
-  <aside class="sidebar">
-    <div class="side-heading"><span class="eyebrow">DESIGN BRIEF</span><h1>设计需求</h1><p>定义空间与偏好，启动智能设计。</p></div>
+  <aside class="sidebar" id="brief">
+    <div class="side-heading"><span class="eyebrow">DESIGN BRIEF</span><h1>真实使用需求</h1><p>输入身高、空间、收纳物品与偏好，系统按真实板件与人体工学计算。</p></div>
+
     <section class="section">
-      <label for="intent" class="field-title">自然语言需求</label>
-      <textarea id="intent" rows="4">我有一面宽1800mm、高2400mm的墙，深度500mm，希望在1500元预算内设计兼顾学习、收纳和展示的组合家具。</textarea>
+      <label for="intent" class="field-title">自然语言描述</label>
+      <textarea id="intent" rows="5">我身高165厘米，想在1.8米宽的空间里设计一个带书桌、书架和储物柜的组合家具，能够放置电脑和30本书，喜欢原木色，预算2000元。</textarea>
+      <div class="chips" id="examples">
+        <button type="button" class="chip active" data-example="demo">标准案例 · 165cm / 30本书</button>
+        <button type="button" class="chip" data-example="tall">高个用户 · 180cm</button>
+        <button type="button" class="chip" data-example="heavy">大量藏书 · 80本书</button>
+        <button type="button" class="chip" data-example="conflict">低预算冲突 · 300元</button>
+      </div>
       <button type="button" class="secondary full" id="parse">解析需求 <span>↗</span></button>
+      <div id="parsed" class="parsed" aria-live="polite"></div>
     </section>
+
     <section class="section">
-      <h2>空间约束</h2>
+      <h2>空间与使用条件</h2>
       <div class="dimensions">
         <label>宽度 <div class="input-wrap"><input id="width" type="number" min="900" max="3000" step="10" value="1800"><span>mm</span></div></label>
         <label>高度 <div class="input-wrap"><input id="height" type="number" min="1200" max="2600" step="10" value="2400"><span>mm</span></div></label>
         <label>深度 <div class="input-wrap"><input id="depth" type="number" min="300" max="800" step="10" value="500"><span>mm</span></div></label>
-        <label>预算 <div class="input-wrap"><input id="budget" type="number" min="300" max="15000" step="50" value="1500"><span>元</span></div></label>
+        <label>预算 <div class="input-wrap"><input id="budget" type="number" min="300" max="15000" step="50" value="2000"><span>元</span></div></label>
+        <label>使用者身高 <div class="input-wrap"><input id="userHeight" type="number" min="140" max="200" step="1" value="165"><span>cm</span></div></label>
+        <label>随机种子 <div class="input-wrap"><input id="seed" type="number" min="1" max="2147483647" value="42"><span>#</span></div></label>
       </div>
-    </section>
-    <section class="section">
-      <h2>功能需求</h2>
+      <div class="style-row">
+        <span class="field-title">风格与饰面</span>
+        <div class="segmented" id="style">
+          <button type="button" data-style="原木" class="active">原木</button>
+          <button type="button" data-style="现代">现代</button>
+          <button type="button" data-style="工业">工业</button>
+        </div>
+      </div>
       <div class="checks">
-        <label><input type="checkbox" id="desk" checked> 学习办公</label>
-        <label><input type="checkbox" id="storage" checked> 开放收纳</label>
-        <label><input type="checkbox" id="display" checked> 艺术展示</label>
+        <label><input type="checkbox" id="desk" checked> 书桌位</label>
+        <label><input type="checkbox" id="storage" checked> 收纳</label>
+        <label><input type="checkbox" id="display" checked> 展示</label>
       </div>
     </section>
-    <section class="section">
+
+    <section class="section" id="itemSection">
+      <h2>需要摆放的物品</h2>
+      <div id="items" class="item-list"></div>
+      <div class="add-item">
+        <select id="itemKind" aria-label="选择物品类型"></select>
+        <input id="itemCount" type="number" min="1" max="200" value="1" aria-label="数量">
+        <button type="button" id="addItem">添加</button>
+      </div>
+    </section>
+
+    <section class="section classic-only" id="weightsSection">
       <h2>评价偏好 <small>权重</small></h2>
       <label class="range-label">空间利用率 <output id="storageOut">40</output></label><input type="range" id="storageWeight" min="0" max="100" value="40">
       <label class="range-label">成本优先 <output id="costOut">30</output></label><input type="range" id="costWeight" min="0" max="100" value="30">
       <label class="range-label">结构合理性 <output id="stabilityOut">30</output></label><input type="range" id="stabilityWeight" min="0" max="100" value="30">
-      <label class="seed">随机种子 <input id="seed" type="number" min="1" max="2147483647" value="42"></label>
     </section>
-    <div class="sidebar-footer"><button type="button" class="primary full" id="run">生成与优化方案 <span>→</span></button><p id="notice" role="status">准备就绪。</p></div>
+
+    <div class="sidebar-footer">
+      <button type="button" class="primary full" id="run">生成三种方案 <span>→</span></button>
+      <p id="notice" role="status">解析需求后生成方案，或直接点击生成使用当前表单。</p>
+    </div>
   </aside>
+
   <section class="main-panel">
     <div class="panel-title">
-      <div><span class="eyebrow">GENERATIVE DESIGN</span><h2>设计方案工作台</h2><p>多目标优化 · 参数化建模 · 工程交付</p></div>
-      <button id="downloadProject" class="secondary">导出设计档案 <span>↓</span></button>
+      <div><span class="eyebrow">GENERATIVE DESIGN · V3</span><h2>从真实需求到可制造交付</h2><p>人体工学 · 物品装箱 · 多目标优化 · 结构校验 · 标准板排料 · 装配规划</p></div>
+      <div class="title-actions">
+        <button type="button" class="secondary" id="downloadArchive">导出设计档案 ↓</button>
+      </div>
     </div>
-    <div class="steps" aria-label="智能体协作流程">
-      <div class="step"><b>01</b><div><strong>需求分析</strong><small>解析空间与意图</small></div></div>
-      <span class="step-arrow">→</span>
-      <div class="step"><b>02</b><div><strong>方案生成</strong><small>组合模块与材料</small></div></div>
-      <span class="step-arrow">→</span>
-      <div class="step"><b>03</b><div><strong>设计评价</strong><small>约束与指标校验</small></div></div>
-      <span class="step-arrow">→</span>
-      <div class="step"><b>04</b><div><strong>优化决策</strong><small>迭代与方案筛选</small></div></div>
-    </div>
-    <div class="content-grid">
+
+    <section class="card layouts-card" id="layouts">
+      <div class="card-heading">
+        <div><span class="eyebrow">01 / THREE LAYOUTS</span><h3>三种不同布局与外观的方案</h3></div>
+        <span id="layoutCount" class="pill">等待生成</span>
+      </div>
+      <div id="layoutsGrid" class="layouts" aria-live="polite"></div>
+      <div id="conflictBox" class="conflict-box" hidden></div>
+    </section>
+
+    <div class="board-grid">
       <section class="card viewport">
-        <div class="card-heading"><div><span class="eyebrow">3D VIEWPORT</span><h3>空间参数化模型</h3></div><span id="modelTag" class="pill">等待生成</span></div>
+        <div class="card-heading">
+          <div><span class="eyebrow">02 / PARAMETRIC 3D</span><h3>空间三维模型</h3></div>
+          <span id="modelTag" class="pill">等待生成</span>
+        </div>
+        <div class="view-tools">
+          <div class="segmented compact" id="viewMode">
+            <button type="button" data-view="iso" class="active">轴测</button>
+            <button type="button" data-view="front">正视</button>
+            <button type="button" data-view="explode">爆炸图</button>
+          </div>
+          <div class="segmented compact" id="finishMode">
+            <button type="button" data-finish="原木" class="active">原木</button>
+            <button type="button" data-finish="现代">现代</button>
+            <button type="button" data-finish="工业">工业</button>
+          </div>
+          <label class="tool-check"><input type="checkbox" id="showHuman" checked> 人体尺度</label>
+          <label class="tool-check"><input type="checkbox" id="showDims" checked> 尺寸标注</label>
+        </div>
         <div class="view-body">
-          <canvas id="model" tabindex="0" aria-label="家具三维模型，拖动或方向键旋转，滚轮缩放"></canvas>
-          <div class="view-tools"><button id="front" title="正视图">正视</button><button id="iso" title="轴测视图">轴测</button><button id="zoomIn" title="放大">＋</button><button id="zoomOut" title="缩小">−</button></div>
-          <span class="view-hint">拖动旋转 · 滚轮缩放</span>
+          <canvas id="model" tabindex="0" aria-label="家具三维模型，拖动旋转，滚轮缩放"></canvas>
+          <div class="view-zoom"><button id="zoomIn" title="放大">＋</button><button id="zoomOut" title="缩小">−</button></div>
+          <span class="view-hint">拖动旋转 · 滚轮缩放 · 装配动画可逐步高亮板件</span>
+          <div id="assemblyBadge" class="assembly-badge" hidden></div>
         </div>
         <div class="view-footer"><span id="dimensionsSummary">—</span><span id="partSummary">—</span></div>
       </section>
-      <section class="card results">
-        <div class="card-heading"><div><span class="eyebrow">CANDIDATES</span><h3>候选方案</h3></div><span id="candidateCount" class="pill">0</span></div>
-        <div id="candidates" class="candidates" aria-live="polite"></div>
-        <div class="metric-detail" id="metricDetail"></div>
+
+      <section class="card verify-card" id="verify">
+        <div class="card-heading">
+          <div><span class="eyebrow">03 / VERIFICATION</span><h3>方案验证与物品规划</h3></div>
+          <span id="verifyScore" class="pill">—</span>
+        </div>
+        <div id="metrics" class="metrics"></div>
+        <div class="mini-title">物品空间分配（真实尺寸装箱）</div>
+        <div id="storagePlan" class="storage-plan"></div>
+        <div class="mini-title">结构 / 人体工学 / 预算校验</div>
+        <div id="checks" class="checks-list"></div>
       </section>
     </div>
-    <div class="analysis-grid">
-      <section class="card chart-card">
-        <div class="card-heading"><div><span class="eyebrow">OPTIMIZATION</span><h3>优化迭代曲线</h3></div><span id="generationCount" class="pill">—</span></div>
-        <canvas id="chart" aria-label="迭代最优得分与平均得分曲线"></canvas>
-        <div class="chart-legend"><span><i></i> 最优综合得分</span><span><i></i> 平均综合得分</span><b id="improvement">—</b></div>
-      </section>
-      <section class="card logs-card">
-        <div class="card-heading"><div><span class="eyebrow">AGENT ACTIVITY</span><h3>执行追踪</h3></div><span class="pill"><span class="signal"></span> 本轮记录</span></div>
-        <div id="logs" class="logs" aria-live="polite"></div>
-      </section>
-    </div>
-    <section class="card exports">
-      <div class="card-heading"><div><span class="eyebrow">ENGINEERING OUTPUT</span><h3>工程交付</h3><p>当前选中方案的真实部件与清单。</p></div><div class="export-buttons"><button class="secondary" id="stl">STL 模型 ↓</button><button class="secondary" id="bom">BOM CSV ↓</button><button class="secondary" id="drawing">SVG 图纸 ↓</button></div></div>
-      <div class="table-wrap"><table><thead><tr><th>部件名称</th><th>宽 × 高 × 深（mm）</th><th>材质</th><th>数量</th></tr></thead><tbody id="parts"></tbody></table></div>
-      <p class="disclaimer">成本为材料估算值，结构合理性是规则评分；制造前需结合连接件、荷载等实际工况进行工程验证。</p>
+
+    <section class="card deliver-card" id="deliver">
+      <div class="card-heading">
+        <div><span class="eyebrow">04 / MANUFACTURING & DELIVERY</span><h3>排料 · 连接件 · 装配 · 工程交付</h3></div>
+        <div class="tabs" id="deliverTabs">
+          <button type="button" class="active" data-tab="nesting">排料图</button>
+          <button type="button" data-tab="assembly">装配步骤</button>
+          <button type="button" data-tab="connectors">连接件</button>
+          <button type="button" data-tab="exports">全部导出</button>
+        </div>
+      </div>
+      <div class="deliver-summary" id="deliverSummary"></div>
+      <div id="deliverBody" class="deliver-body"></div>
+    </section>
+
+    <section class="card logs-card">
+      <div class="card-heading"><div><span class="eyebrow">AGENT ACTIVITY</span><h3>多 Agent 执行追踪</h3></div><span class="pill"><i></i> 真实计算日志</span></div>
+      <div id="logs" class="logs" aria-live="polite"></div>
     </section>
   </section>
 </main>
 <script type="module" src="src/app.js"></script>
 </body>
 </html>
-
