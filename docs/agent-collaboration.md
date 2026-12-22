@@ -47,7 +47,7 @@ V3 在 1.0 冻结契约之上启动三个独立开发 Agent，各自使用独立
 | T08 制造闭环与工程导出 | `p3/T08-manufacturing` | `src/manufacturing.js`、`src/geometry.js`：MaxRects 排料、真实相邻连接件与 32mm 孔位、装配拓扑、制造成本与工程导出 | `296856c` | [T08](handoffs/T08-manufacturing.md) |
 | P0 集成与评审 | `p3/V3.0-custom-fullflow` | 冻结契约、合并三分支、跨模块评审修复、工作台界面、离线打包与浏览器回归 | `ca9f27a`、`f0ab54c` 及后续提交 | [跨模块评审](review/V3-cross-review.md) |
 
-跨模块评审发现并修复 4 项真实问题（几何双实现漂移、制造成本估算与真实排料不一致、180cm 身高桌高 790mm 超出几何上限 780mm、局部变量遮蔽导入函数），详见 [V3 跨模块评审记录](review/V3-cross-review.md)。合并后运行 `node --test`（22/22）、`node examples/generate.mjs`（1.0 五份样例零差异）、`node examples/generate-v3.mjs`（13 份 V3 样例）与 `node tests/browser-check.mjs`（17 项浏览器交互与导出检查，无 JS 异常），截图与检查报告保存在 `evidence/v3/`。
+跨模块评审发现并修复 4 项真实问题（几何双实现漂移、制造成本估算与真实排料不一致、180cm 身高桌高 790mm 超出几何上限 780mm、局部变量遮蔽导入函数），详见 [V3 跨模块评审记录](review/V3-cross-review.md)。合并后运行 `node --test`（22/22）、`node examples/generate.mjs`（1.0 五份样例零差异）、`node examples/generate-v3.mjs`（13 份 V3 样例）与 `node tests/browser-check.mjs`（19 项浏览器交互与导出检查，无 JS 异常），截图与检查报告保存在 `evidence/v3/`。
 
 ## 飞书协作镜像
 

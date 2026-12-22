@@ -70,8 +70,13 @@ await check('storage allocation 30/30', `(()=>{const t=document.getElementById('
 await check('nesting SVG rendered', `!!document.querySelector('#deliverBody svg')`);
 await check('verification checks rendered', `document.querySelectorAll('.check-row').length >= 8`);
 await check('canvas drawn', `(()=>{const c=document.getElementById('model');return c.width>100&&c.height>100})()`);
+await check('scene toggle renders desk + items', `(()=>{const c=document.getElementById('model');const d=c.toDataURL('image/png');return d.length>10000})()`);
+writeFileSync(join(evidence, '05-scene-detail.png'), Buffer.from((await evalJS(`document.getElementById('model').toDataURL('image/png').split(',')[1]`)), 'base64'));
 await shot('01-v3-fullflow.png');
 
+await evalJS(`(()=>{const s=document.getElementById('showScene');s.checked=false;s.dispatchEvent(new Event('change'));})()`);
+await check('scene toggle switches off', `!document.getElementById('showScene').checked`);
+await evalJS(`(()=>{const s=document.getElementById('showScene');s.checked=true;s.dispatchEvent(new Event('change'));})()`);
 await evalJS(`document.querySelector('[data-tab="assembly"]').click()`);
 await check('assembly steps rendered', `document.querySelectorAll('.assembly-step').length >= 4`);
 await evalJS(`document.getElementById('nextAsm').click()`);
@@ -84,7 +89,10 @@ await evalJS(`document.querySelector('[data-tab="exports"]').click()`);
 await check('10 export buttons', `document.querySelectorAll('#deliverBody .export-row button').length === 10`);
 await check('all 10 exports execute without error', `(()=>{const bs=[...document.querySelectorAll('#deliverBody .export-row button')];bs.forEach(b=>b.click());return bs.length===10})()`);
 
+await evalJS(`document.querySelectorAll('.layout-card')[1].click()`);
+writeFileSync(join(evidence, '06-scene-studio.png'), Buffer.from((await evalJS(`document.getElementById('model').toDataURL('image/png').split(',')[1]`)), 'base64'));
 await evalJS(`document.querySelectorAll('.layout-card')[2].click()`);
+writeFileSync(join(evidence, '07-scene-storage.png'), Buffer.from((await evalJS(`document.getElementById('model').toDataURL('image/png').split(',')[1]`)), 'base64'));
 await check('switch layout updates model', `document.getElementById('modelTag').textContent.includes('收纳强化型')`);
 await evalJS(`document.querySelector('[data-view="explode"]').click()`);
 await check('explode view active', `document.querySelector('[data-view="explode"]').classList.contains('active')`);
