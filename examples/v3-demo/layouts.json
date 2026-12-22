@@ -1,0 +1,444 @@
+[
+  {
+    "id": "v3-balanced",
+    "name": "均衡工作型",
+    "layout": "balanced",
+    "design": {
+      "bays": 2,
+      "deskBay": 1,
+      "shelves": [
+        4,
+        4
+      ],
+      "thickness": 21,
+      "material": "plywood",
+      "backPanel": true,
+      "layout": "balanced",
+      "finish": "#D2A96E",
+      "deskHeight": 730
+    },
+    "metrics": {
+      "cost": 1548.28,
+      "storage": 100,
+      "stability": 81.11,
+      "ergonomics": 80.56,
+      "comfort": 57.22,
+      "materialUtilization": 63.7,
+      "manufacturingCost": 2668.67,
+      "structuralScore": 100,
+      "materialArea": 13.273,
+      "violations": [],
+      "warnings": [
+        "2 层高于站立最大取物高 1900mm，建议放置低频物品",
+        "全流程制造成本 ¥2668.67 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）"
+      ]
+    },
+    "verification": {
+      "pass": true,
+      "items": [
+        {
+          "stage": "structural",
+          "name": "层板挠度",
+          "ok": true,
+          "detail": "3.291mm，限值 4.343mm；跨度 868.5mm / 板厚 21mm，挠度余量充足",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "桌板挠度",
+          "ok": true,
+          "detail": "3.291mm，限值 4.343mm；跨度 868.5mm / 板厚 21mm，挠度余量充足",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "立板高厚比",
+          "ok": true,
+          "detail": "114.3H/t，限值 150H/t；立板长细比在安全范围",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "板材教学跨度",
+          "ok": true,
+          "detail": "868.5mm，限值 1050mm；跨度符合板材教学阈值",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "桌面净宽",
+          "ok": true,
+          "detail": "868.5mm，限值 600mm；桌面宽度满足使用要求",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "桌面净深",
+          "ok": true,
+          "detail": "494mm，限值 400mm；桌面进深满足使用要求",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "层间净高",
+          "ok": true,
+          "detail": "308.8mm，限值 220mm；各格层间净高满足取放要求",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "抗倾覆代理",
+          "ok": true,
+          "detail": "0.308ratio，限值 0.24ratio；深高比 0.208，含背板与固定点满足抗倾覆要求",
+          "severity": "info"
+        },
+        {
+          "stage": "geometry",
+          "name": "板件零重叠",
+          "ok": true,
+          "detail": "18 块板件无体积重叠",
+          "severity": "info"
+        },
+        {
+          "stage": "storage",
+          "name": "物品分配：笔记本电脑",
+          "ok": true,
+          "detail": "1/1；已全部放置",
+          "severity": "info"
+        },
+        {
+          "stage": "storage",
+          "name": "物品分配：书籍",
+          "ok": true,
+          "detail": "30/30件；已全部放置",
+          "severity": "info"
+        },
+        {
+          "stage": "ergonomics",
+          "name": "桌面高度匹配",
+          "ok": true,
+          "detail": "桌面高 730mm，身高推荐 730mm",
+          "severity": "info"
+        },
+        {
+          "stage": "ergonomics",
+          "name": "舒适取物区覆盖",
+          "ok": false,
+          "detail": "2/9 层位于 660–1350mm",
+          "severity": "warning"
+        },
+        {
+          "stage": "budget",
+          "name": "预算控制（板件净料+基础五金）",
+          "ok": true,
+          "detail": "真实板件成本 ¥1548.28，预算 ¥2000",
+          "severity": "info"
+        },
+        {
+          "stage": "manufacturing",
+          "name": "全流程制造成本（整板+封边+五金+装配）",
+          "ok": false,
+          "detail": "¥2668.67（7 张标准板，利用率 63.7%），预算 ¥2000",
+          "severity": "warning"
+        }
+      ],
+      "score": 75.9
+    },
+    "description": "2 格均衡布局，书桌位于第 2 格，两侧层板均衡分布（4/4），plywood 21mm 含背板；兼顾工作、展示与收纳，物品 2/2 类全部落位。"
+  },
+  {
+    "id": "v3-studio",
+    "name": "开放展示型",
+    "layout": "studio",
+    "design": {
+      "bays": 2,
+      "deskBay": 0,
+      "shelves": [
+        1,
+        5
+      ],
+      "thickness": 18,
+      "material": "bamboo",
+      "backPanel": false,
+      "layout": "studio",
+      "deskHeight": 730,
+      "finish": "#E6CFA8"
+    },
+    "metrics": {
+      "cost": 1355.22,
+      "storage": 86.22,
+      "stability": 64.81,
+      "ergonomics": 82.14,
+      "comfort": 60.71,
+      "materialUtilization": 70.6,
+      "manufacturingCost": 2074.1,
+      "structuralScore": 100,
+      "materialArea": 8.401,
+      "violations": [],
+      "warnings": [
+        "1 层高于站立最大取物高 1900mm，建议放置低频物品",
+        "全流程制造成本 ¥2074.1 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）",
+        "无背板，重物靠墙摆放时建议加装防倾固定点"
+      ]
+    },
+    "verification": {
+      "pass": true,
+      "items": [
+        {
+          "stage": "structural",
+          "name": "层板挠度",
+          "ok": true,
+          "detail": "4.15mm，限值 4.365mm；跨度 873mm / 板厚 18mm，挠度余量充足",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "桌板挠度",
+          "ok": true,
+          "detail": "4.15mm，限值 4.365mm；跨度 873mm / 板厚 18mm，挠度余量充足",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "立板高厚比",
+          "ok": true,
+          "detail": "133.3H/t，限值 150H/t；立板长细比在安全范围",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "板材教学跨度",
+          "ok": true,
+          "detail": "873mm，限值 1000mm；跨度符合板材教学阈值",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "桌面净宽",
+          "ok": true,
+          "detail": "873mm，限值 600mm；桌面宽度满足使用要求",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "桌面净深",
+          "ok": true,
+          "detail": "500mm，限值 400mm；桌面进深满足使用要求",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "层间净高",
+          "ok": true,
+          "detail": "376mm，限值 220mm；各格层间净高满足取放要求",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "抗倾覆代理",
+          "ok": true,
+          "detail": "0.248ratio，限值 0.24ratio；深高比 0.208，无背板与固定点满足抗倾覆要求",
+          "severity": "info"
+        },
+        {
+          "stage": "geometry",
+          "name": "板件零重叠",
+          "ok": true,
+          "detail": "14 块板件无体积重叠",
+          "severity": "info"
+        },
+        {
+          "stage": "storage",
+          "name": "物品分配：笔记本电脑",
+          "ok": true,
+          "detail": "1/1；已全部放置",
+          "severity": "info"
+        },
+        {
+          "stage": "storage",
+          "name": "物品分配：书籍",
+          "ok": true,
+          "detail": "30/30件；已全部放置",
+          "severity": "info"
+        },
+        {
+          "stage": "ergonomics",
+          "name": "桌面高度匹配",
+          "ok": true,
+          "detail": "桌面高 730mm，身高推荐 730mm",
+          "severity": "info"
+        },
+        {
+          "stage": "ergonomics",
+          "name": "舒适取物区覆盖",
+          "ok": false,
+          "detail": "2/7 层位于 660–1350mm",
+          "severity": "warning"
+        },
+        {
+          "stage": "budget",
+          "name": "预算控制（板件净料+基础五金）",
+          "ok": true,
+          "detail": "真实板件成本 ¥1355.22，预算 ¥2000",
+          "severity": "info"
+        },
+        {
+          "stage": "manufacturing",
+          "name": "全流程制造成本（整板+封边+五金+装配）",
+          "ok": false,
+          "detail": "¥2074.1（4 张标准板，利用率 70.6%），预算 ¥2000",
+          "severity": "warning"
+        }
+      ],
+      "score": 78.43
+    },
+    "description": "2 格开放展示布局，书桌置于左侧第 1 格形成宽工作区，其余格层板密集用于陈列（1/5），18mm bamboo 无背板通透设计，便于展示与拿取；材料利用率 70.6%，成本 ¥1355.22。"
+  },
+  {
+    "id": "v3-storage-wall",
+    "name": "收纳强化型",
+    "layout": "storage-wall",
+    "design": {
+      "bays": 2,
+      "deskBay": 1,
+      "shelves": [
+        2,
+        5
+      ],
+      "thickness": 21,
+      "material": "plywood",
+      "backPanel": true,
+      "layout": "storage-wall",
+      "finish": "#B98C55",
+      "deskHeight": 730
+    },
+    "metrics": {
+      "cost": 1485.71,
+      "storage": 95.34,
+      "stability": 81.11,
+      "ergonomics": 84.38,
+      "comfort": 65.63,
+      "materialUtilization": 71.9,
+      "manufacturingCost": 2246.19,
+      "structuralScore": 100,
+      "materialArea": 12.844,
+      "violations": [],
+      "warnings": [
+        "1 层高于站立最大取物高 1900mm，建议放置低频物品",
+        "全流程制造成本 ¥2246.19 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）"
+      ]
+    },
+    "verification": {
+      "pass": true,
+      "items": [
+        {
+          "stage": "structural",
+          "name": "层板挠度",
+          "ok": true,
+          "detail": "3.291mm，限值 4.343mm；跨度 868.5mm / 板厚 21mm，挠度余量充足",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "桌板挠度",
+          "ok": true,
+          "detail": "3.291mm，限值 4.343mm；跨度 868.5mm / 板厚 21mm，挠度余量充足",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "立板高厚比",
+          "ok": true,
+          "detail": "114.3H/t，限值 150H/t；立板长细比在安全范围",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "板材教学跨度",
+          "ok": true,
+          "detail": "868.5mm，限值 1050mm；跨度符合板材教学阈值",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "桌面净宽",
+          "ok": true,
+          "detail": "868.5mm，限值 600mm；桌面宽度满足使用要求",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "桌面净深",
+          "ok": true,
+          "detail": "494mm，限值 400mm；桌面进深满足使用要求",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "层间净高",
+          "ok": true,
+          "detail": "253.83mm，限值 220mm；各格层间净高满足取放要求",
+          "severity": "info"
+        },
+        {
+          "stage": "structural",
+          "name": "抗倾覆代理",
+          "ok": true,
+          "detail": "0.308ratio，限值 0.24ratio；深高比 0.208，含背板与固定点满足抗倾覆要求",
+          "severity": "info"
+        },
+        {
+          "stage": "geometry",
+          "name": "板件零重叠",
+          "ok": true,
+          "detail": "17 块板件无体积重叠",
+          "severity": "info"
+        },
+        {
+          "stage": "storage",
+          "name": "物品分配：笔记本电脑",
+          "ok": true,
+          "detail": "1/1；已全部放置",
+          "severity": "info"
+        },
+        {
+          "stage": "storage",
+          "name": "物品分配：书籍",
+          "ok": true,
+          "detail": "30/30件；已全部放置",
+          "severity": "info"
+        },
+        {
+          "stage": "ergonomics",
+          "name": "桌面高度匹配",
+          "ok": true,
+          "detail": "桌面高 730mm，身高推荐 730mm",
+          "severity": "info"
+        },
+        {
+          "stage": "ergonomics",
+          "name": "舒适取物区覆盖",
+          "ok": true,
+          "detail": "3/8 层位于 660–1350mm",
+          "severity": "info"
+        },
+        {
+          "stage": "budget",
+          "name": "预算控制（板件净料+基础五金）",
+          "ok": true,
+          "detail": "真实板件成本 ¥1485.71，预算 ¥2000",
+          "severity": "info"
+        },
+        {
+          "stage": "manufacturing",
+          "name": "全流程制造成本（整板+封边+五金+装配）",
+          "ok": false,
+          "detail": "¥2246.19（6 张标准板，利用率 71.9%），预算 ¥2000",
+          "severity": "warning"
+        }
+      ],
+      "score": 80.14
+    },
+    "description": "2 格收纳强化布局，书桌靠右第 2 格，其余格以高密度层板与全背板构成封闭储物墙（2/5），21mm plywood 承载更强，结构评分 100；可在此结构上加装柜门与抽屉模块。"
+  }
+]

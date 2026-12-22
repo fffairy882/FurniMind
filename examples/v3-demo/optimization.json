@@ -1,0 +1,98 @@
+{
+  "layouts": [
+    {
+      "name": "均衡工作型",
+      "layout": "balanced",
+      "score": 75.9,
+      "feasible": true
+    },
+    {
+      "name": "开放展示型",
+      "layout": "studio",
+      "score": 78.43,
+      "feasible": true
+    },
+    {
+      "name": "收纳强化型",
+      "layout": "storage-wall",
+      "score": 80.14,
+      "feasible": true
+    }
+  ],
+  "manufacturing": {
+    "sheetCost": 1905.66,
+    "edgeBandingCost": 125.25,
+    "connectorCost": 190.8,
+    "laborCost": 24.48,
+    "total": 2246.19,
+    "breakdown": {
+      "sheetPricing": "整张 2440×1220mm × 材料单价(MDF80/plywood115/bamboo150 元/m²) × 厚度系数(t/18，背板6mm取0.45)",
+      "sheets": [
+        {
+          "id": "S1",
+          "thickness": 21,
+          "material": "plywood",
+          "unitPrice": 115,
+          "factor": 1.1666666666666667,
+          "cost": 399.39
+        },
+        {
+          "id": "S2",
+          "thickness": 21,
+          "material": "plywood",
+          "unitPrice": 115,
+          "factor": 1.1666666666666667,
+          "cost": 399.39
+        },
+        {
+          "id": "S3",
+          "thickness": 21,
+          "material": "plywood",
+          "unitPrice": 115,
+          "factor": 1.1666666666666667,
+          "cost": 399.39
+        },
+        {
+          "id": "S4",
+          "thickness": 21,
+          "material": "plywood",
+          "unitPrice": 115,
+          "factor": 1.1666666666666667,
+          "cost": 399.39
+        },
+        {
+          "id": "S5",
+          "thickness": 6,
+          "material": "plywood",
+          "unitPrice": 115,
+          "factor": 0.45,
+          "cost": 154.05
+        },
+        {
+          "id": "S6",
+          "thickness": 6,
+          "material": "plywood",
+          "unitPrice": 115,
+          "factor": 0.45,
+          "cost": 154.05
+        }
+      ],
+      "edgeBandingMeters": 50.1,
+      "edgeBandingRate": 2.5,
+      "connectorCounts": {
+        "三合一连接件": 48,
+        "自攻螺丝": 76
+      },
+      "connectorUnitPrices": {
+        "三合一连接件": 3.5,
+        "木榫": 0.6,
+        "自攻螺丝": 0.3,
+        "铰链": 12,
+        "滑轨": 28,
+        "挂衣杆托": 5
+      },
+      "laborMinutes": 40.8,
+      "laborRate": 0.6
+    }
+  }
+}

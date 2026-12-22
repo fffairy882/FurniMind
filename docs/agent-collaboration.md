@@ -36,6 +36,19 @@
 4. P0 发现界面权重回填比例和重复 CSV BOM 问题，C 修订并用 Chromium 回归候选、预算变化、移动布局、下载和异常输入。[界面回归](evidence/T03.md)
 5. P0 合并三条分支，运行集成测试和离线、线上实测。[集成测试](evidence/T04.md) · [线上验收](evidence/T05.md)
 
+## V3 全流程升级：三个开发 Agent 的真实协作
+
+V3 在 1.0 冻结契约之上启动三个独立开发 Agent，各自使用独立 Git worktree 与分支并行开发，先冻结接口契约再实现，最后跨模块评审并合并。以上是三个人类组员在 1.0 阶段的协作记录；下面记录的是本次 V3 升级真实执行的三个开发 Agent 及其提交，不把开发 Agent 的工作记为组员操作。
+
+| Agent | 分支 | 工作范围 | 提交 | 交接记录 |
+|---|---|---|---|---|
+| T06 需求理解与人体工学 | `p3/T06-requirements` | `src/requirements.js`：真实物品目录、风格预设、身高→桌面高/舒适取物区、自然语言解析、基于真实板件的逐层装箱 | `ed43e34` | [T06](handoffs/T06-requirements.md) |
+| T07 智能设计与方案验证 | `p3/T07-design-verification` | `src/design-v3.js`：三布局生成、局部搜索、真实面积成本评价、挠度/跨度/抗倾覆结构校验、四阶段验证汇总 | `61bc63e` | [T07](handoffs/T07-design-verification.md) |
+| T08 制造闭环与工程导出 | `p3/T08-manufacturing` | `src/manufacturing.js`、`src/geometry.js`：MaxRects 排料、真实相邻连接件与 32mm 孔位、装配拓扑、制造成本与工程导出 | `296856c` | [T08](handoffs/T08-manufacturing.md) |
+| P0 集成与评审 | `p3/V3.0-custom-fullflow` | 冻结契约、合并三分支、跨模块评审修复、工作台界面、离线打包与浏览器回归 | `ca9f27a`、`f0ab54c` 及后续提交 | [跨模块评审](review/V3-cross-review.md) |
+
+跨模块评审发现并修复 4 项真实问题（几何双实现漂移、制造成本估算与真实排料不一致、180cm 身高桌高 790mm 超出几何上限 780mm、局部变量遮蔽导入函数），详见 [V3 跨模块评审记录](review/V3-cross-review.md)。合并后运行 `node --test`（22/22）、`node examples/generate.mjs`（1.0 五份样例零差异）、`node examples/generate-v3.mjs`（13 份 V3 样例）与 `node tests/browser-check.mjs`（17 项浏览器交互与导出检查，无 JS 异常），截图与检查报告保存在 `evidence/v3/`。
+
 ## 飞书协作镜像
 
 主看板包含 13 项任务，将算法、几何和交互拆分到具体模块及验收条件；两个成员均已获得编辑权限。看板验收状态表示技术成果状态。组员的个人实际参与及确认由各成员本人负责。团队私有链接与联系方式保留在内部。
