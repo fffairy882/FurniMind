@@ -1,0 +1,3083 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="FurniMind：面向真实定制需求的全流程智能家具设计系统，涵盖需求理解、人体工学、物品规划、多目标设计、结构验证、标准板排料、连接件与装配交付。">
+  <title>FurniMind · 全流程智能家具设计系统</title>
+  <style>
+:root{
+  --bg:#f5f4ef; --surface:#fffefa; --surface-2:#f0eee6; --ink:#20302b; --muted:#687970;
+  --line:#e3e1d7; --brand:#245443; --brand-soft:#e4efe9; --accent:#b3844a; --accent-soft:#f6ecdc;
+  --ok:#26755a; --warn:#b8732a; --err:#b9463e; --shadow:0 2px 10px rgba(30,50,40,.05),0 12px 30px rgba(30,50,40,.035);
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.55 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.eyebrow{display:block;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--accent);text-transform:uppercase;margin-bottom:2px}
+.topbar{height:66px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50}
+.brand{display:flex;align-items:center;gap:11px;min-width:240px}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px;letter-spacing:-.04em;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.brand strong{display:block;font-size:16px;letter-spacing:-.02em}
+.brand small{display:block;font-size:11px;color:var(--muted)}
+.top-nav{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--muted)}
+.nav-step{cursor:pointer;padding:6px 10px;border-radius:8px;white-space:nowrap}
+.nav-step:hover{background:var(--surface-2);color:var(--ink)}
+.nav-step b{color:var(--accent);font-size:10px;margin-right:3px}
+.top-nav i{font-style:normal;color:#c8c5b8}
+.top-right{display:flex;align-items:center;gap:14px}
+.mode-switch{display:flex;background:var(--surface-2);padding:3px;border-radius:9px}
+.mode-switch button{border:0;background:transparent;padding:5px 11px;border-radius:7px;font-size:12px;color:var(--muted)}
+.mode-switch button.active{background:var(--surface);color:var(--brand);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.engine{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);white-space:nowrap}
+.engine i,.pill i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;box-shadow:0 0 0 3px rgba(38,117,90,.13)}
+.workspace{display:grid;grid-template-columns:352px minmax(0,1fr);gap:18px;padding:18px 22px 40px;max-width:1860px;margin:0 auto;align-items:start}
+.sidebar{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;position:sticky;top:84px;max-height:calc(100vh - 102px);overflow:auto}
+.side-heading h1{margin:2px 0 4px;font-size:21px;letter-spacing:-.03em}
+.side-heading p{margin:0;color:var(--muted);font-size:12px}
+.section{padding:17px 0;border-top:1px solid var(--line);margin-top:17px}
+.section h2{font-size:13px;margin:0 0 11px;display:flex;justify-content:space-between;align-items:center}
+.section h2 small{font-weight:400;color:var(--muted);font-size:11px}
+.field-title{display:block;font-size:12px;font-weight:600;margin-bottom:7px}
+textarea,input[type=number],input[type=text],select{width:100%;border:1px solid var(--line);border-radius:9px;background:#fcfbf7;padding:9px 11px;outline:none;transition:border .15s,box-shadow .15s}
+textarea:focus,input:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(36,84,67,.1)}
+textarea{resize:vertical;line-height:1.6;font-size:12.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
+.chip{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:4px 10px;font-size:11px;color:var(--muted)}
+.chip.active,.chip:hover{background:var(--brand-soft);border-color:#bcd6c9;color:var(--brand)}
+.secondary,.primary{border-radius:9px;padding:9px 14px;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--surface);transition:all .15s}
+.secondary:hover{border-color:var(--brand);color:var(--brand)}
+.primary{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 4px 12px rgba(36,84,67,.18)}
+.primary:hover{background:#1c4638}
+.full{width:100%;display:flex;justify-content:center;align-items:center;gap:8px}
+.parsed{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--brand-soft);font-size:11.5px;color:#244f40;display:none}
+.parsed.show{display:block}
+.parsed b{display:block;margin-bottom:4px;font-size:11px;letter-spacing:.04em}
+.parsed ul{margin:0;padding-left:16px}
+.parsed li{margin:2px 0}
+.dimensions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.dimensions label{font-size:11px;color:var(--muted)}
+.input-wrap{display:flex;align-items:center;position:relative;margin-top:3px}
+.input-wrap input{padding-right:34px;font-weight:600;color:var(--ink)}
+.input-wrap span{position:absolute;right:9px;font-size:10px;color:var(--muted);pointer-events:none}
+.style-row{margin:13px 0 11px}
+.segmented{display:flex;gap:4px;background:var(--surface-2);padding:3px;border-radius:9px}
+.segmented button{flex:1;border:0;background:transparent;border-radius:7px;padding:6px 8px;font-size:12px;color:var(--muted)}
+.segmented button.active{background:var(--surface);color:var(--brand);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.segmented.compact button{padding:4px 9px;font-size:11.5px}
+.checks{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.checks label{display:flex;align-items:center;gap:5px;cursor:pointer}
+.checks input,.tool-check input{accent-color:var(--brand)}
+.range-label{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:8px}
+.range-label output{font-weight:700;color:var(--brand)}
+input[type=range]{width:100%;accent-color:var(--brand);margin:2px 0 6px}
+.seed{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--muted);margin-top:8px}
+.seed input{width:110px;padding:5px 8px}
+.item-list{display:flex;flex-direction:column;gap:6px}
+.item-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface-2);border-radius:8px;padding:6px 9px;font-size:11.5px}
+.item-row span b{color:var(--brand)}
+.item-row button{border:0;background:transparent;color:var(--muted);font-size:14px;padding:0 4px}
+.item-row button:hover{color:var(--err)}
+.add-item{display:grid;grid-template-columns:1fr 64px 52px;gap:6px;margin-top:8px}
+.add-item select,.add-item input{padding:6px 7px;font-size:11.5px}
+.add-item button{border:1px solid var(--line);background:var(--brand-soft);color:var(--brand);border-radius:8px;font-size:11.5px;font-weight:600}
+.sidebar-footer{padding-top:15px;border-top:1px solid var(--line)}
+.sidebar-footer p{font-size:11px;color:var(--muted);margin:8px 0 0;min-height:30px}
+.main-panel{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel-title{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:2px 4px}
+.panel-title h2{margin:2px 0 2px;font-size:22px;letter-spacing:-.03em}
+.panel-title p{margin:0;color:var(--muted);font-size:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;min-width:0}
+.card-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.card-heading h3{font-size:15px;margin:0;letter-spacing:-.015em}
+.card-heading p{margin:2px 0 0;font-size:11.5px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:11px;color:var(--muted);font-weight:600}
+.layouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.layout-card{border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;background:#fcfbf7;cursor:pointer;transition:all .16s;position:relative;overflow:hidden}
+.layout-card:hover{border-color:#b2cbbd;transform:translateY(-1px)}
+.layout-card.active{border-color:var(--brand);background:linear-gradient(160deg,#f2f8f4,#fffefa);box-shadow:0 6px 20px rgba(36,84,67,.1)}
+.layout-card .lc-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.layout-card h4{margin:0;font-size:14px}
+.layout-card .tag{font-size:10px;padding:2px 7px;border-radius:999px;background:var(--accent-soft);color:#8c5f2d;font-weight:600;white-space:nowrap}
+.layout-card .desc{font-size:11px;color:var(--muted);margin:5px 0 10px;min-height:32px}
+.layout-card .kpis{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:11px}
+.layout-card .kpi{display:flex;justify-content:space-between;border-top:1px dashed var(--line);padding-top:4px}
+.layout-card .kpi span{color:var(--muted)}
+.layout-card .kpi b{color:var(--ink);font-variant-numeric:tabular-nums}
+.layout-card .score{position:absolute;right:13px;bottom:11px;font-size:18px;font-weight:800;color:var(--brand);line-height:1}
+.conflict-box{margin-top:12px;padding:12px 14px;border-radius:10px;background:#fdf1ef;border:1px solid #f0cfc9;color:#8a322c;font-size:12px}
+.conflict-box b{display:block;margin-bottom:5px}
+.conflict-box ul{margin:4px 0 0;padding-left:18px}
+.board-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:16px}
+.view-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.tool-check{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);cursor:pointer}
+.view-body{position:relative;background:linear-gradient(180deg,#f9f8f3 0%,#f0eee6 100%);border:1px solid var(--line);border-radius:11px;overflow:hidden;height:440px}
+#model{width:100%;height:100%;display:block;cursor:grab}
+#model:active{cursor:grabbing}
+.view-zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px}
+.view-zoom button{width:28px;height:28px;border:1px solid var(--line);background:var(--surface);border-radius:7px;font-size:15px;line-height:1}
+.view-hint{position:absolute;left:12px;bottom:9px;font-size:10.5px;color:var(--muted);background:rgba(255,254,250,.85);padding:2px 8px;border-radius:6px}
+.assembly-badge{position:absolute;left:12px;top:10px;background:var(--brand);color:#fff;padding:5px 10px;border-radius:8px;font-size:11px;font-weight:600}
+.view-footer{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted);margin-top:9px;flex-wrap:wrap}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.metric{background:var(--surface-2);border-radius:9px;padding:9px 10px}
+.metric small{display:block;font-size:10px;color:var(--muted)}
+.metric b{display:block;font-size:16px;letter-spacing:-.02em;margin-top:1px;font-variant-numeric:tabular-nums}
+.metric em{font-style:normal;font-size:10px;color:var(--muted)}
+.metric.accent{background:var(--brand-soft)}
+.metric.accent b{color:var(--brand)}
+.metric.warn{background:#fbf1e4}
+.metric.warn b{color:var(--warn)}
+.mini-title{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin:10px 0 6px}
+.storage-plan{display:flex;flex-direction:column;gap:6px;max-height:150px;overflow:auto}
+.plan-row{display:flex;align-items:center;gap:8px;font-size:11.5px;background:#faf9f4;border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.plan-row .bar{flex:1;height:6px;background:#e7e5dc;border-radius:99px;overflow:hidden}
+.plan-row .bar i{display:block;height:100%;background:var(--brand);border-radius:99px}
+.plan-row .state{font-size:10px;font-weight:700;color:var(--ok);white-space:nowrap}
+.plan-row .state.bad{color:var(--err)}
+.checks-list{display:flex;flex-direction:column;gap:5px;max-height:220px;overflow:auto;padding-right:2px}
+.check-row{display:flex;align-items:flex-start;gap:7px;font-size:11.5px;padding:6px 8px;border-radius:7px;background:#faf9f4;border:1px solid #eeece4}
+.check-row .mark{width:15px;flex:0 0 15px;text-align:center;font-weight:800}
+.check-row.ok .mark{color:var(--ok)}
+.check-row.warning{background:#fdf6ea;border-color:#f1dfc4}
+.check-row.warning .mark{color:var(--warn)}
+.check-row.error{background:#fdf0ee;border-color:#f0cfc9}
+.check-row.error .mark{color:var(--err)}
+.check-row .detail{color:var(--muted);font-size:10.5px;display:block}
+.tabs{display:flex;background:var(--surface-2);padding:3px;border-radius:9px;gap:2px}
+.tabs button{border:0;background:transparent;border-radius:7px;padding:5px 12px;font-size:11.5px;color:var(--muted)}
+.tabs button.active{background:var(--surface);color:var(--brand);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.deliver-summary{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.stat-chip{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:11.5px}
+.stat-chip b{color:var(--brand);font-variant-numeric:tabular-nums}
+.deliver-body{min-height:120px}
+.nesting-wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,.7fr);gap:14px;align-items:start}
+.svg-frame{background:#faf9f4;border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:430px}
+.svg-frame svg{display:block;width:100%;height:auto}
+.sheet-list{display:flex;flex-direction:column;gap:6px}
+.sheet-row{display:flex;justify-content:space-between;font-size:11.5px;background:var(--surface-2);padding:7px 10px;border-radius:8px}
+.assembly-controls{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.assembly-controls button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:600}
+.assembly-controls button:hover{border-color:var(--brand);color:var(--brand)}
+.assembly-steps{display:flex;flex-direction:column;gap:6px;max-height:390px;overflow:auto}
+.assembly-step{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#faf9f4;font-size:11.5px;cursor:pointer}
+.assembly-step.active{border-color:var(--brand);background:var(--brand-soft)}
+.assembly-step .num{width:22px;height:22px;flex:0 0 22px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+.assembly-step small{display:block;color:var(--muted);font-size:10.5px}
+.export-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.table-wrap{overflow:auto;max-height:320px;border:1px solid var(--line);border-radius:9px}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface-2);font-weight:600;color:var(--muted);font-size:10.5px}
+tbody tr:hover{background:#faf9f4}
+.disclaimer{font-size:10.5px;color:var(--muted);margin:10px 0 0}
+.logs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
+.log-item{background:var(--surface-2);border-left:3px solid var(--brand);border-radius:7px;padding:8px 10px;font-size:11px}
+.log-item b{display:block;color:var(--brand);font-size:10.5px;margin-bottom:2px}
+.log-item span{color:var(--muted)}
+.classic-only{display:none}
+body.classic .classic-only{display:block}
+body.classic #itemSection{opacity:.55}
+@media(max-width:1280px){.workspace{grid-template-columns:310px minmax(0,1fr)}.top-nav{display:none}.board-grid{grid-template-columns:1fr}.nesting-wrap{grid-template-columns:1fr}}
+@media(max-width:860px){.workspace{grid-template-columns:1fr}.sidebar{position:static;max-height:none}.layouts{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="logo" aria-hidden="true">F</div><div><strong>FurniMind</strong><small>全流程智能家具设计系统</small></div></div>
+  <div class="top-nav" aria-label="设计流程">
+    <span class="nav-step" data-anchor="brief"><b>01</b> 需求理解</span><i>→</i>
+    <span class="nav-step" data-anchor="layouts"><b>02</b> 智能设计</span><i>→</i>
+    <span class="nav-step" data-anchor="verify"><b>03</b> 方案验证</span><i>→</i>
+    <span class="nav-step" data-anchor="deliver"><b>04</b> 成果交付</span>
+  </div>
+  <div class="top-right">
+    <div class="mode-switch" role="group" aria-label="运行模式">
+      <button type="button" class="active" data-mode="v3">全流程 V3</button>
+      <button type="button" data-mode="classic">经典 1.0</button>
+    </div>
+    <span class="engine"><i></i> 本地真实计算</span>
+  </div>
+</header>
+
+<main class="workspace">
+  <aside class="sidebar" id="brief">
+    <div class="side-heading"><span class="eyebrow">DESIGN BRIEF</span><h1>真实使用需求</h1><p>输入身高、空间、收纳物品与偏好，系统按真实板件与人体工学计算。</p></div>
+
+    <section class="section">
+      <label for="intent" class="field-title">自然语言描述</label>
+      <textarea id="intent" rows="5">我身高165厘米，想在1.8米宽的空间里设计一个带书桌、书架和储物柜的组合家具，能够放置电脑和30本书，喜欢原木色，预算2000元。</textarea>
+      <div class="chips" id="examples">
+        <button type="button" class="chip active" data-example="demo">标准案例 · 165cm / 30本书</button>
+        <button type="button" class="chip" data-example="tall">高个用户 · 180cm</button>
+        <button type="button" class="chip" data-example="heavy">大量藏书 · 80本书</button>
+        <button type="button" class="chip" data-example="conflict">低预算冲突 · 300元</button>
+      </div>
+      <button type="button" class="secondary full" id="parse">解析需求 <span>↗</span></button>
+      <div id="parsed" class="parsed" aria-live="polite"></div>
+    </section>
+
+    <section class="section">
+      <h2>空间与使用条件</h2>
+      <div class="dimensions">
+        <label>宽度 <div class="input-wrap"><input id="width" type="number" min="900" max="3000" step="10" value="1800"><span>mm</span></div></label>
+        <label>高度 <div class="input-wrap"><input id="height" type="number" min="1200" max="2600" step="10" value="2400"><span>mm</span></div></label>
+        <label>深度 <div class="input-wrap"><input id="depth" type="number" min="300" max="800" step="10" value="500"><span>mm</span></div></label>
+        <label>预算 <div class="input-wrap"><input id="budget" type="number" min="300" max="15000" step="50" value="2000"><span>元</span></div></label>
+        <label>使用者身高 <div class="input-wrap"><input id="userHeight" type="number" min="140" max="200" step="1" value="165"><span>cm</span></div></label>
+        <label>随机种子 <div class="input-wrap"><input id="seed" type="number" min="1" max="2147483647" value="42"><span>#</span></div></label>
+      </div>
+      <div class="style-row">
+        <span class="field-title">风格与饰面</span>
+        <div class="segmented" id="style">
+          <button type="button" data-style="原木" class="active">原木</button>
+          <button type="button" data-style="现代">现代</button>
+          <button type="button" data-style="工业">工业</button>
+        </div>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="desk" checked> 书桌位</label>
+        <label><input type="checkbox" id="storage" checked> 收纳</label>
+        <label><input type="checkbox" id="display" checked> 展示</label>
+      </div>
+    </section>
+
+    <section class="section" id="itemSection">
+      <h2>需要摆放的物品</h2>
+      <div id="items" class="item-list"></div>
+      <div class="add-item">
+        <select id="itemKind" aria-label="选择物品类型"></select>
+        <input id="itemCount" type="number" min="1" max="200" value="1" aria-label="数量">
+        <button type="button" id="addItem">添加</button>
+      </div>
+    </section>
+
+    <section class="section classic-only" id="weightsSection">
+      <h2>评价偏好 <small>权重</small></h2>
+      <label class="range-label">空间利用率 <output id="storageOut">40</output></label><input type="range" id="storageWeight" min="0" max="100" value="40">
+      <label class="range-label">成本优先 <output id="costOut">30</output></label><input type="range" id="costWeight" min="0" max="100" value="30">
+      <label class="range-label">结构合理性 <output id="stabilityOut">30</output></label><input type="range" id="stabilityWeight" min="0" max="100" value="30">
+    </section>
+
+    <div class="sidebar-footer">
+      <button type="button" class="primary full" id="run">生成三种方案 <span>→</span></button>
+      <p id="notice" role="status">解析需求后生成方案，或直接点击生成使用当前表单。</p>
+    </div>
+  </aside>
+
+  <section class="main-panel">
+    <div class="panel-title">
+      <div><span class="eyebrow">GENERATIVE DESIGN · V3</span><h2>从真实需求到可制造交付</h2><p>人体工学 · 物品装箱 · 多目标优化 · 结构校验 · 标准板排料 · 装配规划</p></div>
+      <div class="title-actions">
+        <button type="button" class="secondary" id="downloadArchive">导出设计档案 ↓</button>
+      </div>
+    </div>
+
+    <section class="card layouts-card" id="layouts">
+      <div class="card-heading">
+        <div><span class="eyebrow">01 / THREE LAYOUTS</span><h3>三种不同布局与外观的方案</h3></div>
+        <span id="layoutCount" class="pill">等待生成</span>
+      </div>
+      <div id="layoutsGrid" class="layouts" aria-live="polite"></div>
+      <div id="conflictBox" class="conflict-box" hidden></div>
+    </section>
+
+    <div class="board-grid">
+      <section class="card viewport">
+        <div class="card-heading">
+          <div><span class="eyebrow">02 / PARAMETRIC 3D</span><h3>空间三维模型</h3></div>
+          <span id="modelTag" class="pill">等待生成</span>
+        </div>
+        <div class="view-tools">
+          <div class="segmented compact" id="viewMode">
+            <button type="button" data-view="iso" class="active">轴测</button>
+            <button type="button" data-view="front">正视</button>
+            <button type="button" data-view="explode">爆炸图</button>
+          </div>
+          <div class="segmented compact" id="finishMode">
+            <button type="button" data-finish="原木" class="active">原木</button>
+            <button type="button" data-finish="现代">现代</button>
+            <button type="button" data-finish="工业">工业</button>
+          </div>
+          <label class="tool-check"><input type="checkbox" id="showHuman" checked> 人体尺度</label>
+          <label class="tool-check"><input type="checkbox" id="showDims" checked> 尺寸标注</label>
+        </div>
+        <div class="view-body">
+          <canvas id="model" tabindex="0" aria-label="家具三维模型，拖动旋转，滚轮缩放"></canvas>
+          <div class="view-zoom"><button id="zoomIn" title="放大">＋</button><button id="zoomOut" title="缩小">−</button></div>
+          <span class="view-hint">拖动旋转 · 滚轮缩放 · 装配动画可逐步高亮板件</span>
+          <div id="assemblyBadge" class="assembly-badge" hidden></div>
+        </div>
+        <div class="view-footer"><span id="dimensionsSummary">—</span><span id="partSummary">—</span></div>
+      </section>
+
+      <section class="card verify-card" id="verify">
+        <div class="card-heading">
+          <div><span class="eyebrow">03 / VERIFICATION</span><h3>方案验证与物品规划</h3></div>
+          <span id="verifyScore" class="pill">—</span>
+        </div>
+        <div id="metrics" class="metrics"></div>
+        <div class="mini-title">物品空间分配（真实尺寸装箱）</div>
+        <div id="storagePlan" class="storage-plan"></div>
+        <div class="mini-title">结构 / 人体工学 / 预算校验</div>
+        <div id="checks" class="checks-list"></div>
+      </section>
+    </div>
+
+    <section class="card deliver-card" id="deliver">
+      <div class="card-heading">
+        <div><span class="eyebrow">04 / MANUFACTURING & DELIVERY</span><h3>排料 · 连接件 · 装配 · 工程交付</h3></div>
+        <div class="tabs" id="deliverTabs">
+          <button type="button" class="active" data-tab="nesting">排料图</button>
+          <button type="button" data-tab="assembly">装配步骤</button>
+          <button type="button" data-tab="connectors">连接件</button>
+          <button type="button" data-tab="exports">全部导出</button>
+        </div>
+      </div>
+      <div class="deliver-summary" id="deliverSummary"></div>
+      <div id="deliverBody" class="deliver-body"></div>
+    </section>
+
+    <section class="card logs-card">
+      <div class="card-heading"><div><span class="eyebrow">AGENT ACTIVITY</span><h3>多 Agent 执行追踪</h3></div><span class="pill"><i></i> 真实计算日志</span></div>
+      <div id="logs" class="logs" aria-live="polite"></div>
+    </section>
+  </section>
+</main>
+<script type="module">
+const NS = {};
+
+/* ===== src/optimizer.js ===== */
+{
+const MATERIALS = {
+  MDF: { price: 80, span: 740, strength: 0.8 },
+  plywood: { price: 115, span: 900, strength: 1 },
+  bamboo: { price: 150, span: 1000, strength: 1.12 }
+};
+const DEFAULTS = {
+  width: 1800, height: 2400, depth: 500, budget: 1500,
+  weights: { storage: 0.4, cost: 0.3, stability: 0.3 },
+  needs: { desk: true, storage: true, display: true }, seed: 42
+};
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const round = (value, places=2) => Number(value.toFixed(places));
+const total = array => array.reduce((sum, value) => sum + value, 0);
+
+function parseIntent(text = '', defaults = {}) {
+  const req = { ...DEFAULTS, ...defaults,
+    weights: {...DEFAULTS.weights, ...defaults.weights},
+    needs: {...DEFAULTS.needs, ...defaults.needs} };
+  const input = String(text);
+  const size = input.match(/(\d+(?:\.\d+)?)\s*(mm|cm|米|厘米|毫米|m)?\s*[×xX*]\s*(\d+(?:\.\d+)?)\s*(mm|cm|米|厘米|毫米|m)?(?:\s*[×xX*]\s*(\d+(?:\.\d+)?)\s*(mm|cm|米|厘米|毫米|m)?)?/);
+  const mm = (value, unit) => Number(value) * (['m','米'].includes(unit) ? 1000 : ['cm','厘米'].includes(unit) ? 10 : unit ? 1 : Number(value)<10 ? 1000 : 1);
+  if (size) {
+    req.width = mm(size[1],size[2] || size[4] || size[6]);
+    req.height = mm(size[3],size[4] || size[2] || size[6]);
+    if (size[5]) req.depth = mm(size[5],size[6] || size[4] || size[2]);
+  }
+  for (const [key, terms] of Object.entries({ width:'宽度?|width',height:'高度?|height',depth:'深度?|depth' })) {
+    const match = input.match(new RegExp('(?:'+terms+')\\s*(?:约|为|:|：|=)?\\s*(\\d+(?:\\.\\d+)?)\\s*(毫米|厘米|米|mm|cm|m)?','i'));
+    if (match) req[key] = mm(match[1],match[2]);
+  }
+  const budget = input.match(/(?:预算|budget)\s*(?:约|为|不超过|控制在|:|：|=)?\s*[¥￥]?\s*(\d+(?:\.\d+)?)\s*(千|万)?/i);
+  if (budget) req.budget = Number(budget[1]) * (budget[2]==='千'?1000:budget[2]==='万'?10000:1);
+  for (const [key, words] of Object.entries({ desk:'书桌|工作台|办公|学习|桌面|desk',storage:'收纳|储物|书架|存放|storage',display:'展示|陈列|display' })) {
+    if (new RegExp(words,'i').test(input)) req.needs[key] = true;
+    if (new RegExp('(?:不需要|不考虑|不要|无需|取消|without\\s+)(?:设置)?(?:'+words+')','i').test(input)) req.needs[key] = false;
+  }
+  if (/省钱|低成本|成本优先|性价比|cost.first/i.test(input)) req.weights = {storage:.2,cost:.6,stability:.2};
+  if (/大容量|收纳优先|容量优先|storage.first/i.test(input)) req.weights = {storage:.65,cost:.15,stability:.2};
+  if (/稳固|稳定优先|安全优先|stability.first/i.test(input)) req.weights = {storage:.2,cost:.15,stability:.65};
+  return req;
+}
+
+function validate(req) {
+  for (const [key,min,max] of [['width',900,3000],['height',1200,2600],['depth',300,800],['budget',300,15000]]) {
+    if (!Number.isFinite(req[key]) || req[key] < min || req[key] > max)
+      throw new RangeError(key + ' 必须介于 '+min+' 和 '+max+' 之间');
+  }
+  const weights = ['storage','cost','stability'].map(key=>req.weights?.[key]);
+  if (weights.length !== 3 || weights.some(v=>!Number.isFinite(v)||v<0) || !total(weights))
+    throw new RangeError('目标权重必须非负且总和大于零');
+  if (!req.needs || ['desk','storage','display'].some(key=>typeof req.needs[key] !== 'boolean'))
+    throw new RangeError('功能需求必须为布尔值');
+}
+
+function evaluate(req, design) {
+  const {width:W,height:H,depth:D,budget,needs}=req;
+  const {bays:b,deskBay,shelves,thickness:t,material,backPanel}=design;
+  const mat=MATERIALS[material];
+  if (!mat || !Number.isInteger(b) || b<1 || b>5 || shelves.length!==b || ![15,18,21].includes(t) ||
+     !Number.isInteger(deskBay) || deskBay < -1 || deskBay>=b || shelves.some(s=>!Number.isInteger(s)||s<0||s>6)) {
+    throw new RangeError('设计基因超出约定范围');
+  }
+  const clear=(W-(b+1)*t)/b, panelDepth=D-(backPanel?6:0);
+  const areaUprights=(b+1)*H*D/1e6;
+  const horizontalCount=2*b+total(shelves)+(deskBay>=0?1:0);
+  const horizontalArea=horizontalCount*clear*panelDepth/1e6;
+  const backArea=backPanel?b*clear*(H-2*t)/1e6:0;
+  const cost=(areaUprights+horizontalArea)*mat.price*t/18 + backArea*mat.price*.45+
+    (horizontalCount*5 + (b+1)*4 + (deskBay>=0?28:0));
+  const violations=[];
+  if (clear<260) violations.push('单格净宽不足260mm');
+  if (clear>mat.span*t/18) violations.push('板材教学跨度阈值超限');
+  if (needs.desk && deskBay<0) violations.push('缺少桌面');
+  if (deskBay>=0 && (clear<600 || panelDepth<400)) violations.push('桌面净宽或进深不足');
+  if (needs.storage && total(shelves)<2) violations.push('收纳层板不足2块');
+  if (needs.display && total(shelves)<1) violations.push('缺少可展示层板');
+  for (let i=0;i<b;i++) {
+    const usableH=i===deskBay?H-t-740:H-2*t;
+    if (usableH/(shelves[i]+1)-t<220) violations.push('第'+(i+1)+'格层间净高不足220mm');
+  }
+  if (cost>budget) violations.push('估算成本超预算 '+round(cost-budget)+' 元');
+  const usableShelfArea=(total(shelves)+b)*Math.max(clear,0)*panelDepth/1e6;
+  const referenceArea=W*D/1e6*4.5;
+  const storage=100*clamp(usableShelfArea/referenceArea,0,1);
+  const spanMargin=clamp(1-clear/(mat.span*t/18),0,1);
+  const proportions=clamp(D/H/.26,0,1);
+  const stability=clamp(20+30*proportions+12*spanMargin+15*(backPanel?1:0)+12*(t/21)+8*mat.strength,0,100);
+  return {cost:round(cost),storage:round(storage),stability:round(stability),materialArea:round(areaUprights+horizontalArea+backArea,3),violations};
+}
+
+function randomGenerator(seed) {
+  let state=(Number.isFinite(Number(seed)) ? Number(seed) : 42) >>> 0;
+  return () => {state=(Math.imul(state,1664525)+1013904223)>>>0; return state/4294967296;};
+}
+function copy(design) {return {...design,shelves:[...design.shelves]};}
+const signature = design=>JSON.stringify(design);
+function dominates(a,b) {
+  if (a.feasible!==b.feasible) return a.feasible;
+  if (!a.feasible && a.penalty!==b.penalty) return a.penalty<b.penalty;
+  const am=a.metrics,bm=b.metrics;
+  return am.cost<=bm.cost && am.storage>=bm.storage && am.stability>=bm.stability &&
+    (am.cost<bm.cost || am.storage>bm.storage || am.stability>bm.stability);
+}
+function assignRanks(population) {
+  const dominated=population.map(()=>[]);
+  const counts=population.map(()=>0);
+  let front=[];
+  for (let i=0;i<population.length;i++) for(let j=i+1;j<population.length;j++){
+    if(dominates(population[i],population[j])) {dominated[i].push(j);counts[j]++;}
+    else if(dominates(population[j],population[i])) {dominated[j].push(i);counts[i]++;}
+  }
+  counts.forEach((n,i)=>{if(!n)front.push(i);});
+  const fronts=[];
+  while(front.length) {
+    const next=[];
+    const members=front.map(i=>population[i]);
+    members.forEach(m=>{m.rank=fronts.length;m.crowding=0;});
+    for(const key of ['cost','storage','stability']) {
+      const ordered=[...members].sort((a,b)=>a.metrics[key]-b.metrics[key]);
+      const range=ordered.at(-1).metrics[key]-ordered[0].metrics[key];
+      if (range===0) continue;
+      ordered[0].crowding=Infinity;ordered.at(-1).crowding=Infinity;
+      for(let i=1;i<ordered.length-1;i++) ordered[i].crowding+=(ordered[i+1].metrics[key]-ordered[i-1].metrics[key])/range;
+    }
+    front.forEach(i=>dominated[i].forEach(j=>{if(--counts[j]===0)next.push(j);}));
+    fronts.push(members);front=next;
+  }
+  return fronts;
+}
+function compare(a,b){return a.rank-b.rank || b.crowding-a.crowding || b.score-a.score;}
+
+function optimize(req, options={}) {
+  validate(req);
+  const random=randomGenerator(req.seed);
+  const int=(min,max)=>min+Math.floor(random()*(max-min+1));
+  const choose=values=>values[int(0,values.length-1)];
+  for (const key of ['populationSize','generations','solutionCount']) {
+    if(options[key]!==undefined && (!Number.isFinite(options[key]) || options[key]<1)) throw new RangeError(key+' 必须是正数');
+  }
+  const populationSize=clamp(Math.round(options.populationSize??48),12,100);
+  const generations=clamp(Math.round(options.generations??24),1,100);
+  const maxBays=clamp(Math.floor(req.width/280),1,5);
+  const materials=Object.keys(MATERIALS);
+  const logs=[{agent:'需求分析 Agent',message:'结构化约束：'+req.width+'×'+req.height+'×'+req.depth+' mm；预算 ¥'+req.budget+'。'}];
+  function newDesign() {
+    const bays=int(1,maxBays);
+    return {bays,deskBay:req.needs.desk?int(0,bays-1): -1,shelves:Array.from({length:bays},()=>int(0,5)),
+      thickness:choose([15,18,21]),material:choose(materials),backPanel:random()<.5};
+  }
+  function makeCandidate(design) {
+    const metrics=evaluate(req,design);
+    const w=req.weights, denominator=w.storage+w.cost+w.stability;
+    const costScore=100*clamp(1-metrics.cost/req.budget,0,1);
+    const raw=(w.storage*metrics.storage+w.cost*costScore+w.stability*metrics.stability)/denominator;
+    const score=round(metrics.violations.length?Math.max(0,raw-15*metrics.violations.length):raw);
+    const penalty=metrics.violations.length+Math.max(0,metrics.cost-req.budget)/req.budget;
+    return {design,metrics,score,feasible:metrics.violations.length===0,penalty};
+  }
+  const baseBays=clamp(Math.round(req.width/740),1,maxBays);
+  const baselineSpan=(req.width-(baseBays+1)*18)/baseBays;
+  const baselineMaterial=materials.find(name=>MATERIALS[name].span>=baselineSpan)??'bamboo';
+  const baseline=makeCandidate({bays:baseBays,deskBay:req.needs.desk?0:-1,shelves:Array(baseBays).fill(2),thickness:18,material:baselineMaterial,backPanel:false});
+  let population=[baseline,...Array.from({length:populationSize-1},()=>makeCandidate(newDesign()))];
+  logs.push({agent:'方案生成 Agent',message:'建立 '+populationSize+' 个候选基因，采用板材、分格、层板、桌位与背板组合。'});
+  function mate(a,b) {
+    const child=copy(choose([a,b]));
+    if (a.bays===b.bays) child.shelves=child.shelves.map((_,i)=>choose([a.shelves[i],b.shelves[i]]));
+    if(random()<.5)child.material=choose([a.material,b.material]);
+    if(random()<.5)child.thickness=choose([a.thickness,b.thickness]);
+    if(random()<.5)child.backPanel=choose([a.backPanel,b.backPanel]);
+    if(random()<.15) {child.bays=clamp(child.bays+choose([-1,1]),1,maxBays);child.shelves=Array.from({length:child.bays},(_,i)=>child.shelves[i]??int(0,3));}
+    if(random()<.45){const i=int(0,child.bays-1);child.shelves[i]=clamp(child.shelves[i]+choose([-1,1]),0,6);}
+    if(random()<.2)child.material=choose(materials);
+    if(random()<.2)child.thickness=choose([15,18,21]);
+    if(random()<.2)child.backPanel=!child.backPanel;
+    child.deskBay=req.needs.desk?(random()<.3?int(0,child.bays-1):clamp(child.deskBay,0,child.bays-1)):-1;
+    return child;
+  }
+  const history=[];
+  for(let generation=0;generation<=generations;generation++) {
+    assignRanks(population);
+    const feasible=population.filter(c=>c.feasible);
+    const pool=feasible.length?feasible:population;
+    history.push({generation,best:Math.max(...pool.map(c=>c.score)),mean:round(total(pool.map(c=>c.score))/pool.length)});
+    if(generation===generations)break;
+    function tournament(){const a=choose(population),b=choose(population);return compare(a,b)<=0?a:b;}
+    const offspring=Array.from({length:populationSize},()=>makeCandidate(mate(tournament().design,tournament().design)));
+    const unique=new Map();
+    for(const member of [...population,...offspring])unique.set(signature(member.design),member);
+    let combined=[...unique.values()];
+    while(combined.length<populationSize) combined.push(makeCandidate(newDesign()));
+    const fronts=assignRanks(combined);
+    population=fronts.flatMap(front=>front.sort(compare)).slice(0,populationSize);
+  }
+  const fronts=assignRanks(population);
+  const feasible=population.filter(c=>c.feasible);
+  const ordered=(feasible.length?feasible:population).sort((a,b)=>a.rank-b.rank||b.score-a.score);
+  const uniqueObjectives=new Set();
+  const solutions=[];
+  for(const item of ordered) {
+    const key=[item.metrics.cost,item.metrics.storage,item.metrics.stability].join('/');
+    if(uniqueObjectives.has(key))continue;
+    uniqueObjectives.add(key);solutions.push(item);
+    if(solutions.length>=Math.max(3,options.solutionCount??6))break;
+  }
+  logs.push({agent:'设计评估 Agent',message:'最终 '+feasible.length+'/'+populationSize+' 可行；首层非支配解 '+fronts[0].length+' 个。'});
+  logs.push({agent:'优化决策 Agent',message:feasible.length?'完成 '+generations+' 代进化；按 Pareto 等级与加权得分输出 '+solutions.length+' 个方案。':'约束下未找到可行方案；输出综合违规惩罚较低的候选并提示冲突。'});
+  return {solutions,history,logs,baseline};
+}
+
+// V3 增量导出（不改变 1.0 的 parseIntent / evaluate / optimize 行为）
+
+const MODULE_TYPES = Object.freeze(['open', 'desk', 'door', 'drawer', 'wardrobe', 'tv']);
+
+
+Object.assign(NS, { MATERIALS, parseIntent, evaluate, optimize, MODULE_TYPES });
+}
+
+/* ===== src/geometry.js ===== */
+{
+/**
+ * Furniture geometry uses millimeters, y up and z toward the user.
+ * Each panel is an axis-aligned box with its own center and dimensions.
+ */
+function buildGeometry(req, design) {
+  const { width: W, height: H, depth: D } = req;
+  const { bays, deskBay, shelves, thickness: t, material, backPanel } = design;
+  const clear = (W - (bays + 1) * t) / bays;
+  const innerDepth = D - (backPanel ? 6 : 0);
+  const hasDeskHeight = design.deskHeight !== undefined && design.deskHeight !== null;
+  const dh = hasDeskHeight ? design.deskHeight : 740;
+  if (hasDeskHeight && (!Number.isFinite(dh) || dh < 700 || dh > 800)) {
+    throw new RangeError('桌面高度 deskHeight 必须介于 700 和 800 mm 之间');
+  }
+  const MODULE_TYPES = new Set(['open','desk','door','drawer','wardrobe','tv']);
+  const modules = design.modules === undefined || design.modules === null ? null : design.modules;
+  if (modules && (!Array.isArray(modules) || modules.length !== bays ||
+      !modules.every(m => m && typeof m === 'object' && MODULE_TYPES.has(m.type) &&
+        (m.shelves === undefined || (Number.isInteger(m.shelves) && m.shelves >= 0))))) {
+    throw new RangeError('模块配置无效：需为长度等于 bays 的合法模块数组');
+  }
+  const shelfCount = i => {
+    if (!modules) return shelves[i];
+    const m = modules[i];
+    if (m.type === 'drawer') return 0; // 抽屉模块的 shelves 表示抽屉个数
+    if (m.type === 'wardrobe' || m.type === 'tv') return m.shelves ?? 0;
+    return m.shelves ?? shelves[i];
+  };
+  if (modules && !Array.from({length:bays},(_,i)=>shelfCount(i))
+      .every(n => Number.isInteger(n) && n >= 0)) {
+    throw new RangeError('模块层板数量无效');
+  }
+  if (![W,H,D,t,clear,innerDepth].every(Number.isFinite) ||
+      clear <= 0 || H <= 2*t || innerDepth <= 0 || t <= 0 ||
+      !Number.isInteger(bays) || bays < 1 ||
+      !Array.isArray(shelves) || shelves.length !== bays ||
+      !shelves.every(n => Number.isInteger(n) && n >= 0) ||
+      !Number.isInteger(deskBay) || deskBay < -1 || deskBay >= bays ||
+      (deskBay >= 0 && (dh-t <= t || dh >= H-t))) {
+    throw new RangeError('家具几何参数无效，无法生成板件');
+  }
+  if (hasDeskHeight) {
+    for (let i = 0; i < bays; i++) {
+      const start = i === deskBay || modules?.[i]?.type === 'desk' ? dh : t;
+      if ((H-t-start)/(shelfCount(i)+1) <= t+1) {
+        throw new RangeError('家具几何参数无效，无法生成板件');
+      }
+    }
+  }
+
+  const parts = [];
+  function add(id, name, x, y, z, w, h, d) {
+    parts.push({ id, name, x, y, z, w, h, d, material });
+  }
+  for (let i = 0; i <= bays; i++) {
+    const x = -W/2 + t/2 + i*(clear+t);
+    add('upright-'+i, i===0 || i===bays ? '侧板' : '竖隔板', x, H/2, 0, t, H, D);
+  }
+
+  for (let i = 0; i < bays; i++) {
+    const x = -W/2 + t + clear/2 + i*(clear+t);
+    const z = backPanel ? 3 : 0;
+    const panel = (id, name, y) => add(id+'-'+i, name, x,y,z,clear,t,innerDepth);
+    panel('bottom', '底板', t/2);
+    panel('top', '顶板', H-t/2);
+
+    const isDesk = i === deskBay || modules?.[i]?.type === 'desk';
+    if (isDesk) panel('worktop', '桌板', dh-t/2);
+    const shelfStart = isDesk ? dh : t;
+    const nShelves = shelfCount(i);
+    for (let j = 1; j <= nShelves; j++) {
+      const center = shelfStart + (H-t-shelfStart)*j/(nShelves+1);
+      panel('shelf-'+j, '层板', center);
+    }
+    if (backPanel) add('back-'+i, '背板', x,H/2,-D/2+3,clear,H-2*t,6);
+  }
+
+  // 模块附加板件：柜门、抽屉盒、挂衣杆、电视背板，均位于柜体外侧或空腔内，零体积重叠。
+  if (modules) {
+    for (let i = 0; i < bays; i++) {
+      const type = modules[i].type;
+      if (type !== 'door' && type !== 'drawer' && type !== 'wardrobe' && type !== 'tv') continue;
+      const left = -W/2 + t + i*(clear+t), right = left + clear, cx = left + clear/2;
+      const frontZ = D/2, backZ = backPanel ? -D/2 + 6 : -D/2;
+      const horizontalY = parts.filter(p =>
+        (p.name === '底板' || p.name === '顶板' || p.name === '层板' || p.name === '桌板') &&
+        p.x - p.w/2 >= left - 0.01 && p.x + p.w/2 <= right + 0.01)
+        .map(p => [p.y - p.h/2, p.y + p.h/2]).sort((a,b) => a[0] - b[0]);
+      const gaps = [];
+      let cursor = t;
+      for (const [lo,hi] of horizontalY) {
+        if (lo > cursor) gaps.push([cursor, lo]);
+        cursor = Math.max(cursor, hi);
+      }
+      if (H - t > cursor) gaps.push([cursor, H - t]);
+      const widestGap = gaps.sort((a,b) => (b[1]-b[0]) - (a[1]-a[0]))[0] ?? [t, H-t];
+
+      const addDoors = (prefix, yBottom, yTop) => {
+        const leaves = clear + t > 900 ? 2 : 1, gap = 3;
+        const leafW = leaves === 1 ? clear + t : (clear + t - gap) / 2;
+        for (let k = 0; k < leaves; k++) {
+          const x0 = left - t/2 + k*(leafW + gap);
+          add(prefix+'-'+i+'-'+(k+1), '柜门', x0 + leafW/2, (yBottom+yTop)/2, frontZ + t/2, leafW, yTop - yBottom, t);
+        }
+      };
+
+      if (type === 'door') addDoors('door', t, H - t);
+      if (type === 'wardrobe') {
+        const [g0,g1] = widestGap;
+        if (g1 - g0 >= 60) add('rod-'+i, '挂衣杆', cx, (g0+g1)/2, 0, clear, 25, 25);
+        addDoors('wardrobe-door', t, H - t);
+      }
+      if (type === 'drawer') {
+        const n = Math.max(1, Math.min(4, modules[i].shelves ?? 2));
+        const slotH = (H - 2*t) / n;
+        const zBack = backZ + 6, zFront = frontZ - 2;
+        const boxD = zFront - zBack;
+        for (let k = 0; k < n; k++) {
+          const slotBottom = t + k*slotH, slotTop = slotBottom + slotH;
+          const panelH = slotH - 6, py = (slotBottom + slotTop) / 2;
+          add('drawer-front-'+i+'-'+(k+1), '抽屉面板', cx, py, frontZ + t/2, clear + t, panelH, t);
+          const sideX = [left + 4 + t/2, right - 4 - t/2];
+          sideX.forEach((sx, si) => add('drawer-side-'+i+'-'+(k+1)+'-'+si, '抽屉侧板',
+            sx, py, (zBack + zFront)/2, t, panelH, boxD));
+          const innerW = clear - 8 - 2*t;
+          if (innerW > 20 && boxD > 2*t + 20) {
+            add('drawer-bottom-'+i+'-'+(k+1), '抽屉底板', cx, slotBottom + 3 + t/2,
+              (zBack + zFront)/2, innerW, t, boxD - 2*t);
+            add('drawer-back-'+i+'-'+(k+1), '抽屉背板', cx, py, zBack + t/2, innerW, panelH, t);
+          }
+        }
+      }
+      if (type === 'tv') {
+        const [g0,g1] = widestGap;
+        const panelH = Math.min(900, g1 - g0 - 20);
+        if (panelH >= 200) add('tv-back-'+i, '电视背板', cx, (g0+g1)/2, backZ + t/2, clear, panelH, t);
+      }
+    }
+  }
+
+  const grouped = new Map();
+  for (const p of parts) {
+    const key = JSON.stringify([p.name,p.w,p.h,p.d,p.material]);
+    if (!grouped.has(key)) {
+      grouped.set(key, {name:p.name,w:p.w,h:p.h,d:p.d,material:p.material,quantity:0});
+    }
+    grouped.get(key).quantity++;
+  }
+  return { parts, bom:[...grouped.values()] };
+}
+
+// Handedness-preserving axis conversion to the usual STL z-up convention.
+const toSTL = ([x,y,z]) => [x,-z,y];
+function vertices(p) {
+  const x = p.x-p.w/2, y = p.y-p.h/2, z = p.z-p.d/2;
+  return [
+    [x,y,z], [x+p.w,y,z], [x+p.w,y+p.h,z], [x,y+p.h,z],
+    [x,y,z+p.d], [x+p.w,y,z+p.d], [x+p.w,y+p.h,z+p.d], [x,y+p.h,z+p.d],
+  ].map(toSTL);
+}
+const faces = [[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[0,1,5,4],[3,7,6,2]];
+function normal(a,b,c) {
+  const u=b.map((n,i)=>n-a[i]), v=c.map((n,i)=>n-a[i]);
+  const cross=[u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
+  const length=Math.hypot(...cross);
+  return cross.map(n=>n/length);
+}
+function stlNumber(n) { return String(Number(n.toFixed(6))); }
+
+function exportSTL(parts) {
+  const lines=['solid FurniMind_mm'];
+  for (const p of parts) {
+    const v=vertices(p);
+    for (const [a,b,c,d] of faces) {
+      for (const ids of [[a,b,c],[a,c,d]]) {
+        const triangle=ids.map(i=>v[i]);
+        const n=normal(...triangle);
+        lines.push('  facet normal '+n.map(stlNumber).join(' '), '    outer loop');
+        triangle.forEach(point=>lines.push('      vertex '+point.map(stlNumber).join(' ')));
+        lines.push('    endloop', '  endfacet');
+      }
+    }
+  }
+  lines.push('endsolid FurniMind_mm');
+  return lines.join('\n')+'\n';
+}
+
+const csvField=value=>'"'+String(value).replaceAll('"','""')+'"';
+const measure=value=>Number(value.toFixed(3));
+function exportBOM(bom) {
+  const rows=[['板件名称','X宽(mm)','Y高(mm)','Z深(mm)','材料','数量','单件展开面积(m²)','总展开面积(m²)']];
+  for (const p of bom) {
+    const [a,b] = [p.w,p.h,p.d].sort((a,b)=>b-a);
+    const area = a*b/1e6;
+    rows.push([p.name,measure(p.w),measure(p.h),measure(p.d),p.material,p.quantity,
+      area.toFixed(4),(area*p.quantity).toFixed(4)]);
+  }
+  return '\uFEFF'+rows.map(row=>row.map(csvField).join(',')).join('\r\n')+'\r\n';
+}
+
+const xml=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function exportSVG(parts, req) {
+  const {width:W,height:H,depth:D}=req;
+  const pageW=1100, pageH=760, s=Math.min(480/H, 570/W, 180/D);
+  const frontX=100, frontY=130, sideX=805;
+  const frontLeft=frontX, frontRight=frontX+W*s, bottom=frontY+H*s;
+  const line=(x1,y1,x2,y2,attrs='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${attrs}/>`;
+  const label=(x,y,text,attrs='')=>`<text x="${x}" y="${y}" ${attrs}>${xml(text)}</text>`;
+  const rect=(x,y,w,h,p)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${p.name==='背板'?'#dfebf0':p.name==='桌板'?'#94c2a7':'#f5f2eb'}" stroke="#243f4c" stroke-width="1"><title>${xml(p.name)} ${p.w.toFixed(1)} × ${p.h.toFixed(1)} × ${p.d.toFixed(1)} mm</title></rect>`;
+  const dimension=(x1,y1,x2,y2,tx,ty,v)=>line(x1,y1,x2,y2,'stroke="#315e68" marker-start="url(#arrow)" marker-end="url(#arrow)"')+label(tx,ty,v,'text-anchor="middle" font-size="14" fill="#315e68"');
+  // Render backing behind front-facing boards; hide internal lines in the side view.
+  const sorted=[...parts].sort((a,b)=>a.z-b.z);
+  let drawings='';
+  for (const p of sorted) drawings+=rect(frontX+(p.x-p.w/2+W/2)*s,frontY+(H-p.y-p.h/2)*s,p.w*s,p.h*s,p);
+  const sideParts=parts.filter(p=>p.id.startsWith('upright-') && p.x>0);
+  for (const p of sideParts.slice(-1)) drawings+=rect(sideX+(p.z-p.d/2+D/2)*s,frontY+(H-p.y-p.h/2)*s,p.d*s,p.h*s,p);
+  const guide='stroke="#9bacae" stroke-dasharray="3 4"';
+  drawings+=line(frontLeft,frontY,frontLeft,frontY-36,guide)+line(frontRight,frontY,frontRight,frontY-36,guide);
+  drawings+=dimension(frontLeft,frontY-30,frontRight,frontY-30,(frontLeft+frontRight)/2,frontY-38,W+' mm');
+  drawings+=line(frontLeft,frontY,frontLeft-40,frontY,guide)+line(frontLeft,bottom,frontLeft-40,bottom,guide);
+  drawings+=dimension(frontLeft-36,frontY,frontLeft-36,bottom,frontLeft-46,(frontY+bottom)/2,H+' mm');
+  drawings+=line(sideX,frontY,sideX,frontY-36,guide)+line(sideX+D*s,frontY,sideX+D*s,frontY-36,guide);
+  drawings+=dimension(sideX,frontY-30,sideX+D*s,frontY-30,sideX+D*s/2,frontY-38,D+' mm');
+  const desktop=parts.find(p=>p.name==='桌板');
+  if(desktop){
+    const x=frontX+(desktop.x+W/2)*s, y=frontY+(H-desktop.y-desktop.h/2)*s;
+    const deskTop=Number((desktop.y+desktop.h/2).toFixed(1));
+    drawings+=line(x,y,x,bottom,'stroke="#527e69" stroke-dasharray="3 3"')+label(x+6,y+20,deskTop+' mm','fill="#527e69" font-size="12"');
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${pageW}" height="${pageH}" viewBox="0 0 ${pageW} ${pageH}"><title>FurniMind 家具正视与侧视尺寸图</title><defs><marker id="arrow" markerWidth="5" markerHeight="5" refX="2.5" refY="2.5" orient="auto-start-reverse"><path d="M0,0 L5,2.5 L0,5" fill="#315e68"/></marker></defs><rect width="100%" height="100%" fill="white"/><g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#243f4c">${label(50,40,'FurniMind | 家具尺寸图','font-size="23" font-weight="bold"')}${label(50,66,'单位 mm · 组合板件 · 概念设计图','font-size="13"')}${drawings}${label((frontLeft+frontRight)/2,bottom+35,'正视图','text-anchor="middle" font-size="16"')}${label(sideX+D*s/2,bottom+35,'右视图','text-anchor="middle" font-size="16"')}${label(50,700,'板件总数：'+parts.length+'  ·  比例 '+s.toFixed(3)+' px/mm','font-size="14"')}${label(50,725,'供方案比较与建模复核；加工前需确认连接、封边、公差与结构安全。','font-size="12"')}</g></svg>`;
+}
+
+Object.assign(NS, { buildGeometry, exportSTL, exportBOM, exportSVG });
+}
+
+/* ===== src/requirements.js ===== */
+{
+/**
+ * FurniMind V3 — 需求理解与人体工学（Agent T06）
+ *
+ * 坐标与单位严格沿用 V3 冻结契约：长度 mm、货币 CNY、x 向右 / y 向上 / z 朝向用户。
+ * 物品目录的 w/h/d 为轴向尺寸：w 沿 x（水平占位长度）、h 沿 y（竖直高度）、d 沿 z（进深），
+ * 由 orientation 说明真实摆放姿态，供 planStorage 按真实板件坐标逐件装箱。
+ */
+const {parseIntent} = NS;
+const round10 = n => Math.round(n / 10) * 10;
+const round = (n, places = 4) => Number(n.toFixed(places));
+const EPS = 0.5;
+
+/** 真实物品尺寸字典（mm）。nominal 保留原始规格表述，w/h/d 为摆放后的轴向尺寸。 */
+const ITEM_CATALOG = {
+  laptop: {
+    kind: 'laptop', label: '笔记本电脑', unit: '台', nominal: '360×250×25',
+    w: 360, h: 25, d: 250, rotatable: true, zone: 'desk',
+    orientation: '平放闭合，宽360沿x、厚25沿y(高)、深250沿z；屏幕展开时高约240'
+  },
+  desktop: {
+    kind: 'desktop', label: '台式主机', unit: '台', nominal: '450×220×480',
+    w: 220, h: 450, d: 480, rotatable: true, zone: 'floor',
+    orientation: '竖放，高450沿y、宽220沿x、深480沿z，宜置于桌下或底层宽格'
+  },
+  monitor: {
+    kind: 'monitor', label: '显示器', unit: '台', nominal: '610×360×180',
+    w: 610, h: 360, d: 180, rotatable: false, zone: 'desk',
+    orientation: '正立带底座，宽610沿x、高360沿y、深180沿z'
+  },
+  book: {
+    kind: 'book', label: '书籍', unit: '本', nominal: '210×150×25',
+    w: 25, h: 210, d: 150, rotatable: true, zone: 'shelf',
+    orientation: '竖放且书脊朝外，厚25沿x、高210沿y、深150沿z；平放时 w=150,h=25,d=210'
+  },
+  figure: {
+    kind: 'figure', label: '手办', unit: '个', nominal: '120×120×180',
+    w: 120, h: 180, d: 120, rotatable: true, zone: 'shelf',
+    orientation: '正立，宽120沿x、高180沿y、深120沿z'
+  },
+  box: {
+    kind: 'box', label: '收纳盒', unit: '个', nominal: '350×280×250',
+    w: 350, h: 280, d: 250, rotatable: true, zone: 'shelf',
+    orientation: '正放，宽350沿x、高280沿y、深250沿z'
+  },
+  printer: {
+    kind: 'printer', label: '打印机', unit: '台', nominal: '420×350×200',
+    w: 420, h: 200, d: 350, rotatable: false, zone: 'desk',
+    orientation: '平放，宽420沿x、高200沿y、进深350沿z'
+  },
+  plant: {
+    kind: 'plant', label: '绿植', unit: '盆', nominal: '200×200×350',
+    w: 200, h: 350, d: 200, rotatable: true, zone: 'shelf',
+    orientation: '正立，冠幅200沿x、总高350沿y、深200沿z'
+  },
+  file: {
+    kind: 'file', label: '文件盒', unit: '个', nominal: '90×320×240',
+    w: 90, h: 320, d: 240, rotatable: true, zone: 'shelf',
+    orientation: '竖放，厚90沿x、高320沿y、深240沿z'
+  },
+  keyboard: {
+    kind: 'keyboard', label: '键盘', unit: '把', nominal: '440×150×25',
+    w: 440, h: 25, d: 150, rotatable: true, zone: 'desk',
+    orientation: '平放，宽440沿x、高25沿y、深150沿z'
+  }
+};
+
+/** 三种风格预设：推荐材料（须为 optimizer.MATERIALS 中的键）、饰面色值、五金色与描述。 */
+const STYLE_PRESETS = {
+  原木: {
+    name: '原木', material: 'bamboo', finish: '#D2A96E', hardware: '#B08752',
+    palette: ['#D2A96E', '#B98C55', '#E6CFA8'],
+    description: '竹木/实木温润质感，自然木纹与哑光黄铜五金，适合书桌与书架一体的居家学习区'
+  },
+  现代: {
+    name: '现代', material: 'MDF', finish: '#F2F0EA', hardware: '#B9C0C6',
+    palette: ['#F2F0EA', '#DDE2E5', '#8E9BA3'],
+    description: '浅色哑光饰面、利落直线与隐藏式银灰五金，简约明亮，适配小空间'
+  },
+  工业: {
+    name: '工业', material: 'plywood', finish: '#4A4F55', hardware: '#2D3135',
+    palette: ['#4A4F55', '#3A3E43', '#7A6454'],
+    description: '深色胶合板与黑铁五金，粗犷结构外露，适合设备与工具收纳'
+  }
+};
+
+const UNIT_MM = { '毫米': 1, 'mm': 1, '厘米': 10, 'cm': 10, '米': 1000, 'm': 1000 };
+const CN_DIGITS = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+const CN_NUM_CHARS = '零〇一二两三四五六七八九十百千';
+
+function parseChineseNumber(text) {
+  if (/^\d+(?:\.\d+)?$/.test(text)) return Number(text);
+  let section = 0, number = 0;
+  for (const ch of text) {
+    if (Object.hasOwn(CN_DIGITS, ch)) number = CN_DIGITS[ch];
+    else if (ch === '十') { section += (number || 1) * 10; number = 0; }
+    else if (ch === '百') { section += (number || 1) * 100; number = 0; }
+    else if (ch === '千') { section += (number || 1) * 1000; number = 0; }
+    else return NaN;
+  }
+  return section + number;
+}
+
+/** 身高 cm（140–200），越界抛 RangeError；返回单位 mm 且取整到 10mm。 */
+function computeErgonomics(userHeight) {
+  const h = Number(userHeight);
+  if (!Number.isFinite(h) || h < 140 || h > 200)
+    throw new RangeError('身高必须介于 140 和 200 cm 之间');
+  const cm = h * 10; // mm
+  const deskHeight = round10(cm * 0.44);
+  const seatHeight = round10(cm * 0.25);
+  const eyeHeight = round10(cm * 0.79);
+  const comfortableShelfMin = round10(cm * 0.40);
+  const comfortableShelfMax = round10(cm * 0.82);
+  const reachMin = comfortableShelfMin;
+  const reachMax = round10(cm * 1.15);
+  return { deskHeight, seatHeight, reachMax, reachMin, eyeHeight, comfortableShelfMin, comfortableShelfMax };
+}
+
+function parseUserHeight(input) {
+  // 1) 中文数字「身高一米六五 / 一米七」
+  const cnExplicit = input.match(/(?:身高|height)\s*(?:约|为|是|:|：|=)?\s*([一二两])\s*米\s*([一二三四五六七八九]{1,2})\s*(?:厘米|cm|公分)?/i);
+  if (cnExplicit) {
+    const high = CN_DIGITS[cnExplicit[2][0]];
+    const low = cnExplicit[2][1] ? CN_DIGITS[cnExplicit[2][1]] : 0;
+    const cm = CN_DIGITS[cnExplicit[1]] * 100 + high * 10 + low;
+    if (cm < 140 || cm > 200) throw new RangeError('身高必须介于 140 和 200 cm 之间');
+    return cm;
+  }
+  // 2) 显式「身高/height」引导，支持 165厘米 / 165cm / 身高165 / 1米65 / 1.65米
+  const explicit = input.match(
+    /(?:身高|height)\s*(?:约|为|是|:|：|=)?\s*(\d+(?:\.\d+)?|[一二两三四五六七八九十百]+)\s*(米|m|厘米|cm|公分)?\s*(\d{1,2})?\s*(?:厘米|cm|公分)?/i
+  );
+  if (explicit) {
+    const first = parseChineseNumber(explicit[1]);
+    const unit = (explicit[2] || '').toLowerCase();
+    let cm;
+    if (unit === '米' || unit === 'm') cm = first * 100 + (explicit[3] ? Number(explicit[3]) : 0);
+    else cm = first + (explicit[3] ? Number(explicit[3]) / 100 : 0);
+    if (!Number.isFinite(cm) || cm < 140 || cm > 200)
+      throw new RangeError('身高必须介于 140 和 200 cm 之间');
+    return cm;
+  }
+  // 2) 中文数字「一米六五 / 一米七」
+  const cnMeter = input.match(/(?:身高)?\s*([一二两])\s*米\s*([一二三四五六七八九]{1,2})\s*(?:厘米|公分)?/);
+  if (cnMeter) {
+    const high = CN_DIGITS[cnMeter[2][0]];
+    const low = cnMeter[2][1] ? CN_DIGITS[cnMeter[2][1]] : 0;
+    const cm = CN_DIGITS[cnMeter[1]] * 100 + high * 10 + low;
+    if (cm >= 140 && cm <= 200) return cm;
+  }
+  // 3) 独立「1米65 / 1米65厘米」，避开家具尺寸描述
+  const meterCm = input.match(/(?<![\d.宽高深长设])(\d+(?:\.\d+)?)\s*米\s*(\d{1,2})\s*(?:厘米|cm|公分)?(?!\s*[宽高深长])/i);
+  if (meterCm) {
+    const cm = Number(meterCm[1]) * 100 + Number(meterCm[2]);
+    if (cm >= 140 && cm <= 200) return cm;
+  }
+  // 4) 独立「165cm / 165厘米」，避开「宽50厘米」等尺寸短语
+  const cmMatch = input.match(/(?<![\d.宽高深长设])(\d{2,3})\s*(厘米|cm|公分)(?!\s*[宽高深长])/i);
+  if (cmMatch) {
+    const cm = Number(cmMatch[1]);
+    if (cm >= 140 && cm <= 200) return cm;
+  }
+  // 5) 独立「1.65米」
+  const decimalMeter = input.match(/(?<![\d.宽高深长设])(\d+\.\d+)\s*米(?!\s*\d|\s*[宽高深长])/);
+  if (decimalMeter) {
+    const cm = Number(decimalMeter[1]) * 100;
+    if (cm >= 140 && cm <= 200) return cm;
+  }
+  return undefined;
+}
+
+const STYLE_RULES = [
+  ['原木', /原木色|原木|木质|实木|木色|橡木|胡桃木|木纹/],
+  ['现代', /现代|极简|白色|简约|北欧|奶油风/],
+  ['工业', /工业风|工业|深色|金属|黑色|铁艺/]
+];
+
+function parseStyle(input) {
+  const hits = [];
+  for (const [style, re] of STYLE_RULES) {
+    const m = re.exec(input);
+    if (m) hits.push({ style, index: m.index });
+  }
+  hits.sort((a, b) => a.index - b.index || STYLE_RULES.findIndex(r => r[0] === a.style) - STYLE_RULES.findIndex(r => r[0] === b.style));
+  return hits[0]?.style;
+}
+
+const ALIASES = [
+  ['laptop', '笔记本电脑'], ['laptop', '手提电脑'], ['laptop', '笔记本'], ['laptop', '电脑'],
+  ['desktop', '台式主机'], ['desktop', '台式电脑'], ['desktop', '台式机'], ['desktop', '主机'],
+  ['monitor', '显示器'], ['monitor', '显示屏'],
+  ['printer', '打印机'],
+  ['keyboard', '键盘'],
+  ['figure', '手办'], ['figure', '公仔'], ['figure', '摆件'],
+  ['box', '收纳盒'], ['box', '储物盒'], ['box', '整理盒'], ['box', '收纳箱'],
+  ['file', '文件盒'], ['file', '档案盒'], ['file', '资料盒'], ['file', '文件夹'],
+  ['plant', '绿植'], ['plant', '盆栽'], ['plant', '植物'], ['plant', '花盆'],
+  ['book', '书籍'], ['book', '书(?!架|桌|柜|包|签|店|房|皮|页|法|画|记|写|信)']
+];
+const ALIAS_MAP = new Map(ALIASES.filter(([, a]) => !a.includes('(')).map(([kind, a]) => [a, kind]));
+const ITEM_RE = new RegExp(
+  `(?:(\\d+(?:\\.\\d+)?|[${CN_NUM_CHARS}]+)\\s*(?:个|台|本|册|盆|只|件|把|张|套|盒|架|株|辆|块|部|组|箱|支|摞)\\s*)?`
+  + '(' + ALIASES.map(([, a]) => a).sort((a, b) => b.length - a.length).join('|') + ')',
+  'g'
+);
+
+function parseItems(input) {
+  const counts = new Map();
+  for (const match of input.matchAll(ITEM_RE)) {
+    const raw = match[2];
+    const kind = ALIAS_MAP.get(raw) ?? (raw.startsWith('书') ? 'book' : undefined);
+    if (!kind || !Object.hasOwn(ITEM_CATALOG, kind)) continue;
+    let count = match[1] ? parseChineseNumber(match[1]) : 1;
+    if (!Number.isFinite(count) || count < 1) count = 1;
+    counts.set(kind, (counts.get(kind) ?? 0) + Math.floor(count));
+  }
+  // 「电脑」按契约默认识别为笔记本电脑；若同时提到「台式」则改判台式主机
+  if (counts.has('laptop') && /台式/.test(input) && !counts.has('desktop')) {
+    counts.set('desktop', (counts.get('desktop') ?? 0) + counts.get('laptop'));
+    counts.delete('laptop');
+  }
+  return [...counts].map(([kind, count]) => {
+    const spec = ITEM_CATALOG[kind];
+    return { kind, label: spec.label, count, w: spec.w, h: spec.h, d: spec.d, unit: spec.unit, orientation: spec.orientation, zone: spec.zone };
+  });
+}
+
+/**
+ * 从左到右解析「数字+单位+维度词」与「维度词+数字+单位」两种写法，并遮蔽已消费片段，
+ * 避免「宽1800毫米高2400毫米」与「1.8米宽 2.2米高」互相串位。
+ */
+function extractDimensions(input) {
+  const chars = [...input];
+  const dimensions = {};
+  const dimWord = /(宽度|高度|深度|宽|高|深)/g;
+  const beforeNum = /(\d+(?:\.\d+)?)\s*(毫米|厘米|米|mm|cm|m)\s*$/i;
+  const afterNum = /^\s*(?:约|为|:|：|=)?\s*(\d+(?:\.\d+)?)\s*(毫米|厘米|米|mm|cm|m)?/i;
+  for (const match of input.matchAll(dimWord)) {
+    const pos = match.index;
+    if (chars[pos] === ' ') continue;
+    const key = match[1][0] === '宽' ? 'width' : match[1][0] === '高' ? 'height' : 'depth';
+    const prefix = chars.slice(0, pos).join('');
+    const len = match[1].length;
+    const before = prefix.match(beforeNum);
+    const after = input.slice(pos + len).match(afterNum);
+    if (before) {
+      const numStart = pos - before[0].length;
+      dimensions[key] = Number(before[1]) * UNIT_MM[before[2].toLowerCase()];
+      for (let i = numStart; i < pos + len; i++) chars[i] = ' ';
+    } else if (after && after[2]) {
+      const unit = after[2].toLowerCase();
+      dimensions[key] = Number(after[1]) * (UNIT_MM[unit] ?? (Number(after[1]) < 10 ? 1000 : 1));
+      for (let i = pos; i < pos + len + after[0].length; i++) chars[i] = ' ';
+    }
+    for (let i = pos; i < pos + len; i++) chars[i] = ' ';
+  }
+  return { dimensions, masked: chars.join('') };
+}
+
+/**
+ * 解析自然语言需求。无身高/风格/物品信息时不设置 custom，与 parseIntent 等价。
+ */
+const PERSONAL_HEIGHT_PHRASE = /身高\s*(?:约|为|是|:|：|=)?\s*(?:\d+(?:\.\d+)?|[一二两三四五六七八九十百]+)\s*(?:米|m|厘米|cm|公分)?\s*(?:\d{1,2})?\s*(?:厘米|cm|公分)?/gi;
+
+function parseRequirements(text = '', defaults = {}) {
+  const input = String(text ?? '');
+  // 1.0 parseIntent 会把「身高165厘米」的「高165厘米」误作家具高度，先遮蔽人身身高短语
+  const withoutHeight = input.replace(PERSONAL_HEIGHT_PHRASE, phrase => ' '.repeat(phrase.length));
+  const { dimensions, masked } = extractDimensions(withoutHeight);
+  const req = parseIntent(masked, defaults);
+  Object.assign(req, dimensions);
+
+  const userHeight = parseUserHeight(input);
+  const style = parseStyle(input);
+  const items = parseItems(input);
+  if (userHeight === undefined && !style && items.length === 0) return req;
+
+  req.custom = true;
+  req.userHeight = userHeight ?? defaults.userHeight ?? 170;
+  if (!Number.isFinite(req.userHeight) || req.userHeight < 140 || req.userHeight > 200)
+    throw new RangeError('身高必须介于 140 和 200 cm 之间');
+  req.style = style ?? defaults.style ?? '原木';
+  req.items = items.length ? items : (Array.isArray(defaults.items) ? [...defaults.items] : []);
+  req.ergonomics = computeErgonomics(req.userHeight);
+  req.parsedFacts = [];
+  if (userHeight !== undefined) req.parsedFacts.push(`身高 ${userHeight} cm → 推荐桌面高 ${req.ergonomics.deskHeight} mm`);
+  if (style) req.parsedFacts.push(`风格偏好：${style}`);
+  for (const item of items) req.parsedFacts.push(`需要摆放：${item.label} ×${item.count} ${item.unit}（${item.w}×${item.h}×${item.d} mm，${item.orientation.split('，')[0]}）`);
+  return req;
+}
+
+const HORIZONTAL_NAMES = new Set(['底板', '顶板', '层板', '桌板']);
+const ZONE_PREFERENCE = {
+  desk: ['desk', 'shelf', 'legroom'],
+  floor: ['legroom', 'shelf', 'desk'],
+  shelf: ['shelf', 'desk', 'legroom']
+};
+
+function deriveShelfSpaces(parts) {
+  let uprights = parts.filter(p => p.name === '侧板' || p.name === '竖隔板').sort((a, b) => a.x - b.x);
+  if (uprights.length < 2) uprights = parts.filter(p => p.h > p.w && p.h > p.d).sort((a, b) => a.x - b.x);
+  const horizontals = parts.filter(p => HORIZONTAL_NAMES.has(p.name));
+  const spaces = [];
+  for (let i = 0; i < uprights.length - 1; i++) {
+    const xMin = uprights[i].x + uprights[i].w / 2;
+    const xMax = uprights[i + 1].x - uprights[i + 1].w / 2;
+    const width = xMax - xMin;
+    if (width <= 0) continue;
+    const boards = horizontals
+      .filter(p => p.x - p.w / 2 >= xMin - EPS && p.x + p.w / 2 <= xMax + EPS)
+      .sort((a, b) => a.y - b.y);
+    for (let j = 0; j < boards.length - 1; j++) {
+      const lower = boards[j], upper = boards[j + 1];
+      const height = (upper.y - upper.h / 2) - (lower.y + lower.h / 2);
+      const depth = Math.min(lower.d, upper.d);
+      const kind = lower.name === '桌板' ? 'desk' : upper.name === '桌板' ? 'legroom' : 'shelf';
+      spaces.push({
+        bay: i, shelfY: round(lower.y + lower.h / 2, 2), surface: lower.name,
+        kind, width: round(width, 2), height: round(height, 2), depth: round(depth, 2),
+        used: 0
+      });
+    }
+  }
+  return spaces;
+}
+
+function tryFit(space, spec, neededWidth) {
+  let w = spec.w, d = spec.d;
+  if (d > space.depth + EPS && spec.rotatable !== false && spec.w <= space.depth + EPS) [w, d] = [d, w];
+  const reasons = [];
+  if (spec.h > space.height + EPS) reasons.push(`层高不足(需${spec.h}mm/可用${Math.round(space.height)}mm)`);
+  if (d > space.depth + EPS) reasons.push(`深度不足(需${d}mm/可用${Math.round(space.depth)}mm)`);
+  if (w > neededWidth + EPS) reasons.push(`宽度不足(需${w}mm/剩余${Math.round(neededWidth)}mm)`);
+  return { ok: reasons.length === 0, w, d, reasons };
+}
+
+/**
+ * 基于真实板件坐标逐层逐件装箱。area 字段均以 m² 计。
+ */
+function planStorage(req, parts = []) {
+  const rawItems = Array.isArray(req?.items) ? req.items : [];
+  const list = [];
+  const issues = [];
+  for (const raw of rawItems) {
+    const total = Math.floor(Number(raw?.count) || 0);
+    if (total <= 0) continue;
+    const spec = ITEM_CATALOG[raw?.kind];
+    if (!spec) {
+      issues.push(`未知物品「${raw?.label || raw?.kind || '未命名'}」，缺少真实尺寸，无法规划`);
+      list.push({ kind: raw?.kind, label: raw?.label || raw?.kind, assigned: 0, total, ok: false, reason: '未知物品尺寸', bay: null, shelfY: null, slots: [] });
+      continue;
+    }
+    list.push({ ...spec, ...raw, count: total, total, assigned: 0, ok: true, reason: '已全部放置', bay: null, shelfY: null, slots: [] });
+  }
+
+  const spaces = deriveShelfSpaces(Array.isArray(parts) ? parts : []);
+  const providedArea = round(spaces.reduce((sum, s) => sum + s.width * s.depth / 1e6, 0));
+  const requiredArea = round(list.reduce((sum, item) => sum + (ITEM_CATALOG[item.kind] ? item.total * item.w * item.d / 1e6 : 0), 0));
+
+  if (!spaces.length && list.length) {
+    for (const item of list) {
+      if (!item.ok) continue;
+      item.ok = false;
+      item.reason = '无可用层板空间';
+      issues.push(`${item.label} 需放置 ${item.total}${item.unit}，无可用层板空间`);
+    }
+    return { placements: list.map(toPlacement), requiredArea, providedArea, utilization: 0, feasible: false, issues, shelfSpaces: [] };
+  }
+
+  const order = [...list].sort((a, b) => {
+    const pa = ZONE_PREFERENCE[a.zone] ?? ZONE_PREFERENCE.shelf;
+    const pb = ZONE_PREFERENCE[b.zone] ?? ZONE_PREFERENCE.shelf;
+    return pa[0].localeCompare(pb[0]) || (b.w * b.d) - (a.w * a.d) || a.kind.localeCompare(b.kind);
+  });
+
+  for (const item of order) {
+    if (!ITEM_CATALOG[item.kind]) continue;
+    const pref = ZONE_PREFERENCE[item.zone] ?? ZONE_PREFERENCE.shelf;
+    let remaining = item.total;
+    const reasons = [];
+    const slotMap = new Map();
+    for (const category of pref) {
+      if (remaining <= 0) break;
+      const candidates = spaces.filter(s => s.kind === category).sort((a, b) => a.bay - b.bay || a.shelfY - b.shelfY);
+      for (const space of candidates) {
+        while (remaining > 0) {
+          const fit = tryFit(space, item, space.width - space.used);
+          if (!fit.ok) {
+            for (const reason of fit.reasons) {
+              const tagged = space.kind === 'desk' ? `桌面被占用(${reason})` : reason;
+              if (!reasons.includes(tagged)) reasons.push(tagged);
+            }
+            break;
+          }
+          space.used = round(space.used + fit.w, 4);
+          remaining--;
+          const key = `${space.bay}@${space.shelfY}`;
+          slotMap.set(key, (slotMap.get(key) ?? 0) + 1);
+        }
+        if (remaining <= 0) break;
+      }
+    }
+    item.assigned = item.total - remaining;
+    item.ok = remaining === 0;
+    item.reason = item.ok ? '已全部放置' : reasons.slice(0, 4).join('；') || '无可用空间';
+    item.slots = [...slotMap].map(([key, count]) => {
+      const [bay, shelfY] = key.split('@');
+      return { bay: Number(bay), shelfY: Number(shelfY), count };
+    });
+    if (item.slots.length) {
+      item.bay = item.slots[0].bay;
+      item.shelfY = item.slots[0].shelfY;
+    }
+    if (!item.ok) issues.push(`${item.label} 需放置 ${item.total}${item.unit}，实际仅分配 ${item.assigned}${item.unit}：${item.reason}`);
+  }
+
+  return {
+    placements: list.map(toPlacement),
+    requiredArea,
+    providedArea,
+    utilization: providedArea > 0 ? round(requiredArea / providedArea) : 0,
+    feasible: issues.length === 0 && list.every(p => p.ok),
+    issues,
+    shelfSpaces: spaces.map(({ used, ...s }) => ({ ...s, used: round(used, 2) }))
+  };
+}
+
+function toPlacement(item) {
+  const { assigned, total, ok, reason, bay, shelfY, slots, kind, label } = item;
+  return { kind, label, assigned, total, ok, reason, bay, shelfY, slots };
+}
+
+/** 面向界面的可读需求摘要。 */
+function describeRequirements(req = {}) {
+  const lines = [];
+  lines.push(`空间尺寸：宽 ${req.width} × 高 ${req.height} × 深 ${req.depth} mm`);
+  lines.push(`预算：¥${req.budget}；功能：书桌${req.needs?.desk ? '✓' : '✗'} / 收纳${req.needs?.storage ? '✓' : '✗'} / 展示${req.needs?.display ? '✓' : '✗'}`);
+
+  const hasErgonomics = Boolean(req.custom || req.ergonomics || req.userHeight);
+  const height = req.userHeight ?? 170;
+  const e = req.ergonomics ?? computeErgonomics(height);
+  if (hasErgonomics) {
+    lines.push(`身高 ${height} cm → 推荐桌面高 ${e.deskHeight} mm、座椅高 ${e.seatHeight} mm、坐姿眼高 ${e.eyeHeight} mm`);
+    lines.push(`舒适取物区 ${e.comfortableShelfMin}–${e.comfortableShelfMax} mm；站立最大取物高 ${e.reachMax} mm（最低 ${e.reachMin} mm）`);
+  } else {
+    lines.push('身高未指定：按默认 170 cm 基准（桌面高 750 mm、舒适取物 680–1390 mm）');
+  }
+
+  const preset = STYLE_PRESETS[req.style];
+  lines.push(preset
+    ? `风格：${preset.name}（推荐材料 ${preset.material}，饰面 ${preset.finish}，五金 ${preset.hardware}）${preset.description}`
+    : '风格：未指定，待选择原木 / 现代 / 工业');
+
+  const items = Array.isArray(req.items) ? req.items : [];
+  lines.push(items.length
+    ? '物品清单：' + items.map(i => `${i.label} ×${i.count}${i.unit}（${i.w}×${i.h}×${i.d} mm，${(i.orientation || ITEM_CATALOG[i.kind]?.orientation || '').split('，')[0]}）`).join('；')
+    : '物品清单：未指定具体物品（按通用收纳规划）');
+
+  const facets = [hasErgonomics, Boolean(preset), items.length > 0].filter(Boolean).length;
+  const missing = [!hasErgonomics && '身高', !preset && '风格', !items.length && '物品清单'].filter(Boolean);
+  lines.push(`解析置信：${facets === 3 ? '高' : facets === 2 ? '中' : facets === 1 ? '较低' : '仅基础约束'}（识别 ${facets}/3 项定制信息）`);
+  if (missing.length) lines.push(`未识别提示：${missing.join('、')}未明确，已按默认配置处理`);
+  if (Array.isArray(req.parsedFacts) && req.parsedFacts.length) lines.push('解析依据：' + req.parsedFacts.join('；'));
+  return lines;
+}
+
+Object.assign(NS, { ITEM_CATALOG, STYLE_PRESETS, computeErgonomics, parseRequirements, planStorage, describeRequirements });
+}
+
+/* ===== src/manufacturing.js ===== */
+{
+/**
+ * FurniMind V3 — 制造闭环与工程导出（Agent T08）
+ *
+ * 单位 mm / CNY / 分钟；坐标沿用 geometry.js（x 右、y 上、z 朝向用户）。
+ * 所有排料、连接件、装配与成本均由真实板件 parts 计算，无写死结果。
+ */
+const {buildGeometry} = NS;
+const SHEET = { w: 2440, h: 1220, kerf: 4 };
+const PANEL_PRICES = { MDF: 80, plywood: 115, bamboo: 150 }; // 元/m²（按 2440×1220 整张折算）
+const CONNECTOR_PRICES = {
+  '三合一连接件': 3.5, '木榫': 0.6, '自攻螺丝': 0.3,
+  '铰链': 12, '滑轨': 28, '挂衣杆托': 5
+};
+const EDGE_BANDING_RATE = 2.5; // 元/米
+const LABOR_RATE = 0.6;        // 元/分钟
+const SHEET_AREA = SHEET.w * SHEET.h / 1e6;
+const AXES = [['x', 'w'], ['y', 'h'], ['z', 'd']];
+const HARDWARE_TYPES = new Set(['铰链', '滑轨', '挂衣杆托']);
+const NO_EDGE_BANDING = new Set(['背板', '挂衣杆']);
+
+const round = (v, places = 2) => Number(v.toFixed(places));
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const xml = v => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+  .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+const csvField = v => '"' + String(v ?? '').replaceAll('"', '""') + '"';
+
+/** 板件最大面展开尺寸 [长边, 短边, 板厚] (mm) 与展开面积 (m²)。 */
+function panelDims(p) {
+  const [a, b, t] = [p.w, p.h, p.d].sort((x, y) => y - x);
+  return { a, b, t, area: a * b / 1e6 };
+}
+function bbox(p) {
+  return {
+    x: [p.x - p.w / 2, p.x + p.w / 2],
+    y: [p.y - p.h / 2, p.y + p.h / 2],
+    z: [p.z - p.d / 2, p.z + p.d / 2]
+  };
+}
+function contains(outer, inner) {
+  return outer.x <= inner.x + 1e-9 && outer.y <= inner.y + 1e-9 &&
+    outer.x + outer.w >= inner.x + inner.w - 1e-9 &&
+    outer.y + outer.h >= inner.y + inner.h - 1e-9;
+}
+
+// ---------------- 1. 2440×1220 标准板 2D 排料（MaxRects BSSF） ----------------
+
+function bestShortSideFit(free, a, b, kerf, allowRotate) {
+  const orientations = allowRotate && a !== b ? [[a, b, false], [b, a, true]] : [[a, b, false]];
+  let best = null;
+  for (const f of free) {
+    for (const [w, h, rotated] of orientations) {
+      const ew = w + kerf, eh = h + kerf;
+      if (ew > f.w + 1e-6 || eh > f.h + 1e-6) continue;
+      const short = Math.min(f.w - ew, f.h - eh);
+      const long = Math.max(f.w - ew, f.h - eh);
+      const better = !best || short < best.short - 1e-9 ||
+        (Math.abs(short - best.short) < 1e-9 && (
+          long < best.long - 1e-9 ||
+          (Math.abs(long - best.long) < 1e-9 && (
+            f.y < best.y - 1e-9 || (Math.abs(f.y - best.y) < 1e-9 && f.x < best.x)))));
+      if (better) best = { x: f.x, y: f.y, w, h, rotated, short, long };
+    }
+  }
+  return best;
+}
+
+function splitFreeRects(free, used) {
+  const out = [];
+  for (const f of free) {
+    if (used.x >= f.x + f.w - 1e-9 || used.x + used.w <= f.x + 1e-9 ||
+        used.y >= f.y + f.h - 1e-9 || used.y + used.h <= f.y + 1e-9) {
+      out.push(f);
+      continue;
+    }
+    if (used.x > f.x + 1e-9) out.push({ x: f.x, y: f.y, w: used.x - f.x, h: f.h });
+    if (used.x + used.w < f.x + f.w - 1e-9)
+      out.push({ x: used.x + used.w, y: f.y, w: f.x + f.w - used.x - used.w, h: f.h });
+    if (used.y > f.y + 1e-9) out.push({ x: f.x, y: f.y, w: f.w, h: used.y - f.y });
+    if (used.y + used.h < f.y + f.h - 1e-9)
+      out.push({ x: f.x, y: used.y + used.h, w: f.w, h: f.y + f.h - used.y - used.h });
+  }
+  const pruned = [];
+  for (let i = 0; i < out.length; i++) {
+    if (out[i].w <= 1e-6 || out[i].h <= 1e-6) continue;
+    if (out.some((other, j) => j !== i && contains(other, out[i]))) continue;
+    pruned.push(out[i]);
+  }
+  return pruned;
+}
+
+/**
+ * 标准板 2D 排料：按板厚/材料分组（同厚度同材料不混张），
+ * 每块板按最大面展开，含 4mm 锯缝、可选 90° 旋转与木纹约束。
+ * options: {kerf=4, allowRotate=true, grain:'horizontal'|'x'|'longitudinal' 禁止旋转}
+ */
+function nestPanels(parts, req = {}, options = {}) {
+  const kerf = Number.isFinite(options.kerf) ? Math.max(0, options.kerf) : SHEET.kerf;
+  const grainLocked = ['horizontal', 'x', 'longitudinal'].includes(options.grain);
+  const allowRotate = options.allowRotate !== false && !grainLocked;
+  const list = Array.isArray(parts) ? parts : [];
+  const groups = new Map();
+  for (const p of list) {
+    const { a, b, t } = panelDims(p);
+    const material = p.material || req?.material || 'plywood';
+    const key = `${t}|${material}`;
+    if (!groups.has(key)) groups.set(key, { thickness: t, material, rects: [] });
+    groups.get(key).rects.push({ partId: p.id, name: p.name, a, b, t, material });
+  }
+
+  const sheets = [];
+  const unplaced = [];
+  for (const key of [...groups.keys()].sort()) {
+    const group = groups.get(key);
+    const rects = [...group.rects].sort((p, q) =>
+      q.a - p.a || q.b - p.b || String(p.partId).localeCompare(String(q.partId)));
+    const groupSheets = [];
+    for (const r of rects) {
+      const fits = (r.a + kerf <= SHEET.w && r.b + kerf <= SHEET.h) ||
+        (allowRotate && r.b + kerf <= SHEET.w && r.a + kerf <= SHEET.h);
+      if (!fits) {
+        unplaced.push({
+          partId: r.partId, name: r.name, w: r.a, h: r.b,
+          thickness: r.t, material: r.material,
+          reason: `单件展开 ${round(r.a, 1)}×${round(r.b, 1)}mm 超出 ${SHEET.w}×${SHEET.h}mm 标准板（含 ${kerf}mm 锯缝${allowRotate ? '，已尝试旋转' : '，禁止旋转'}）`
+        });
+        continue;
+      }
+      let hit = null, target = null;
+      for (const sh of groupSheets) {
+        hit = bestShortSideFit(sh._free, r.a, r.b, kerf, allowRotate);
+        if (hit) { target = sh; break; }
+      }
+      if (!hit) {
+        target = {
+          _free: [{ x: 0, y: 0, w: SHEET.w, h: SHEET.h }],
+          placements: [], _usedArea: 0, thickness: group.thickness, material: group.material
+        };
+        hit = bestShortSideFit(target._free, r.a, r.b, kerf, allowRotate);
+        if (!hit) {
+          unplaced.push({ partId: r.partId, name: r.name, w: r.a, h: r.b,
+            thickness: r.t, material: r.material, reason: '无可用排料空间' });
+          continue;
+        }
+        groupSheets.push(target);
+      }
+      target.placements.push({
+        partId: r.partId, name: r.name, x: round(hit.x, 3), y: round(hit.y, 3),
+        w: hit.w, h: hit.h, rotated: hit.rotated
+      });
+      target._usedArea += r.a * r.b / 1e6;
+      target._free = splitFreeRects(target._free,
+        { x: hit.x, y: hit.y, w: hit.w + kerf, h: hit.h + kerf });
+    }
+    sheets.push(...groupSheets);
+  }
+
+  const finalSheets = sheets.map((sh, i) => ({
+    id: 'S' + (i + 1), thickness: sh.thickness, material: sh.material,
+    placements: sh.placements,
+    usedArea: round(sh._usedArea, 6),
+    utilization: round(sh._usedArea / SHEET_AREA, 6)
+  }));
+  const netArea = finalSheets.reduce((s, sh) =>
+    s + sh.placements.reduce((u, pl) => u + pl.w * pl.h / 1e6, 0), 0);
+  const totalArea = round(netArea, 6);
+  const sheetArea = round(finalSheets.length * SHEET_AREA, 6);
+  const utilization = sheetArea > 0 ? round(totalArea / sheetArea, 6) : 0;
+
+  // 硬校验：板内、含锯缝互不重叠、面积守恒、利用率合法
+  for (const sh of finalSheets) {
+    for (const pl of sh.placements) {
+      if (pl.x < -1e-6 || pl.y < -1e-6 ||
+          pl.x + pl.w + kerf > SHEET.w + 1e-6 || pl.y + pl.h + kerf > SHEET.h + 1e-6)
+        throw new Error(`排料越界：${pl.partId}`);
+    }
+    for (let i = 0; i < sh.placements.length; i++) {
+      for (let j = i + 1; j < sh.placements.length; j++) {
+        const a = sh.placements[i], b = sh.placements[j];
+        const sepX = Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w));
+        const sepY = Math.max(a.y - (b.y + b.h), b.y - (a.y + a.h));
+        if (sepX < kerf - 1e-6 && sepY < kerf - 1e-6)
+          throw new Error(`排料重叠（含锯缝）：${a.partId} / ${b.partId}`);
+      }
+    }
+  }
+  if (Math.abs(netArea - totalArea) > 1e-5 || !(utilization > 0 && utilization <= 1) && sheetArea > 0)
+    throw new Error('排料面积或利用率校验失败');
+
+  return {
+    sheet: { w: SHEET.w, h: SHEET.h },
+    sheets: finalSheets,
+    totalArea,
+    sheetArea,
+    utilization,
+    wastePercent: sheetArea > 0 ? round(100 * (1 - utilization), 2) : 0,
+    sheetCount: finalSheets.length,
+    unplaced,
+    kerf
+  };
+}
+
+// ---------------- 2. 真实相邻关系 → 连接件与 32mm 系统孔位 ----------------
+
+function adjacency(a, b, maxGap = 8) {
+  const ba = bbox(a), bb = bbox(b);
+  const gaps = {}, overlaps = {};
+  for (const [axis] of AXES) {
+    gaps[axis] = Math.max(ba[axis][0] - bb[axis][1], bb[axis][0] - ba[axis][1]);
+    overlaps[axis] = Math.min(ba[axis][1], bb[axis][1]) - Math.max(ba[axis][0], bb[axis][0]);
+  }
+  const candidates = AXES.map(([axis]) => axis).filter(axis =>
+    gaps[axis] >= -0.01 && gaps[axis] <= maxGap &&
+    AXES.every(([other]) => other === axis || overlaps[other] > 1));
+  if (!candidates.length) return null;
+  const axis = candidates.sort((u, v) => gaps[u] - gaps[v])[0];
+  const others = AXES.map(([o]) => o).filter(o => o !== axis);
+  const edgeAxis = overlaps[others[0]] >= overlaps[others[1]] ? others[0] : others[1];
+  const crossAxis = others.find(o => o !== edgeAxis);
+  return { axis, gap: gaps[axis], edgeAxis, crossAxis, ba, bb, overlaps };
+}
+
+function connectorType(a, b) {
+  const names = [a.name, b.name];
+  const has = n => names.includes(n);
+  if (has('柜门')) return '铰链';
+  if ((has('抽屉面板') || has('抽屉侧板')) && (has('侧板') || has('竖隔板'))) return '滑轨';
+  if (has('挂衣杆')) return '挂衣杆托';
+  if (has('背板') || has('电视背板')) return '自攻螺丝';
+  if (names.some(n => n.startsWith('抽屉'))) return '自攻螺丝';
+  if (has('桌板') || has('层板') || has('底板') || has('顶板')) return '三合一连接件';
+  return '木榫';
+}
+
+function holePositions(adj, maxGap = 8) {
+  const { edgeAxis, ba, bb } = adj;
+  const lo = Math.max(ba[edgeAxis][0], bb[edgeAxis][0]);
+  const hi = Math.min(ba[edgeAxis][1], bb[edgeAxis][1]);
+  const L = hi - lo;
+  let n = Math.max(1, Math.ceil(L / 256));
+  if (n > 1 && L / n < 128) n = Math.max(1, Math.floor(L / 128));
+  const stride = clamp(Math.round((L / n) / 32), 4, 8); // 4×32=128 ~ 8×32=256mm
+  const front = Math.max(ba.z[1], bb.z[1]);
+  const start = lo + 37;
+  const positions = [];
+  for (let k = 0; k < 256; k++) {
+    const v = edgeAxis === 'z' ? front - 37 - 32 * stride * k : start + 32 * stride * k;
+    if (edgeAxis === 'z' ? v < lo + 16 : v > hi - 16) break;
+    positions.push(v);
+  }
+  if (!positions.length) positions.push((lo + hi) / 2);
+  return positions;
+}
+
+/**
+ * 基于真实板件相邻关系生成连接件与 32mm 系统孔位。
+ * 接触判定窗口 ≤8mm；布孔要求间隙 ≤4mm，保证孔位落在双方包围盒 ±2mm 内。
+ */
+function planConnectors(parts, design = {}, req = {}) {
+  const list = Array.isArray(parts) ? parts : [];
+  const connectors = [];
+  const byType = {};
+  let pairCount = 0;
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      const adj = adjacency(a, b, 8);
+      if (!adj || adj.gap > 4) continue; // 保持 2mm 坐标容差
+      pairCount++;
+      const type = connectorType(a, b);
+      const { axis, crossAxis, edgeAxis, ba, bb } = adj;
+      const plane = ba[axis][1] <= bb[axis][0] ? (ba[axis][1] + bb[axis][0]) / 2
+        : (bb[axis][1] + ba[axis][0]) / 2;
+      const cross = (Math.max(ba[crossAxis][0], bb[crossAxis][0]) +
+        Math.min(ba[crossAxis][1], bb[crossAxis][1])) / 2;
+      for (const pos of holePositions(adj)) {
+        const coord = { [axis]: plane, [crossAxis]: cross, [edgeAxis]: pos };
+        connectors.push({
+          id: 'C' + String(connectors.length + 1).padStart(3, '0'),
+          type, partA: a.id, partB: b.id,
+          x: round(coord.x, 2), y: round(coord.y, 2), z: round(coord.z, 2),
+          spec: {
+            '三合一连接件': '偏心轮 Ø15 + 连接杆 M6×34 + 预埋螺母',
+            '木榫': '木榫 Ø8×30',
+            '自攻螺丝': '沉头自攻螺丝 4×16',
+            '铰链': '110° 液压缓冲铰链（35mm 杯孔）',
+            '滑轨': '450mm 三节缓冲滑轨',
+            '挂衣杆托': '挂衣杆托 Ø25（含法兰座）'
+          }[type]
+        });
+        byType[type] = (byType[type] ?? 0) + 1;
+      }
+    }
+  }
+  return {
+    connectors,
+    summary: { byType, total: connectors.length, pairs: pairCount },
+    total: connectors.length
+  };
+}
+
+// ---------------- 3. 结构依赖拓扑排序装配 ----------------
+
+const STAGES = [
+  { title: '立板定位', match: ['侧板', '竖隔板'], tool: '角尺 + 木工胶 + F夹',
+    instruction: '立起侧板与竖隔板，校核垂直度、开间与对角线后临时固定。' },
+  { title: '底板与顶板安装', match: ['底板', '顶板'], tool: '电动螺丝刀 + 三合一偏心轮',
+    instruction: '用三合一连接件将底板、顶板与立板锁紧，校正柜体方正。' },
+  { title: '层板装配', match: ['层板'], tool: '电动螺丝刀 + 层板托定位尺',
+    instruction: '按 32mm 系统孔位安装层板托与层板，逐格校平。' },
+  { title: '背板固定', match: ['背板'], tool: '电动螺丝刀 + 自攻螺丝',
+    instruction: '嵌入背板并沿四周打自攻螺丝固定，复核对角线。' },
+  { title: '桌板安装', match: ['桌板'], tool: '电动螺丝刀 + 三合一连接件',
+    instruction: '安装桌板并加固桌面支撑，确认桌面高度与水平度。' },
+  { title: '门板、抽屉与功能模块', match: ['柜门', '抽屉侧板', '抽屉底板', '抽屉背板', '抽屉面板', '挂衣杆', '电视背板'],
+    tool: '电动螺丝刀 + 滑轨/铰链定位模板',
+    instruction: '先组抽屉盒与电视背板、挂衣杆，再挂装抽屉面板与柜门并调缝隙。' },
+  { title: '五金紧固与调试', match: [], tool: '内六角扳手 + 水平尺 + 螺丝刀',
+    instruction: '紧固铰链、滑轨与挂衣杆托，调试开合顺畅度与墙面防倾固定。' }
+];
+function stageOf(part) {
+  const idx = STAGES.findIndex(s => s.match.includes(part.name));
+  return idx < 0 ? 5 : idx;
+}
+
+/** 按结构依赖顺序生成装配步骤；每块板件出现且仅出现一次。 */
+function planAssembly(parts, connectors, design = {}) {
+  const list = Array.isArray(parts) ? parts : [];
+  const connList = Array.isArray(connectors) ? connectors : (connectors?.connectors ?? []);
+  if (!list.length) return { steps: [], totalSteps: 0, totalMinutes: 0, order: [] };
+  const byId = new Map(list.map(p => [p.id, p]));
+  const stageParts = STAGES.map(() => []);
+  for (const p of list) stageParts[stageOf(p)].push(p.id);
+  const stageConns = STAGES.map(() => []);
+  for (const c of connList) {
+    const ra = byId.has(c.partA) ? stageOf(byId.get(c.partA)) : 5;
+    const rb = byId.has(c.partB) ? stageOf(byId.get(c.partB)) : 5;
+    const stage = HARDWARE_TYPES.has(c.type) ? 6 : clamp(Math.max(ra, rb), 0, 5);
+    stageConns[stage].push(c.id);
+  }
+  const steps = [];
+  for (let i = 0; i < STAGES.length; i++) {
+    if (i !== 6 && !stageParts[i].length && !stageConns[i].length) continue;
+    const durationMin = round(2 + 0.6 * stageParts[i].length + 0.15 * stageConns[i].length, 2);
+    steps.push({
+      step: steps.length + 1, title: STAGES[i].title,
+      parts: stageParts[i], connectors: stageConns[i],
+      instruction: STAGES[i].instruction, tool: STAGES[i].tool, durationMin
+    });
+  }
+  return {
+    steps, totalSteps: steps.length,
+    totalMinutes: round(steps.reduce((s, st) => s + st.durationMin, 0), 2),
+    order: steps.map(st => st.title)
+  };
+}
+
+// ---------------- 4. 制造成本 ----------------
+
+/** 口径：整张板计价 2440×1220/1e6 × 材料单价 × 厚度系数（背板 6mm 取 0.45，其余 t/18）。 */
+function manufacturingCost(req = {}, design = {}, parts = [], nesting = {}, connectors = {}, assembly = {}) {
+  const sheetList = Array.isArray(nesting.sheets) ? nesting.sheets : [];
+  const pieces = [];
+  let sheetCost = 0;
+  for (const sh of sheetList) {
+    const thickness = sh.thickness ?? design.thickness ?? 18;
+    const material = sh.material ?? design.material ?? 'plywood';
+    const unitPrice = PANEL_PRICES[material] ?? PANEL_PRICES.plywood;
+    const factor = thickness <= 6 ? 0.45 : thickness / 18;
+    const cost = round(SHEET_AREA * unitPrice * factor, 2);
+    sheetCost += cost;
+    pieces.push({ id: sh.id, thickness, material, unitPrice, factor, cost });
+  }
+  sheetCost = round(sheetCost, 2);
+
+  let edgeMeters = 0;
+  for (const p of (Array.isArray(parts) ? parts : [])) {
+    if (NO_EDGE_BANDING.has(p.name)) continue;
+    const { a, b } = panelDims(p);
+    edgeMeters += 2 * (a + b) / 1000;
+  }
+  const edgeBandingCost = round(edgeMeters * EDGE_BANDING_RATE, 2);
+
+  const connList = Array.isArray(connectors) ? connectors : (connectors?.connectors ?? []);
+  const counts = {};
+  let connectorCost = 0;
+  for (const c of connList) {
+    counts[c.type] = (counts[c.type] ?? 0) + 1;
+    connectorCost += CONNECTOR_PRICES[c.type] ?? 0;
+  }
+  connectorCost = round(connectorCost, 2);
+
+  const minutes = assembly.totalMinutes ?? 0;
+  const laborCost = round(minutes * LABOR_RATE, 2);
+  return {
+    sheetCost, edgeBandingCost, connectorCost, laborCost,
+    total: round(sheetCost + edgeBandingCost + connectorCost + laborCost, 2),
+    breakdown: {
+      sheetPricing: '整张 2440×1220mm × 材料单价(MDF80/plywood115/bamboo150 元/m²) × 厚度系数(t/18，背板6mm取0.45)',
+      sheets: pieces,
+      edgeBandingMeters: round(edgeMeters, 3), edgeBandingRate: EDGE_BANDING_RATE,
+      connectorCounts: counts, connectorUnitPrices: CONNECTOR_PRICES,
+      laborMinutes: minutes, laborRate: LABOR_RATE
+    }
+  };
+}
+
+// ---------------- 5. 工程导出 ----------------
+
+function exportNestingSVG(nesting, req = {}) {
+  const list = nesting?.sheets ?? [];
+  const scale = 0.36, sw = SHEET.w * scale, sh = SHEET.h * scale;
+  const pageW = 1000, top = 108, blockH = sh + 78;
+  const pageH = Math.max(260, top + list.length * blockH + 24);
+  const label = (x, y, text, attrs = '') =>
+    `<text x="${round(x, 1)}" y="${round(y, 1)}" ${attrs}>${xml(text)}</text>`;
+  let body = '';
+  list.forEach((sheet, idx) => {
+    const ox = 60, oy = top + idx * blockH + 34;
+    body += `<rect x="${ox}" y="${oy}" width="${sw}" height="${sh}" fill="#faf8f2" stroke="#243f4c" stroke-width="1.5"/>`;
+    body += label(ox, oy - 12, `板材 ${sheet.id} · ${sheet.thickness}mm ${sheet.material} · 利用率 ${round((sheet.utilization ?? 0) * 100, 1)}%`,
+      'font-size="14" font-weight="bold" fill="#243f4c"');
+    body += label(ox + sw, oy - 12, `${SHEET.w}×${SHEET.h}mm`,
+      'font-size="11" text-anchor="end" fill="#607880"');
+    for (const pl of sheet.placements) {
+      const x = ox + pl.x * scale, y = oy + pl.y * scale;
+      const w = pl.w * scale, h = pl.h * scale;
+      body += `<rect x="${round(x, 1)}" y="${round(y, 1)}" width="${round(w, 1)}" height="${round(h, 1)}" fill="${pl.rotated ? '#e4efe8' : '#f1e6d2'}" stroke="#315e68" stroke-width="0.8"><title>${xml(pl.name)} ${round(pl.w, 1)}×${round(pl.h, 1)}mm${pl.rotated ? ' (旋转90°)' : ''}</title></rect>`;
+      if (w >= 46 && h >= 22) {
+        body += label(x + w / 2, y + h / 2 - 2, pl.name, 'font-size="10" text-anchor="middle" fill="#243f4c"');
+        body += label(x + w / 2, y + h / 2 + 11, `${round(pl.w, 0)}×${round(pl.h, 0)}${pl.rotated ? '↻' : ''}`,
+          'font-size="9" text-anchor="middle" fill="#527e69"');
+      }
+    }
+    body += label(ox, oy + sh + 18, `板件 ${sheet.placements.length} 块 · 净用面积 ${round(sheet.usedArea, 3)} m² · 锯缝 ${nesting?.kerf ?? SHEET.kerf}mm`,
+      'font-size="11" fill="#607880"');
+  });
+  const head = label(40, 44, 'FurniMind | 标准板排料图', 'font-size="22" font-weight="bold" fill="#243f4c"') +
+    label(40, 68, `柜体 ${req?.width ?? '-'}×${req?.height ?? '-'}×${req?.depth ?? '-'}mm · 标准板 ${SHEET.w}×${SHEET.h}mm · ` +
+      `${list.length} 张 · 利用率 ${round((nesting?.utilization ?? 0) * 100, 1)}% · 损耗 ${nesting?.wastePercent ?? 0}%` +
+      ` · 未排 ${nesting?.unplaced?.length ?? 0} 件`, 'font-size="12" fill="#315e68"');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${pageW}" height="${round(pageH, 1)}" viewBox="0 0 ${pageW} ${round(pageH, 1)}"><title>FurniMind 标准板排料图</title><rect width="100%" height="100%" fill="white"/><g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif">${head}${body}</g></svg>`;
+}
+
+function exportConnectorCSV(connectors) {
+  const list = Array.isArray(connectors) ? connectors : (connectors?.connectors ?? []);
+  const rows = [['连接件编号', '类型', '板件A', '板件B', 'X(mm)', 'Y(mm)', 'Z(mm)', '规格']];
+  for (const c of list) rows.push([c.id, c.type, c.partA, c.partB, c.x, c.y, c.z, c.spec]);
+  return '\uFEFF' + rows.map(r => r.map(csvField).join(',')).join('\r\n') + '\r\n';
+}
+
+function exportAssemblyJSON(assembly) {
+  return JSON.stringify(assembly ?? { steps: [], totalSteps: 0, totalMinutes: 0, order: [] }, null, 2) + '\n';
+}
+
+function buildContext(req, design, context = {}) {
+  let parts = context.parts;
+  if (!Array.isArray(parts) || !parts.length) {
+    try { parts = buildGeometry(req, design).parts; } catch { parts = []; }
+  }
+  const nesting = context.nesting ?? nestPanels(parts, req);
+  const connectors = context.connectors ?? planConnectors(parts, design, req);
+  const assembly = context.assembly ?? planAssembly(parts, connectors, design);
+  const cost = context.cost ?? manufacturingCost(req, design, parts, nesting, connectors, assembly);
+  return { parts, nesting, connectors, assembly, cost };
+}
+
+/** 可打印制造说明书 HTML；context 缺省时按真实板件自动计算，异常时安全降级。 */
+function exportManufacturingReportHTML(req = {}, design = {}, context = {}) {
+  let data;
+  try {
+    data = buildContext(req, design, context);
+  } catch (err) {
+    return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>FurniMind 制造说明书</title></head>` +
+      `<body><h1>FurniMind 制造说明书</h1><p>输入参数不可用，已安全降级：${xml(err.message)}</p></body></html>`;
+  }
+  const { parts, nesting, connectors, assembly, cost } = data;
+  const table = (headers, rows) => '<table><thead><tr>' + headers.map(h => `<th>${xml(h)}</th>`).join('') +
+    '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(v => `<td>${xml(v)}</td>`).join('') + '</tr>').join('') +
+    '</tbody></table>';
+  const sheetRows = nesting.sheets.map(sh => [sh.id, `${sh.thickness}mm ${sh.material}`,
+    sh.placements.length, `${round(sh.usedArea, 3)} m²`, `${round(sh.utilization * 100, 1)}%`]);
+  const summary = connectors.summary?.byType ?? {};
+  const connRows = Object.entries(summary).map(([type, count]) =>
+    [type, count, CONNECTOR_PRICES[type] ?? '-', round(count * (CONNECTOR_PRICES[type] ?? 0), 2)]);
+  const stepRows = assembly.steps.map(st => [st.step, st.title, st.parts.length, st.connectors.length,
+    st.durationMin, st.tool, st.instruction]);
+  const costRows = [
+    ['板材', `${nesting.sheetCount} 张`, cost.sheetCost],
+    ['封边', `${cost.breakdown.edgeBandingMeters} m × ${EDGE_BANDING_RATE} 元/m`, cost.edgeBandingCost],
+    ['连接件', `${connectors.total ?? 0} 件`, cost.connectorCost],
+    ['装配人工', `${assembly.totalMinutes} min × ${LABOR_RATE} 元/min`, cost.laborCost],
+    ['合计', '', cost.total]
+  ];
+  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>FurniMind 制造说明书</title>
+<style>body{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:#243f4c;max-width:960px;margin:24px auto;padding:0 20px;line-height:1.5}
+h1{font-size:24px;border-bottom:2px solid #315e68;padding-bottom:8px}h2{font-size:17px;margin-top:26px;color:#315e68}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{border:1px solid #c7d3d5;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#eef3f1}tr:nth-child(even) td{background:#faf9f6}.meta{font-size:13px;color:#527e69}
+@media print{body{margin:0;max-width:none}h2{page-break-after:avoid}table{page-break-inside:auto}tr{page-break-inside:avoid}}</style></head><body>
+<h1>FurniMind 制造说明书</h1>
+<p class="meta">柜体 ${xml(req?.width ?? '-')}×${xml(req?.height ?? '-')}×${xml(req?.depth ?? '-')} mm · 材料 ${xml(design?.material ?? '-')} ${xml(design?.thickness ?? '-')}mm · 板件 ${parts.length} 块 · 标准板 ${SHEET.w}×${SHEET.h}mm · 锯缝 ${nesting.kerf}mm</p>
+<h2>1. 排料清单（利用率 ${round(nesting.utilization * 100, 1)}%，损耗 ${nesting.wastePercent}%）</h2>
+${table(['板材编号', '厚度/材料', '板件数', '净面积', '利用率'], sheetRows.length ? sheetRows : [['无', '-', 0, '0 m²', '0%']])}
+${nesting.unplaced.length ? '<p>未排板件：' + nesting.unplaced.map(u => `${xml(u.name)}(${xml(u.reason)})`).join('；') + '</p>' : ''}
+<h2>2. 五金与连接件（共 ${connectors.total ?? 0} 件，相邻对 ${connectors.summary?.pairs ?? 0} 组）</h2>
+${table(['类型', '数量', '单价(元)', '小计(元)'], connRows.length ? connRows : [['无', 0, '-', 0]])}
+<h2>3. 装配步骤（${assembly.totalSteps} 步 / ${assembly.totalMinutes} 分钟）</h2>
+${table(['步骤', '工序', '板件数', '连接件数', '时长(min)', '工具', '操作说明'], stepRows)}
+<h2>4. 制造成本（元）</h2>
+${table(['项目', '计算口径', '金额'], costRows)}
+<p class="meta">注：板材按整张标准板计价（MDF 80 / plywood 115 / bamboo 150 元/m²，厚度系数 t/18，背板 6mm 取 0.45）；封边按最大面周长 2.5 元/m；工时 0.6 元/分钟。加工前请复核 32mm 系统孔位与结构安全。</p>
+</body></html>`;
+}
+
+/** 可选便捷导出：切割清单 CSV、五金清单 CSV、孔位图 SVG、报告别名。 */
+function exportCutList(bom, req = {}, design = {}) {
+  const rows = [['板件名称', '长(mm)', '宽(mm)', '厚(mm)', '材料', '数量', '单件面积(m²)', '总面积(m²)']];
+  for (const item of (Array.isArray(bom) ? bom : [])) {
+    const { a, b, t, area } = panelDims(item);
+    rows.push([item.name, round(a, 1), round(b, 1), round(t, 1), item.material,
+      item.quantity, area.toFixed(4), (area * item.quantity).toFixed(4)]);
+  }
+  return '\uFEFF' + rows.map(r => r.map(csvField).join(',')).join('\r\n') + '\r\n';
+}
+function exportHardware(parts, req = {}, design = {}) {
+  const c = planConnectors(parts, design, req);
+  return exportConnectorCSV(c.connectors);
+}
+function exportDrillingSVG(parts, req = {}, design = {}) {
+  const c = planConnectors(parts, design, req);
+  const w = 1000, h = 620, s = Math.min(860 / (req?.width ?? 1800), 500 / (req?.height ?? 2400));
+  const ox = 70, oy = 70;
+  let body = `<rect x="${ox}" y="${oy}" width="${(req?.width ?? 1800) * s}" height="${(req?.height ?? 2400) * s}" fill="#faf8f2" stroke="#243f4c"/>`;
+  for (const p of (Array.isArray(parts) ? parts : [])) {
+    body += `<rect x="${round(ox + (p.x - p.w / 2 + (req?.width ?? 1800) / 2) * s, 1)}" y="${round(oy + ((req?.height ?? 2400) - p.y - p.h / 2) * s, 1)}" width="${round(p.w * s, 1)}" height="${round(p.h * s, 1)}" fill="none" stroke="#9bacae" stroke-width="0.7"/>`;
+  }
+  for (const conn of c.connectors) {
+    body += `<circle cx="${round(ox + (conn.x + (req?.width ?? 1800) / 2) * s, 1)}" cy="${round(oy + ((req?.height ?? 2400) - conn.y) * s, 1)}" r="2.2" fill="#c0392b"><title>${xml(conn.type)} ${xml(conn.id)} (${conn.x},${conn.y},${conn.z})</title></circle>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><title>FurniMind 32mm 系统孔位图</title><rect width="100%" height="100%" fill="white"/><g font-family="Microsoft YaHei, sans-serif" fill="#243f4c"><text x="40" y="38" font-size="20" font-weight="bold">FurniMind | 32mm 系统孔位图</text><text x="40" y="58" font-size="12">孔位 ${c.total} 个 · 相邻对 ${c.summary.pairs} 组</text>${body}</g></svg>`;
+}
+const exportReportHTML = exportManufacturingReportHTML;
+
+Object.assign(NS, { SHEET, PANEL_PRICES, CONNECTOR_PRICES, panelDims, nestPanels, planConnectors, planAssembly, manufacturingCost, exportNestingSVG, exportConnectorCSV, exportAssemblyJSON, exportManufacturingReportHTML, exportCutList, exportHardware, exportDrillingSVG, exportReportHTML });
+}
+
+/* ===== src/design-v3.js ===== */
+{
+/**
+ * FurniMind V3 — 智能设计与方案验证（Agent T07）
+ *
+ * 单位与坐标系严格沿用 V3 冻结契约：mm / CNY / x 向右、y 向上、z 朝向用户。
+ * 所有指标（成本、面积、收纳、结构、人体工学、材料利用率）均由真实板件 parts 计算。
+ *
+ * 1.0 兼容性：design.deskHeight 缺省或为 740 时，buildCustomGeometry 直接委托
+ * geometry.js 的 buildGeometry；custom 模式则按 deskHeight 重算桌板与桌格层板分布。
+ */
+const {MATERIALS, optimize} = NS;
+const {buildGeometry} = NS;
+const {computeErgonomics, planStorage, STYLE_PRESETS} = NS;
+const {nestPanels, planConnectors, planAssembly, manufacturingCost} = NS;
+const SHEET = { w: 2440, h: 1220, kerf: 4 };
+const E_MODULUS = { MDF: 2000, plywood: 3500, bamboo: 4500 }; // MPa = N/mm²
+const SURFACE_LOAD = 0.0012; // N/mm² ≈ 120 kg/m² 教学面载荷假设
+const HORIZONTAL = new Set(['底板', '顶板', '层板', '桌板']);
+const THICKNESSES = [15, 18, 21];
+const MATERIAL_NAMES = Object.keys(MATERIALS);
+const EPS = 0.5;
+
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+const round = (v, places = 2) => Number(v.toFixed(places));
+const sig = design => JSON.stringify(design);
+const panelArea = p => {
+  const [a, b] = [p.w, p.h, p.d].sort((x, y) => y - x);
+  return a * b / 1e6;
+};
+const deskTopY = parts => {
+  const desk = parts.find(p => p.name === '桌板');
+  return desk ? desk.y + desk.h / 2 : null;
+};
+
+/**
+ * 与 1.0 buildGeometry 等价、但支持 design.deskHeight 的真实板件生成。
+ * 返回 { parts, bom }，可直接作为 buildGeometry 的替代。
+ */
+function buildCustomGeometry(req, design) {
+  // 跨模块评审修复（V3-CR-01）：T08 已让 buildGeometry 支持 design.deskHeight 与 modules，
+  // 统一委托单一几何内核，避免两套实现漂移。
+  return buildGeometry(req, design);
+}
+
+/** 轴对齐板件碰撞检测（容差 0.01mm，共面接触不算重叠）。 */
+function partsOverlap(parts) {
+  const tol = 0.01;
+  for (let i = 0; i < parts.length; i++) {
+    for (let j = i + 1; j < parts.length; j++) {
+      const a = parts[i], b = parts[j];
+      const overlap = ['x', 'y', 'z'].every(axis =>
+        Math.min(a[axis] + a[axis === 'x' ? 'w' : axis === 'y' ? 'h' : 'd'] / 2,
+                 b[axis] + b[axis === 'x' ? 'w' : axis === 'y' ? 'h' : 'd'] / 2) -
+        Math.max(a[axis] - a[axis === 'x' ? 'w' : axis === 'y' ? 'h' : 'd'] / 2,
+                 b[axis] - b[axis === 'x' ? 'w' : axis === 'y' ? 'h' : 'd'] / 2) > tol);
+      if (overlap) return [a.id, b.id];
+    }
+  }
+  return null;
+}
+
+/** 2440×1220 标准板 2D 排料近似（降序层架首次适应，含 4mm 锯缝）→ 材料利用率。 */
+function approximateNesting(parts) {
+  const rects = parts.map(p => {
+    const [a, b] = [p.w, p.h, p.d].sort((x, y) => y - x);
+    return { id: p.id, a, b, area: a * b / 1e6 };
+  }).sort((x, y) => y.b - x.b || y.a - x.a || x.id.localeCompare(y.id));
+  const sheets = [];
+  const K = SHEET.kerf;
+  for (const r of rects) {
+    let placed = false;
+    for (const sheet of sheets) {
+      for (const row of sheet.rows) {
+        if (r.b > row.h + 1e-6) continue;
+        const x = row.usedX === 0 ? 0 : row.usedX + K;
+        if (x + r.a <= SHEET.w + 1e-6) {
+          row.usedX = x + r.a;
+          sheet.usedArea += r.area;
+          placed = true;
+          break;
+        }
+      }
+      if (placed) break;
+      const y = sheet.rows.length ? sheet.rows.at(-1).y + sheet.rows.at(-1).h + K : 0;
+      if (y + r.b <= SHEET.h + 1e-6 && r.a <= SHEET.w + 1e-6) {
+        sheet.rows.push({ y, h: r.b, usedX: r.a });
+        sheet.usedArea += r.area;
+        placed = true;
+        break;
+      }
+    }
+    if (!placed && r.a <= SHEET.w && r.b <= SHEET.h) {
+      sheets.push({ rows: [{ y: 0, h: r.b, usedX: r.a }], usedArea: r.area });
+    }
+  }
+  const totalArea = rects.reduce((sum, r) => sum + r.area, 0);
+  const sheetArea = SHEET.w * SHEET.h / 1e6;
+  return {
+    sheetCount: sheets.length,
+    totalArea: round(totalArea, 3),
+    sheetArea: round(sheetArea, 3),
+    utilization: sheets.length ? round(100 * totalArea / (sheets.length * sheetArea), 1) : 0
+  };
+}
+
+const nextThickness = t => THICKNESSES.find(v => v > t) ?? t;
+
+/** 真实结构校验：简支梁挠度、立板高厚比、跨度、桌板尺寸、层间净高、抗倾覆。 */
+function structuralCheck(req, design, parts) {
+  const list = Array.isArray(parts) ? parts : buildCustomGeometry(req, design).parts;
+  const t = design.thickness;
+  const mat = MATERIALS[design.material];
+  const E = E_MODULUS[design.material];
+  const checks = [];
+  if (!mat || !E) throw new RangeError('未知板材，无法进行结构校验');
+
+  const horizontals = list.filter(p => HORIZONTAL.has(p.name));
+  const uprights = list.filter(p => p.name === '侧板' || p.name === '竖隔板');
+  const desks = horizontals.filter(p => p.name === '桌板');
+  const deflection = p => {
+    const L = p.w, b = p.d, th = p.h;
+    const I = b * th ** 3 / 12;                 // mm⁴
+    const qLine = SURFACE_LOAD * b;             // N/mm，面载荷×受荷宽度
+    const delta = 5 * qLine * L ** 4 / (384 * E * I);
+    return { delta, limit: L / 200, span: L, thickness: th };
+  };
+  for (const [name, group] of [['层板挠度', horizontals.filter(p => p.name !== '桌板')], ['桌板挠度', desks]]) {
+    if (!group.length) continue;
+    const worst = group.map(p => ({ p, ...deflection(p) }))
+      .sort((a, b) => b.delta / b.limit - a.delta / a.limit)[0];
+    checks.push({
+      name, value: round(worst.delta, 3), limit: round(worst.limit, 3), ok: worst.delta <= worst.limit, unit: 'mm',
+      advice: worst.delta <= worst.limit
+        ? `跨度 ${round(worst.span)}mm / 板厚 ${worst.thickness}mm，挠度余量充足`
+        : `跨度 ${round(worst.span)}mm 挠度超限：板厚加至 ${nextThickness(worst.thickness)}mm、换用高模量材料，或将跨度减至 ${Math.floor(worst.span * Math.cbrt(worst.limit / worst.delta))}mm 以内`
+    });
+  }
+
+  const slenderness = uprights.length ? Math.max(...uprights.map(p => p.h / Math.min(p.w, p.d))) : 0;
+  checks.push({
+    name: '立板高厚比', value: round(slenderness, 1), limit: 150, ok: slenderness <= 150, unit: 'H/t',
+    advice: slenderness <= 150 ? '立板长细比在安全范围' : `立板过薄：板厚至少 ${Math.ceil(Math.max(...uprights.map(p => p.h)) / 150)}mm，或增加竖隔板与墙体固定`
+  });
+
+  const maxSpan = horizontals.length ? Math.max(...horizontals.map(p => p.w)) : 0;
+  const spanLimit = mat.span * t / 18;
+  checks.push({
+    name: '板材教学跨度', value: round(maxSpan), limit: round(spanLimit), ok: maxSpan <= spanLimit, unit: 'mm',
+    advice: maxSpan <= spanLimit ? '跨度符合板材教学阈值' : `增加分格数或加厚板材（${mat.span}×t/18 ≥ 跨度）`
+  });
+
+  if (desks.length) {
+    const minDeskW = Math.min(...desks.map(p => p.w));
+    const minDeskD = Math.min(...desks.map(p => p.d));
+    checks.push({ name: '桌面净宽', value: round(minDeskW), limit: 600, ok: minDeskW >= 600, unit: 'mm',
+      advice: minDeskW >= 600 ? '桌面宽度满足使用要求' : `减少分格或将总宽增加至 ${Math.ceil(600 * design.bays + (design.bays + 1) * t)}mm` });
+    checks.push({ name: '桌面净深', value: round(minDeskD), limit: 400, ok: minDeskD >= 400, unit: 'mm',
+      advice: minDeskD >= 400 ? '桌面进深满足使用要求' : `总深度至少增加至 ${Math.ceil(400 + (design.backPanel ? 6 : 0))}mm` });
+  }
+
+  const sortedU = [...uprights].sort((a, b) => a.x - b.x);
+  let minGap = Infinity, gapBay = 0;
+  for (let i = 0; i < sortedU.length - 1; i++) {
+    const xMin = sortedU[i].x + sortedU[i].w / 2;
+    const xMax = sortedU[i + 1].x - sortedU[i + 1].w / 2;
+    const boards = horizontals.filter(p => p.x - p.w / 2 >= xMin - EPS && p.x + p.w / 2 <= xMax + EPS).sort((a, b) => a.y - b.y);
+    for (let j = 0; j < boards.length - 1; j++) {
+      const gap = (boards[j + 1].y - boards[j + 1].h / 2) - (boards[j].y + boards[j].h / 2);
+      if (gap < minGap) { minGap = gap; gapBay = i + 1; }
+    }
+  }
+  if (!Number.isFinite(minGap)) minGap = 0;
+  checks.push({
+    name: '层间净高', value: round(minGap), limit: 220, ok: minGap >= 220, unit: 'mm',
+    advice: minGap >= 220 ? '各格层间净高满足取放要求' : `第 ${gapBay} 格层板过密：减少该格层板数量或增加总高`
+  });
+
+  const anchor = req.anchored === false ? 0 : 0.04; // 默认 2 处墙面防倾固定点
+  const backBonus = design.backPanel ? 0.06 : 0;
+  const stabilityIndex = req.depth / req.height + backBonus + anchor;
+  const tipLimit = 0.24;
+  const requiredDepth = Math.ceil((tipLimit - backBonus - anchor) * req.height);
+  checks.push({
+    name: '抗倾覆代理', value: round(stabilityIndex, 3), limit: tipLimit, ok: stabilityIndex >= tipLimit, unit: 'ratio',
+    advice: stabilityIndex >= tipLimit
+      ? `深高比 ${round(req.depth / req.height, 3)}，${design.backPanel ? '含背板' : '无背板'}与固定点满足抗倾覆要求`
+      : `深度/高度偏小：深度增加至至少 ${requiredDepth}mm，或加装背板与墙面固定点`
+  });
+
+  return { pass: checks.every(c => c.ok), checks };
+}
+
+const STRUCTURAL_PENALTY = {
+  '层板挠度': 35, '桌板挠度': 35, '立板高厚比': 15, '板材教学跨度': 15,
+  '桌面净宽': 12, '桌面净深': 12, '层间净高': 10, '抗倾覆代理': 20
+};
+
+/** 基于真实板件展开面积、材料单价、五金与人体工学的综合评估。 */
+function evaluateCustom(req, design, context = {}) {
+  const parts = context.parts ?? buildCustomGeometry(req, design).parts;
+  const t = design.thickness;
+  const mat = MATERIALS[design.material] ?? MATERIALS.MDF;
+  const structural = context.structural ?? structuralCheck(req, design, parts);
+  const storagePlan = context.storagePlan ?? planStorage(req, parts);
+  const ergo = context.ergonomics ?? (req.ergonomics ?? computeErgonomics(req.userHeight ?? 170));
+
+  let materialArea = 0, materialCost = 0, edgeLength = 0;
+  for (const p of parts) {
+    const area = panelArea(p);
+    const price = (MATERIALS[p.material] ?? mat).price;
+    const factor = p.name === '背板' ? 0.45 : t / 18;
+    materialArea += area;
+    materialCost += area * price * factor;
+    const [a, b] = [p.w, p.h, p.d].sort((x, y) => y - x);
+    edgeLength += 2 * (a + b) / 1000; // 最大面四边封边长度 (m)
+  }
+  const horizontalCount = parts.filter(p => HORIZONTAL.has(p.name)).length;
+  const hardware = horizontalCount * 5 + (design.bays + 1) * 4 + (design.deskBay >= 0 ? 28 : 0);
+  const cost = round(materialCost + hardware, 2);
+  // 跨模块评审修复（V3-CR-02）：制造成本与材料利用率统一取自 T08 真实排料/连接件/装配计算，
+  // 避免近似估算与工程导出不一致。
+  const nesting = context.nesting ?? nestPanels(parts, req);
+  const connectors = context.connectors ?? planConnectors(parts, design, req);
+  const assembly = context.assembly ?? planAssembly(parts, connectors.connectors, design);
+  const mfg = context.mfg ?? manufacturingCost(req, design, parts, nesting, connectors, assembly);
+  const mfgTotal = round(mfg.total, 2);
+
+  const shelfBoards = parts.filter(p => HORIZONTAL.has(p.name) && p.name !== '顶板' && p.name !== '桌板');
+  const usableShelfArea = shelfBoards.reduce((sum, p) => sum + p.w * p.d / 1e6, 0);
+  const referenceArea = req.width * req.depth / 1e6 * 4.5;
+  const storage = round(100 * clamp(usableShelfArea / referenceArea, 0, 1));
+
+  const clear = (req.width - (design.bays + 1) * t) / design.bays;
+  const panelDepth = req.depth - (design.backPanel ? 6 : 0);
+  const proportions = clamp(req.depth / req.height / 0.26, 0, 1);
+  const spanMargin = clamp(1 - clear / (mat.span * t / 18), 0, 1);
+  const baseStability = clamp(20 + 30 * proportions + 12 * spanMargin + 15 * (design.backPanel ? 1 : 0) + 12 * (t / 21) + 8 * mat.strength, 0, 100);
+  const failed = structural.checks.filter(c => !c.ok);
+  const stability = round(clamp(baseStability - 10 * failed.length, 0, 100));
+  const deflectionChecks = structural.checks.filter(c => c.name.includes('挠度'));
+  const deflectionBonus = deflectionChecks.length
+    ? deflectionChecks.reduce((s, c) => s + (c.ok ? 8 * clamp(1 - c.value / c.limit, 0, 1) : 0), 0) / deflectionChecks.length
+    : 0;
+  const structuralScore = round(clamp(100 - failed.reduce((s, c) => s + (STRUCTURAL_PENALTY[c.name] ?? 10), 0) + deflectionBonus, 0, 100));
+
+  const dh = deskTopY(parts);
+  const deskScore = dh === null ? 100 : clamp(100 - 2 * Math.abs(dh - ergo.deskHeight), 0, 100);
+  const shelfSpaces = storagePlan.shelfSpaces ?? [];
+  const shelfSurfaces = shelfSpaces.filter(s => s.kind === 'shelf');
+  const comfortable = shelfSurfaces.filter(s =>
+    s.shelfY >= ergo.comfortableShelfMin && s.shelfY <= ergo.comfortableShelfMax && s.shelfY <= ergo.reachMax);
+  const shelfScore = shelfSurfaces.length ? 100 * comfortable.length / shelfSurfaces.length : 0;
+  const totalItems = storagePlan.placements.reduce((s, p) => s + p.total, 0);
+  const assignedItems = storagePlan.placements.reduce((s, p) => s + p.assigned, 0);
+  const assignmentRatio = totalItems ? assignedItems / totalItems : 1;
+  const ergonomicsScore = round(0.45 * deskScore + 0.25 * shelfScore + 0.30 * assignmentRatio * 100);
+  const comfort = round(0.55 * shelfScore + 0.45 * deskScore);
+
+  const violations = [];
+  if (clear < 260) violations.push('单格净宽不足260mm');
+  if (clear > mat.span * t / 18) violations.push('板材教学跨度阈值超限');
+  if (req.needs?.desk && dh === null) violations.push('缺少桌面');
+  if (dh !== null && (clear < 600 || panelDepth < 400)) violations.push('桌面净宽或进深不足');
+  if (req.needs?.storage && design.shelves.reduce((a, b) => a + b, 0) < 2) violations.push('收纳层板不足2块');
+  if (req.needs?.display && design.shelves.reduce((a, b) => a + b, 0) < 1) violations.push('缺少可展示层板');
+  for (const c of failed) violations.push(`${c.name}不达标：${c.value}${c.unit}（限值 ${c.limit}${c.unit}）`);
+  for (const issue of storagePlan.issues) violations.push('物品规划：' + issue);
+  if (cost > req.budget) violations.push('估算成本超预算 ' + round(cost - req.budget) + ' 元');
+  if (dh !== null && Math.abs(dh - ergo.deskHeight) > 30)
+    violations.push(`桌面高度 ${round(dh)}mm 与身高推荐 ${ergo.deskHeight}mm 偏差超过 30mm`);
+
+  const warnings = [];
+  const highShelves = shelfSurfaces.filter(s => s.shelfY > ergo.reachMax);
+  if (highShelves.length) warnings.push(`${highShelves.length} 层高于站立最大取物高 ${ergo.reachMax}mm，建议放置低频物品`);
+  if (nesting.utilization * 100 < 60) warnings.push(`标准板利用率 ${round(nesting.utilization * 100, 1)}% 偏低，可合并同规格板件`);
+  if (mfgTotal > req.budget) warnings.push(`全流程制造成本 ¥${mfgTotal} 高于预算 ¥${req.budget}（含整板采购、封边、五金与装配工时，非板件净料成本）`);
+  if (!design.backPanel) warnings.push('无背板，重物靠墙摆放时建议加装防倾固定点');
+  if (cost > req.budget * 0.95 && cost <= req.budget) warnings.push('成本接近预算上限，未含运输与安装费用');
+
+  return {
+    cost, storage, stability, ergonomics: ergonomicsScore, comfort,
+    materialUtilization: round(nesting.utilization * 100, 1), manufacturingCost: mfgTotal, structuralScore,
+    materialArea: round(materialArea, 3), violations, warnings
+  };
+}
+
+/** 汇总结构、真实板件物品规划、人体工学与预算验证。 */
+function verifySolution(req, design, context = {}) {
+  const parts = context.parts ?? buildCustomGeometry(req, design).parts;
+  const structural = context.structural ?? structuralCheck(req, design, parts);
+  const storagePlan = context.storagePlan ?? planStorage(req, parts);
+  const metrics = context.metrics ?? evaluateCustom(req, design, { ...context, parts, structural, storagePlan });
+  const ergo = context.ergonomics ?? (req.ergonomics ?? computeErgonomics(req.userHeight ?? 170));
+  const items = [];
+
+  for (const c of structural.checks) {
+    items.push({ stage: 'structural', name: c.name, ok: c.ok,
+      detail: `${c.value}${c.unit}，限值 ${c.limit}${c.unit}；${c.advice}`, severity: c.ok ? 'info' : 'error' });
+  }
+  const collision = partsOverlap(parts);
+  items.push({ stage: 'geometry', name: '板件零重叠', ok: !collision,
+    detail: collision ? `板件 ${collision[0]} 与 ${collision[1]} 发生体积重叠` : `${parts.length} 块板件无体积重叠`,
+    severity: collision ? 'error' : 'info' });
+
+  for (const p of storagePlan.placements) {
+    const unit = (p.kind && p.total === 1) ? '' : '件';
+    items.push({ stage: 'storage', name: `物品分配：${p.label}`, ok: p.ok,
+      detail: `${p.assigned}/${p.total}${unit}；${p.reason}`, severity: p.ok ? 'info' : 'error' });
+  }
+  const dh = deskTopY(parts);
+  const deskOk = dh === null ? !req.needs?.desk : Math.abs(dh - ergo.deskHeight) <= 30;
+  items.push({ stage: 'ergonomics', name: '桌面高度匹配', ok: deskOk,
+    detail: dh === null ? '未设置桌面' : `桌面高 ${round(dh)}mm，身高推荐 ${ergo.deskHeight}mm`,
+    severity: deskOk ? 'info' : 'error' });
+  const shelfSurfaces = (storagePlan.shelfSpaces ?? []).filter(s => s.kind === 'shelf');
+  const comfortableCount = shelfSurfaces.filter(s =>
+    s.shelfY >= ergo.comfortableShelfMin && s.shelfY <= ergo.comfortableShelfMax && s.shelfY <= ergo.reachMax).length;
+  const shelfShare = shelfSurfaces.length ? comfortableCount / shelfSurfaces.length : 1;
+  items.push({ stage: 'ergonomics', name: '舒适取物区覆盖', ok: shelfShare >= 0.3,
+    detail: `${comfortableCount}/${shelfSurfaces.length} 层位于 ${ergo.comfortableShelfMin}–${ergo.comfortableShelfMax}mm`,
+    severity: shelfShare >= 0.3 ? 'info' : 'warning' });
+  items.push({ stage: 'budget', name: '预算控制（板件净料+基础五金）', ok: metrics.cost <= req.budget,
+    detail: `真实板件成本 ¥${metrics.cost}，预算 ¥${req.budget}`, severity: metrics.cost <= req.budget ? 'info' : 'error' });
+  const nesting = context.nesting ?? nestPanels(parts, req);
+  const mfgOk = metrics.manufacturingCost <= req.budget;
+  items.push({ stage: 'manufacturing', name: '全流程制造成本（整板+封边+五金+装配）', ok: mfgOk,
+    detail: `¥${metrics.manufacturingCost}（${nesting.sheetCount} 张标准板，利用率 ${round(nesting.utilization * 100, 1)}%），预算 ¥${req.budget}`,
+    severity: mfgOk ? 'info' : 'warning' });
+
+  const errors = items.filter(i => i.severity === 'error').length;
+  const warnings = items.filter(i => i.severity === 'warning').length;
+  const totalItems = storagePlan.placements.reduce((s, p) => s + p.total, 0);
+  const assignedItems = storagePlan.placements.reduce((s, p) => s + p.assigned, 0);
+  const storageScore = totalItems ? 100 * assignedItems / totalItems : 100;
+  const costScore = 100 * clamp(1 - metrics.cost / req.budget, 0, 1);
+  const base = 0.30 * metrics.structuralScore + 0.25 * metrics.ergonomics +
+    0.20 * storageScore + 0.15 * costScore + 0.10 * metrics.materialUtilization;
+  return { pass: errors === 0, items, score: round(clamp(base - errors * 10 - warnings * 2, 0, 100)) };
+}
+
+// ---------------- 形态模板与确定性局部搜索 ----------------
+
+const LAYOUT_SPECS = [
+  {
+    id: 'v3-balanced', layout: 'balanced', name: '均衡工作型',
+    tagline: '书桌居中 · 双侧均衡开放格 · 背板加固',
+    desiredBays: 2, deskPosition: 'center', backPanel: true, thickness: 18,
+    material: () => 'bamboo', paletteIndex: 0,
+    prefer: (d, req, preset) => {
+      const center = (d.bays - 1) / 2;
+      const spread = Math.max(...d.shelves) - Math.min(...d.shelves);
+      const totalShelves = d.shelves.reduce((a, b) => a + b, 0);
+      return 100
+        - 15 * Math.abs(d.deskBay - center)
+        - 8 * spread
+        - 4 * Math.abs(totalShelves - 2 * d.bays)
+        + (d.backPanel ? 18 : -18)
+        + (d.thickness === 18 ? 12 : d.thickness === 21 ? 6 : -10)
+        + (d.material === preset.material ? 16 : d.material === 'bamboo' ? 10 : d.material === 'plywood' ? 4 : -10);
+    },
+    describe: (d, m, sp) =>
+      `${d.bays} 格均衡布局，书桌位于第 ${d.deskBay + 1} 格，两侧层板均衡分布（${d.shelves.join('/')}），`
+      + `${d.material} ${d.thickness}mm${d.backPanel ? ' 含背板' : ' 开放式背板'}；`
+      + `兼顾工作、展示与收纳，物品 ${sp.placements.filter(p => p.ok).length}/${sp.placements.length} 类全部落位。`
+  },
+  {
+    id: 'v3-studio', layout: 'studio', name: '开放展示型',
+    tagline: '左侧大书桌 · 开放陈列格 · 无背板通透外观',
+    desiredBays: 2, deskPosition: 'left', backPanel: false, thickness: 18,
+    material: () => 'bamboo', paletteIndex: 2,
+    prefer: (d, req, preset) => {
+      const maxS = Math.max(...d.shelves), minS = Math.min(...d.shelves);
+      const totalShelves = d.shelves.reduce((a, b) => a + b, 0);
+      return 100
+        - 25 * Math.abs(d.deskBay - 0)
+        - 10 * Math.abs(totalShelves - (2 * d.bays + 2))
+        + (d.backPanel ? -30 : 30)
+        + (maxS - minS >= 2 ? 18 : -10)
+        + (d.material === 'bamboo' ? 18 : d.material === 'plywood' ? 4 : -12)
+        + (d.thickness === 18 ? 12 : d.thickness === 21 ? 0 : -15)
+        + (d.material === preset.material ? 6 : 0);
+    },
+    describe: (d, m, sp) =>
+      `${d.bays} 格开放展示布局，书桌置于左侧第 ${d.deskBay + 1} 格形成宽工作区，`
+      + `其余格层板密集用于陈列（${d.shelves.join('/')}），${d.thickness}mm ${d.material} 无背板通透设计，`
+      + `便于展示与拿取；材料利用率 ${m.materialUtilization}%，成本 ¥${m.cost}。`
+  },
+  {
+    id: 'v3-storage-wall', layout: 'storage-wall', name: '收纳强化型',
+    tagline: '多格密集层板 · 全背板封闭 · 抽屉/柜门预留',
+    desiredBays: 3, deskPosition: 'right', backPanel: true, thickness: 21,
+    material: () => 'plywood', paletteIndex: 1,
+    prefer: (d, req, preset) => {
+      const totalShelves = d.shelves.reduce((a, b) => a + b, 0);
+      return 100
+        - 20 * Math.abs(d.deskBay - (d.bays - 1))
+        + 8 * clamp(totalShelves - 2 * d.bays, -4, 8)
+        + (d.backPanel ? 25 : -25)
+        + (d.thickness === 21 ? 18 : d.thickness === 18 ? 0 : -15)
+        + (d.material === 'plywood' ? 14 : d.material === 'MDF' ? 8 : d.material === 'bamboo' ? 2 : -10)
+        + (d.material === preset.material ? 4 : 0);
+    },
+    describe: (d, m, sp) =>
+      `${d.bays} 格收纳强化布局，书桌靠右第 ${d.deskBay + 1} 格，其余格以高密度层板与全背板构成封闭储物墙`
+      + `（${d.shelves.join('/')}），${d.thickness}mm ${d.material} 承载更强，结构评分 ${m.structuralScore}；`
+      + `可在此结构上加装柜门与抽屉模块。`
+  }
+];
+
+function deskBayCap(req, t = 18) {
+  return clamp(Math.floor((req.width - t) / (600 + t)), 1, clamp(Math.floor(req.width / 280), 1, 5));
+}
+
+function templateDesign(req, spec, ergo) {
+  const maxBays = clamp(Math.floor(req.width / 280), 1, 5);
+  const bays = clamp(Math.min(spec.desiredBays, deskBayCap(req, spec.thickness)), 1, maxBays);
+  const deskBay = req.needs?.desk === false ? -1
+    : spec.deskPosition === 'left' ? 0 : spec.deskPosition === 'right' ? bays - 1 : Math.floor((bays - 1) / 2);
+  const shelves = Array.from({ length: bays }, (_, i) =>
+    i === deskBay ? (spec.layout === 'studio' ? 1 : 2) : (spec.layout === 'storage-wall' ? 4 : spec.layout === 'studio' ? 5 : 3));
+  return {
+    bays, deskBay, shelves, thickness: spec.thickness, material: spec.material(req), backPanel: spec.backPanel,
+    layout: spec.layout, deskHeight: ergo.deskHeight
+  };
+}
+
+function neighborsOf(design, req) {
+  const out = [];
+  const maxBays = clamp(Math.floor(req.width / 280), 1, 5);
+  const add = patch => {
+    const d = { ...design, ...patch, shelves: [...(patch.shelves ?? design.shelves)] };
+    if (d.deskBay >= d.bays) d.deskBay = d.bays - 1;
+    out.push(d);
+  };
+  for (const delta of [-1, 1]) {
+    const bays = design.bays + delta;
+    if (bays >= 1 && bays <= maxBays) {
+      const shelves = Array.from({ length: bays }, (_, i) => design.shelves[i] ?? 2);
+      add({ bays, shelves, deskBay: req.needs?.desk === false ? -1 : clamp(design.deskBay, 0, bays - 1) });
+    }
+  }
+  if (design.deskBay >= 0 && req.needs?.desk !== false) {
+    for (const delta of [-1, 1]) {
+      const deskBay = design.deskBay + delta;
+      if (deskBay >= 0 && deskBay < design.bays) add({ deskBay });
+    }
+  }
+  for (let i = 0; i < design.bays; i++) {
+    for (const delta of [-1, 1]) {
+      const shelves = [...design.shelves];
+      shelves[i] = clamp(shelves[i] + delta, 0, 6);
+      add({ shelves });
+    }
+  }
+  for (const t of THICKNESSES) if (t !== design.thickness) add({ thickness: t });
+  for (const mat of MATERIAL_NAMES) if (mat !== design.material) add({ material: mat });
+  add({ backPanel: !design.backPanel });
+  return out;
+}
+
+function shelfPatterns(bays) {
+  const patterns = [];
+  for (let k = 0; k <= 5; k++) patterns.push(Array(bays).fill(k));
+  if (bays >= 2) {
+    patterns.push(Array.from({ length: bays }, (_, i) => i === 0 ? 1 : 5));
+    patterns.push(Array.from({ length: bays }, (_, i) => i === bays - 1 ? 1 : 5));
+    patterns.push(Array.from({ length: bays }, (_, i) => i === 0 ? 2 : 4));
+  }
+  return patterns;
+}
+
+/** 忽略预算寻找最低可行成本，用于给出可修复的具体预算建议。 */
+function findCheapestViableCost(req, ergo) {
+  let best = Infinity;
+  const maxBays = clamp(Math.floor(req.width / 280), 1, 5);
+  for (let bays = 1; bays <= maxBays; bays++) {
+    const deskBays = req.needs?.desk === false ? [-1] : Array.from({ length: bays }, (_, i) => i);
+    for (const deskBay of deskBays) for (const t of THICKNESSES) {
+      const clear = (req.width - (bays + 1) * t) / bays;
+      if (deskBay >= 0 && clear < 600) continue;
+      for (const material of MATERIAL_NAMES) for (const backPanel of [false, true]) {
+        for (const shelves of shelfPatterns(bays)) {
+          const design = { bays, deskBay, shelves, thickness: t, material, backPanel, deskHeight: ergo.deskHeight };
+          let parts;
+          try { parts = buildCustomGeometry(req, design).parts; } catch { continue; }
+          const structural = structuralCheck(req, design, parts);
+          if (!structural.pass) continue;
+          const storagePlan = planStorage(req, parts);
+          if (!storagePlan.feasible) continue;
+          const dh = deskTopY(parts);
+          if (dh !== null && Math.abs(dh - ergo.deskHeight) > 30) continue;
+          const metrics = evaluateCustom(req, design, { parts, structural, storagePlan, ergonomics: ergo });
+          if (metrics.ergonomics >= 70 && metrics.cost < best) best = metrics.cost;
+        }
+      }
+    }
+  }
+  return Number.isFinite(best) ? best : NaN;
+}
+
+function diagnose(req, design, metrics, storagePlan, structural, ergo) {
+  const conflicts = [...new Set([
+    ...metrics.violations,
+    ...structural.checks.filter(c => !c.ok).map(c => `${c.name} ${c.value}${c.unit} 超限（限值 ${c.limit}${c.unit}）`),
+    ...storagePlan.issues
+  ])];
+  if (!conflicts.length) conflicts.push('当前约束下未找到同时满足预算、结构与物品规划的方案');
+
+  const suggestions = [];
+  if (metrics.cost > req.budget) {
+    const minCost = findCheapestViableCost(req, ergo);
+    if (Number.isFinite(minCost)) suggestions.push(`预算提高至 ${Math.ceil(minCost / 10) * 10} 元（最低可行方案约 ¥${Math.ceil(minCost)}）`);
+    else suggestions.push('预算提高至 1500 元以上，或放宽物品/结构约束');
+  }
+  const t = design.thickness;
+  const clear = (req.width - (design.bays + 1) * t) / design.bays;
+  if (design.deskBay >= 0 && clear < 600) {
+    const needed = Math.ceil(600 * design.bays + (design.bays + 1) * t);
+    suggestions.push(`宽度增加至 ${needed} mm（或减少分格数至 ${deskBayCap(req, t)} 格以保证桌面净宽 ≥600mm）`);
+  }
+  const deflect = structural.checks.find(c => c.name.includes('挠度') && !c.ok);
+  if (deflect) suggestions.push(`将板厚加至 ${nextThickness(t)}mm 或更换为更高模量板材（bamboo E=4500MPa），也可增加分格减小跨度`);
+  const tip = structural.checks.find(c => c.name === '抗倾覆代理' && !c.ok);
+  if (tip) {
+    const needDepth = Math.ceil((0.24 - (design.backPanel ? 0.06 : 0) - (req.anchored === false ? 0 : 0.04)) * req.height);
+    suggestions.push(`深度增加至 ${needDepth} mm，并启用背板与墙面防倾固定`);
+  }
+  if (storagePlan.issues.length) {
+    const needed = Math.ceil(req.width * 1.2);
+    suggestions.push(`增加开放格层板数量或将宽度增加至约 ${needed} mm 以容纳全部物品`);
+  }
+  if (!suggestions.length) suggestions.push('适当放宽预算或增大可用宽/深/高后重新生成方案');
+  return { conflicts, suggestions: [...new Set(suggestions)] };
+}
+
+function geneKey(design) {
+  return JSON.stringify([design.bays, design.deskBay, design.shelves, design.thickness, design.material, design.backPanel]);
+}
+
+/**
+ * 生成 3 个布局与外观明显不同的可行方案；无可行解时返回带冲突诊断与修复建议的数组。
+ */
+function generateLayouts(req) {
+  const ergo = req.ergonomics ?? computeErgonomics(req.userHeight ?? 170);
+  const custom = Boolean(req.custom || req.userHeight || req.ergonomics);
+  const targetDeskHeight = custom ? ergo.deskHeight : 740;
+  const preset = STYLE_PRESETS[req.style] ?? STYLE_PRESETS['原木'];
+  const opt = optimize(req); // 1.0 Pareto 候选作为种子，同时完成 1.0 合法性校验
+  const seeds = [...opt.solutions.map(s => s.design), opt.baseline.design];
+  const palette = [preset.finish, preset.palette[2], preset.palette[1]];
+
+  const cache = new Map();
+  function scoreCandidate(design, spec) {
+    const key = sig(design) + '|' + spec.layout;
+    if (cache.has(key)) return cache.get(key);
+    let result;
+    try {
+      const parts = buildCustomGeometry(req, design).parts;
+      const structural = structuralCheck(req, design, parts);
+      const storagePlan = planStorage(req, parts);
+      const metrics = evaluateCustom(req, design, { parts, structural, storagePlan, ergonomics: ergo });
+      const verification = verifySolution(req, design, { parts, structural, storagePlan, metrics, ergonomics: ergo });
+      const totalItems = storagePlan.placements.reduce((s, p) => s + p.total, 0);
+      const assigned = storagePlan.placements.reduce((s, p) => s + p.assigned, 0);
+      const assignment = totalItems ? assigned / totalItems : 1;
+      const costScore = 100 * clamp(1 - metrics.cost / req.budget, 0, 1);
+      const templateFit = clamp(spec.prefer(design, req, preset), 0, 100);
+      const penalty =
+        (metrics.cost > req.budget ? 55 + 0.06 * (metrics.cost - req.budget) : 0) +
+        32 * structural.checks.filter(c => !c.ok).length +
+        25 * (1 - assignment) + 20 * storagePlan.issues.length +
+        6 * metrics.violations.length +
+        2 * verification.items.filter(i => i.severity === 'warning').length;
+      const objective = 0.15 * metrics.storage + 0.18 * metrics.ergonomics + 0.12 * metrics.stability +
+        0.10 * metrics.materialUtilization + 0.15 * costScore + 0.30 * templateFit - penalty;
+      result = { design, parts, structural, storagePlan, metrics, verification, objective };
+    } catch {
+      result = { design, objective: -1e6 };
+    }
+    cache.set(key, result);
+    return result;
+  }
+  const cmp = (a, b) => b.objective - a.objective || sig(a.design).localeCompare(sig(b.design));
+
+  const plans = [];
+  const usedGenes = new Set();
+  for (let idx = 0; idx < LAYOUT_SPECS.length; idx++) {
+    const spec = LAYOUT_SPECS[idx];
+    const finish = palette[idx];
+    const normalize = d => ({ ...d, shelves: [...d.shelves], layout: spec.layout, finish, deskHeight: targetDeskHeight });
+    const starts = [normalize(templateDesign(req, spec, ergo)), ...seeds.map(normalize)];
+    const pool = new Map();
+    for (const start of starts) {
+      const scored = scoreCandidate(start, spec);
+      if (scored.objective > -1e5) pool.set(sig(start), scored);
+    }
+    // 从最优 3 个起点做确定性爬山局部搜索
+    const roots = [...pool.values()].sort(cmp).slice(0, 3);
+    for (const root of roots) {
+      let current = root;
+      for (let iter = 0; iter < 30; iter++) {
+        let best = current;
+        for (const neighbor of neighborsOf(current.design, req)) {
+          const scored = scoreCandidate(normalize(neighbor), spec);
+          if (scored.objective > -1e5 && cmp(scored, best) < 0) best = scored;
+        }
+        if (best === current) break;
+        current = best;
+      }
+    }
+    const diversity = c => [...usedGenes].reduce((best, g) => {
+      const a = JSON.parse(g), b = c.design;
+      const diff = ['bays', 'deskBay', 'thickness', 'material', 'backPanel'].filter(k => a[k] !== b[k]).length
+        + (JSON.stringify(a.shelves) !== JSON.stringify(b.shelves) ? 1 : 0);
+      return Math.max(best, diff * 4);
+    }, 0);
+    const ranked = [...pool.values()].sort((a, b) =>
+      (b.objective + diversity(b)) - (a.objective + diversity(a)) || cmp(a, b));
+    const chosen = ranked.find(c => !usedGenes.has(geneKey(c.design))) ?? ranked[0];
+    if (!chosen) throw new RangeError('无法生成家具设计方案，请检查输入约束');
+    usedGenes.add(geneKey(chosen.design));
+    const { design, parts, structural, storagePlan, metrics, verification } = chosen;
+    const feasible = verification.pass && storagePlan.feasible && metrics.cost <= req.budget && !partsOverlap(parts);
+    const plan = {
+      id: spec.id,
+      name: spec.name,
+      layout: spec.layout,
+      design,
+      metrics,
+      verification,
+      parts,
+      storagePlan,
+      ergonomics: { ...ergo, deskHeight: deskTopY(parts) ?? targetDeskHeight },
+      description: spec.describe(design, metrics, storagePlan),
+      feasible
+    };
+    if (!feasible) Object.assign(plan, diagnose(req, design, metrics, storagePlan, structural, ergo));
+    plans.push(plan);
+  }
+  return plans;
+}
+
+Object.assign(NS, { buildCustomGeometry, partsOverlap, approximateNesting, structuralCheck, evaluateCustom, verifySolution, generateLayouts });
+}
+
+/* ===== src/app.js ===== */
+{
+/**
+ * FurniMind V3 工作台：真实需求解析 → 三种布局 → 人体工学/物品/结构验证
+ * → 标准板排料 / 连接件 / 装配动画 → 工程文件交付。所有数值来自真实板件计算。
+ */
+const {parseRequirements, describeRequirements, ITEM_CATALOG, STYLE_PRESETS, computeErgonomics, planStorage} = NS;
+const {generateLayouts, evaluateCustom, verifySolution, partsOverlap} = NS;
+const {buildGeometry, exportSTL, exportBOM, exportSVG} = NS;
+const {nestPanels, planConnectors, planAssembly, manufacturingCost,
+  exportNestingSVG, exportConnectorCSV, exportAssemblyJSON, exportManufacturingReportHTML,
+  exportCutList, exportHardware, exportDrillingSVG} = NS;
+const {parseIntent, evaluate, optimize} = NS;
+const $ = id => document.getElementById(id);
+const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html !== undefined) n.innerHTML = html; return n; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cn = n => ['一','二','三','四','五','六','七','八','九','十'][n - 1] || String(n);
+const fmt = n => Number(n ?? 0).toLocaleString('zh-CN', { maximumFractionDigits: 1 });
+
+const EXAMPLES = {
+  demo: '我身高165厘米，想在1.8米宽的空间里设计一个带书桌、书架和储物柜的组合家具，能够放置电脑和30本书，喜欢原木色，预算2000元。',
+  tall: '我身高180厘米，想在2米宽、深550毫米的空间里做一个带书桌和大书架的组合家具，放电脑、显示器和40本书，喜欢现代风格，预算2600元。',
+  heavy: '我身高170厘米，宽1800毫米高2400毫米深500毫米，预算2200元，要书桌和储物柜，能放80本书、2个收纳盒和一台打印机，喜欢原木色。',
+  conflict: '我身高165厘米，宽1800毫米高2400毫米深500毫米，预算300元，要书桌、书架和储物柜，放电脑和30本书。'
+};
+
+const FINISHES = {
+  '原木': { face: [224, 186, 137], dark: [176, 132, 86], edge: [126, 91, 58], grain: [158, 116, 72], wall: '#f7f4ed', name: '原木饰面' },
+  '现代': { face: [236, 234, 228], dark: [202, 199, 190], edge: [148, 147, 141], grain: [205, 203, 196], wall: '#f4f5f6', name: '暖白现代' },
+  '工业': { face: [128, 134, 136], dark: [89, 95, 98], edge: [56, 62, 64], grain: [104, 110, 112], wall: '#f0f1f2', name: '深灰工业' }
+};
+
+const state = {
+  mode: 'v3', req: null, plans: [], selected: 0, current: null,
+  classic: { req: null, outcome: null, selected: 0 },
+  view: 'iso', finish: '原木', showHuman: true, showDims: true,
+  yaw: -0.58, pitch: 0.30, zoom: 1,
+  deliverTab: 'nesting', assemblyStep: -1, assemblyTimer: null,
+  logs: []
+};
+
+function notice(msg) { $('notice').textContent = msg; }
+function log(agent, message) { state.logs.push({ agent, message }); renderLogs(); }
+function renderLogs() {
+  $('logs').innerHTML = state.logs.map(l => `<div class="log-item"><b>${esc(l.agent)}</b><span>${esc(l.message)}</span></div>`).join('');
+}
+
+function download(name, content, mime) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+function fillForm(req) {
+  for (const k of ['width', 'height', 'depth', 'budget', 'userHeight', 'seed']) {
+    if (req[k] !== undefined && $(k)) $(k).value = req[k];
+  }
+  $('desk').checked = !!req.needs?.desk;
+  $('storage').checked = !!req.needs?.storage;
+  $('display').checked = !!req.needs?.display;
+  const style = req.style || '原木';
+  document.querySelectorAll('#style button').forEach(b => b.classList.toggle('active', b.dataset.style === style));
+  renderItems(req.items || []);
+}
+
+function renderItems(items) {
+  $('items').innerHTML = items.length ? items.map((it, i) =>
+    `<div class="item-row"><span>${esc(it.label)} ×<b>${it.count}</b> <small style="color:var(--muted)">(${it.w}×${it.h}×${it.d}mm)</small></span><button type="button" data-remove="${i}" title="移除">×</button></div>`
+  ).join('') : '<div class="item-row" style="color:var(--muted)">尚未指定具体物品</div>';
+  $('items').querySelectorAll('[data-remove]').forEach(b => b.onclick = () => {
+    const items = state.req?.items ? state.req.items.map(i => ({ ...i })) : [];
+    items.splice(Number(b.dataset.remove), 1);
+    state.req = { ...state.req, items }; renderItems(items);
+  });
+}
+
+function syncFormToReq() {
+  const base = state.req || parseRequirements(EXAMPLES.demo);
+  const num = id => Number($(id).value);
+  const weights = { storage: num('storageWeight'), cost: num('costWeight'), stability: num('stabilityWeight') };
+  const sum = weights.storage + weights.cost + weights.stability || 1;
+  Object.keys(weights).forEach(k => weights[k] /= sum);
+  const req = {
+    ...base,
+    width: num('width'), height: num('height'), depth: num('depth'),
+    budget: num('budget'), seed: num('seed'),
+    userHeight: num('userHeight'), style: $('style').querySelector('.active').dataset.style,
+    needs: { desk: $('desk').checked, storage: $('storage').checked, display: $('display').checked },
+    weights, items: (base.items || []).map(i => ({ ...i })),
+    custom: state.mode === 'v3'
+  };
+  req.ergonomics = computeErgonomics(req.userHeight);
+  return req;
+}
+
+function renderParsed(req) {
+  const facts = describeRequirements(req);
+  $('parsed').classList.add('show');
+  $('parsed').innerHTML = `<b>已解析的真实需求（${state.mode === 'v3' ? '全流程 V3' : '经典 1.0'}）</b><ul>${facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>`;
+}
+
+function doParse() {
+  const text = $('intent').value;
+  let req;
+  try {
+    req = state.mode === 'v3' ? parseRequirements(text) : parseIntent(text);
+  } catch (e) { notice('解析失败：' + e.message); return; }
+  state.req = req;
+  fillForm(req);
+  renderParsed(req);
+  notice('需求已解析，可核对表单后生成方案。');
+  log('需求理解 Agent', `解析到 ${req.width}×${req.height}×${req.depth} mm，预算 ¥${req.budget}` +
+    (req.custom ? `，身高 ${req.userHeight}cm → 桌面高 ${req.ergonomics.deskHeight}mm，${req.style}风格，${req.items.length} 类物品` : ''));
+  return req;
+}
+
+function renderLayouts(plans, conflicts) {
+  const grid = $('layoutsGrid');
+  if (state.mode === 'classic') {
+    const out = state.classic.outcome;
+    $('layoutCount').textContent = `${out.solutions.filter(s => s.feasible).length} / ${out.solutions.length} 可行`;
+    grid.style.gridTemplateColumns = 'repeat(3,minmax(0,1fr))';
+    grid.innerHTML = out.solutions.slice(0, 3).map((s, i) => `
+      <div class="layout-card ${i === state.classic.selected ? 'active' : ''}" data-sel="${i}">
+        <div class="lc-top"><h4>候选 ${String(i + 1).padStart(2, '0')}</h4><span class="tag">${s.feasible ? '可行' : '冲突'}</span></div>
+        <p class="desc">${s.design.bays} 格 · ${s.design.deskBay >= 0 ? '桌位在第' + cn(s.design.deskBay + 1) + '格' : '无桌位'} · ${s.design.material} ${s.design.thickness}mm · ${s.design.backPanel ? '有背板' : '无背板'}</p>
+        <div class="kpis"><div class="kpi"><span>净料成本</span><b>¥${fmt(s.metrics.cost)}</b></div><div class="kpi"><span>收纳</span><b>${fmt(s.metrics.storage)}</b></div><div class="kpi"><span>结构</span><b>${fmt(s.metrics.stability)}</b></div><div class="kpi"><span>违规</span><b>${s.metrics.violations.length}</b></div></div>
+        <div class="score">${fmt(s.score)}</div>
+      </div>`).join('');
+    grid.querySelectorAll('[data-sel]').forEach(c => c.onclick = () => { state.classic.selected = Number(c.dataset.sel); renderLayouts(); selectClassic(); });
+    $('conflictBox').hidden = true;
+    return;
+  }
+  $('layoutCount').textContent = `${plans.filter(p => p.feasible).length} / ${plans.length} 通过验证`;
+  grid.style.gridTemplateColumns = 'repeat(3,minmax(0,1fr))';
+  grid.innerHTML = plans.map((p, i) => `
+    <div class="layout-card ${i === state.selected ? 'active' : ''}" data-sel="${i}">
+      <div class="lc-top"><h4>${esc(p.name)}</h4><span class="tag">${esc(p.layout)}</span></div>
+      <p class="desc">${esc(p.description || '')}</p>
+      <div class="kpis">
+        <div class="kpi"><span>净料成本</span><b>¥${fmt(p.metrics.cost)}</b></div>
+        <div class="kpi"><span>制造成本</span><b>¥${fmt(p.metrics.manufacturingCost)}</b></div>
+        <div class="kpi"><span>板材利用率</span><b>${fmt(p.metrics.materialUtilization)}%</b></div>
+        <div class="kpi"><span>人体工学</span><b>${fmt(p.metrics.ergonomics)}</b></div>
+        <div class="kpi"><span>物品分配</span><b>${p.storagePlan.placements.reduce((s, x) => s + x.assigned, 0)}/${p.storagePlan.placements.reduce((s, x) => s + x.total, 0)}</b></div>
+        <div class="kpi"><span>板件数</span><b>${p.parts.length} 块</b></div>
+      </div>
+      <div class="score" title="方案综合验证得分">${fmt(p.verification.score)}</div>
+    </div>`).join('');
+  grid.querySelectorAll('[data-sel]').forEach(c => c.onclick = () => { state.selected = Number(c.dataset.sel); renderLayouts(state.plans, state.plans[0]?.conflicts); selectPlan(); });
+
+  if (conflicts && conflicts.length) {
+    $('conflictBox').hidden = false;
+    $('conflictBox').innerHTML = `<b>约束冲突诊断（未找到满足全部条件的方案）</b><ul>${conflicts.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`;
+  } else $('conflictBox').hidden = true;
+}
+
+function computeContext(req, design, parts) {
+  const storagePlan = planStorage(req, parts);
+  const nesting = nestPanels(parts, req);
+  const connectors = planConnectors(parts, design, req);
+  const assembly = planAssembly(parts, connectors.connectors, design);
+  const mfg = manufacturingCost(req, design, parts, nesting, connectors, assembly);
+  const metrics = evaluateCustom(req, design, { parts, storagePlan, nesting, connectors, assembly, mfg });
+  const verification = verifySolution(req, design, { parts, storagePlan, metrics, nesting, ergonomics: req.ergonomics });
+  return { design, parts, bom: buildGeometry(req, design).bom, storagePlan, nesting, connectors, assembly, mfg, metrics, verification };
+}
+
+function selectClassic() {
+  const req = state.classic.req, s = state.classic.outcome.solutions[state.classic.selected];
+  const parts = buildGeometry(req, s.design).parts;
+  const nesting = nestPanels(parts, req);
+  const connectors = planConnectors(parts, s.design, req);
+  const assembly = planAssembly(parts, connectors.connectors, s.design);
+  const mfg = manufacturingCost(req, s.design, parts, nesting, connectors, assembly);
+  state.current = { design: s.design, parts, bom: buildGeometry(req, s.design).bom, metrics: s.metrics, verification: null, storagePlan: null, nesting, connectors, assembly, mfg, classic: true };
+  state.assemblyStep = -1;
+  $('modelTag').textContent = `候选 ${String(state.classic.selected + 1).padStart(2, '0')}`;
+  renderVerify(); renderDeliver(); draw();
+}
+
+function selectPlan() {
+  stopAnimation();
+  const p = state.plans[state.selected];
+  if (!p) return;
+  const req = state.req, design = p.design, parts = buildGeometry(req, design).parts;
+  state.current = computeContext(req, design, parts);
+  state.finish = design.finish || req.style || '原木';
+  document.querySelectorAll('#finishMode button').forEach(b => b.classList.toggle('active', b.dataset.finish === state.finish));
+  state.assemblyStep = -1;
+  $('modelTag').textContent = `${p.name} · ${parts.length} 块板件`;
+  log('集成交付', `选中「${p.name}」：板件 ${parts.length} 块，标准板 ${state.current.nesting.sheetCount} 张，利用率 ${(state.current.nesting.utilization * 100).toFixed(1)}%，装配 ${state.current.assembly.totalSteps} 步`);
+  renderVerify(); renderDeliver(); draw();
+}
+
+function renderVerify() {
+  const c = state.current; if (!c) return;
+  if (c.classic) {
+    $('verifyScore').textContent = `得分 ${fmt(state.classic.outcome.solutions[state.classic.selected].score)}`;
+    $('metrics').innerHTML = [
+      ['净料成本', '¥' + fmt(c.metrics.cost), `预算 ¥${fmt(state.classic.req.budget)}`, ''],
+      ['收纳能力', fmt(c.metrics.storage), '满分 100', 'accent'],
+      ['结构合理性', fmt(c.metrics.stability), '满分 100', '']
+    ].map(([k, v, s, cls]) => `<div class="metric ${cls}"><small>${k}</small><b>${v}</b><em>${s}</em></div>`).join('');
+    $('storagePlan').innerHTML = '<div class="plan-row" style="color:var(--muted)">经典 1.0 模式不执行真实物品装箱，请切换「全流程 V3」体验。</div>';
+    $('checks').innerHTML = c.metrics.violations.length
+      ? c.metrics.violations.map(v => `<div class="check-row error"><span class="mark">×</span><div>${esc(v)}</div></div>`).join('')
+      : '<div class="check-row ok"><span class="mark">✓</span><div>全部 1.0 约束检查通过</div></div>';
+    return;
+  }
+  const m = c.metrics, v = c.verification;
+  $('verifyScore').textContent = `验证分 ${fmt(v.score)} · ${v.pass ? '通过' : '存在错误'}`;
+  const desk = c.parts.find(p => p.name === '桌板');
+  $('metrics').innerHTML = [
+    ['板件净料成本', '¥' + fmt(m.cost), `预算 ¥${fmt(state.req.budget)}`, m.cost <= state.req.budget ? 'accent' : 'warn'],
+    ['全流程制造成本', '¥' + fmt(m.manufacturingCost), `${c.nesting.sheetCount} 张整板 + 封边五金工时`, m.manufacturingCost > state.req.budget ? 'warn' : 'accent'],
+    ['标准板利用率', fmt(m.materialUtilization) + '%', '2440×1220 / 4mm 锯缝', ''],
+    ['人体工学评分', fmt(m.ergonomics), desk ? `桌面 ${fmt(desk.y + desk.h / 2)}mm` : '无桌板', 'accent'],
+    ['结构评分', fmt(m.structuralScore), '挠度 / 跨度 / 抗倾覆', ''],
+    ['收纳与物品', fmt(m.storage), `${c.storagePlan.placements.reduce((s, x) => s + x.assigned, 0)}/${c.storagePlan.placements.reduce((s, x) => s + x.total, 0)} 件已落位`, c.storagePlan.feasible ? 'accent' : 'warn']
+  ].map(([k, val, sub, cls]) => `<div class="metric ${cls}"><small>${k}</small><b>${val}</b><em>${esc(sub)}</em></div>`).join('');
+
+  $('storagePlan').innerHTML = c.storagePlan.placements.map(p => {
+    const pct = p.total ? Math.round(100 * p.assigned / p.total) : 100;
+    return `<div class="plan-row"><span style="min-width:96px">${esc(p.label)} ${p.assigned}/${p.total}</span><div class="bar"><i style="width:${pct}%"></i></div><span class="state ${p.ok ? '' : 'bad'}">${p.ok ? '已规划' : '空间不足'}</span></div>${p.reason && !p.ok ? `<div style="font-size:10px;color:var(--err);padding-left:4px">${esc(p.reason)}</div>` : ''}`;
+  }).join('') || '<div class="plan-row" style="color:var(--muted)">未指定具体收纳物品</div>';
+
+  $('checks').innerHTML = v.items.map(i => `<div class="check-row ${i.severity}"><span class="mark">${i.ok ? '✓' : i.severity === 'warning' ? '!' : '×'}</span><div><b>${esc(i.name)}</b><span class="detail">${esc(i.detail)}</span></div></div>`).join('');
+}
+
+function tableHTML(head, rows) {
+  return `<div class="table-wrap"><table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+function renderDeliver() {
+  const c = state.current; if (!c) return;
+  const n = c.nesting, con = c.connectors, asm = c.assembly, mfg = c.mfg;
+  $('deliverSummary').innerHTML = [
+    ['标准板', `<b>${n.sheetCount}</b> 张`],
+    ['利用率', `<b>${(n.utilization * 100).toFixed(1)}%</b>`],
+    ['连接件', `<b>${con.total}</b> 个`],
+    ['装配', `<b>${asm.totalSteps}</b> 步 · ${fmt(asm.totalMinutes)} 分钟`],
+    ['板材采购', `<b>¥${fmt(mfg.sheetCost)}</b>`],
+    ['封边', `<b>¥${fmt(mfg.edgeBandingCost)}</b>`],
+    ['五金', `<b>¥${fmt(mfg.connectorCost)}</b>`],
+    ['人工', `<b>¥${fmt(mfg.laborCost)}</b>`],
+    ['制造合计', `<b>¥${fmt(mfg.total)}</b>`]
+  ].map(([k, v]) => `<span class="stat-chip">${k} ${v}</span>`).join('');
+
+  const body = $('deliverBody');
+  if (state.deliverTab === 'nesting') {
+    const sheets = n.sheets.map(s => `<div class="sheet-row"><span>${esc(s.id)} · ${s.thickness}mm ${esc(s.material)}</span><b>${(s.utilization * 100).toFixed(1)}%</b></div>`).join('');
+    body.innerHTML = `<div class="nesting-wrap"><div class="svg-frame">${exportNestingSVG(n, state.req || state.classic.req)}</div><div><div class="mini-title">逐张板材利用率</div><div class="sheet-list">${sheets}</div><p class="disclaimer">按 2440×1220mm 标准板、4mm 锯缝，同厚度同材料分组排料；利用率与制造成本实时联动。</p></div></div>`;
+  } else if (state.deliverTab === 'assembly') {
+    const controls = `<div class="assembly-controls">
+      <button type="button" id="playAsm">▶ 播放装配动画</button>
+      <button type="button" id="prevAsm">← 上一步</button>
+      <button type="button" id="nextAsm">下一步 →</button>
+      <button type="button" id="resetAsm">显示全部</button>
+      <span class="stat-chip" id="asmStatus">第 0 / ${asm.totalSteps} 步</span>
+    </div>`;
+    const steps = asm.steps.map((s, i) => `<div class="assembly-step ${i === state.assemblyStep ? 'active' : ''}" data-step="${i}">
+      <span class="num">${s.step}</span><div><b>${esc(s.title)}</b> <small>· ${esc(s.tool || '')} · ${fmt(s.durationMin)} 分钟 · 板件 ${s.parts.length} 块 / 连接件 ${s.connectors.length} 个</small><small>${esc(s.instruction)}</small></div></div>`).join('');
+    body.innerHTML = controls + `<div class="assembly-steps">${steps}</div>`;
+    $('playAsm').onclick = toggleAnimation;
+    $('prevAsm').onclick = () => setAssemblyStep(state.assemblyStep - 1);
+    $('nextAsm').onclick = () => setAssemblyStep(state.assemblyStep + 1);
+    $('resetAsm').onclick = () => { stopAnimation(); setAssemblyStep(-1); };
+    body.querySelectorAll('[data-step]').forEach(r => r.onclick = () => { stopAnimation(); setAssemblyStep(Number(r.dataset.step)); });
+  } else if (state.deliverTab === 'connectors') {
+    const rows = con.connectors.map(x => [x.id, x.type, x.partA, x.partB, fmt(x.x), fmt(x.y), fmt(x.z), x.spec]).slice(0, 120);
+    const summary = Object.entries(con.summary || {}).filter(([, v]) => typeof v === 'number' && v > 0).map(([k, v]) => `<span class="stat-chip">${esc(k)} <b>${v}</b></span>`).join('');
+    body.innerHTML = `<div class="deliver-summary">${summary}</div>` + tableHTML(['编号', '类型', '板件 A', '板件 B', 'X(mm)', 'Y(mm)', 'Z(mm)', '规格'], rows) +
+      `<p class="disclaimer">依据真实板件相邻关系与 32mm 系统孔位规则生成；共 ${con.total} 个连接件，表中显示前 120 条，完整清单可下载 CSV。</p>`;
+  } else {
+    body.innerHTML = `<div class="export-row">
+      <button type="button" class="secondary" id="dlStl">↓ STL 三维模型</button>
+      <button type="button" class="secondary" id="dlBom">↓ BOM 板件 CSV</button>
+      <button type="button" class="secondary" id="dlCut">↓ 切割清单 CSV</button>
+      <button type="button" class="secondary" id="dlNest">↓ 排料图 SVG</button>
+      <button type="button" class="secondary" id="dlConn">↓ 连接件孔位 CSV</button>
+      <button type="button" class="secondary" id="dlAsm">↓ 装配步骤 JSON</button>
+      <button type="button" class="secondary" id="dlDrill">↓ 32mm 孔位图 SVG</button>
+      <button type="button" class="secondary" id="dlDim">↓ 正侧视尺寸图 SVG</button>
+      <button type="button" class="secondary" id="dlReport">↓ 制造说明书 HTML</button>
+      <button type="button" class="primary" id="dlArchive">↓ 设计档案 JSON</button>
+    </div>
+    <div class="mini-title">板件明细（当前选中方案真实几何）</div>
+    ${tableHTML(['板件名称', '宽 × 高 × 深（mm）', '材料', '数量', '展开面积(m²)'],
+      c.bom.map(p => [p.name, `${fmt(p.w)} × ${fmt(p.h)} × ${fmt(p.d)}`, p.material, p.quantity, (p.w * p.h / 1e6 * p.quantity).toFixed(3)]))}
+    <p class="disclaimer">所有文件均从当前方案的真实板件几何、排料与装配结果生成；价格、挠度与工时为课程概念设计代理模型，制造前需工程复核。</p>`;
+    const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+    const req = state.req || state.classic.req;
+    on('dlStl', () => download('FurniMind-模型.stl', exportSTL(c.parts), 'model/stl'));
+    on('dlBom', () => download('FurniMind-BOM.csv', exportBOM(c.bom), 'text/csv;charset=utf-8'));
+    on('dlCut', () => download('FurniMind-切割清单.csv', exportCutList(c.bom, req, c.design), 'text/csv;charset=utf-8'));
+    on('dlNest', () => download('FurniMind-排料图.svg', exportNestingSVG(n, req), 'image/svg+xml'));
+    on('dlConn', () => download('FurniMind-连接件孔位.csv', exportConnectorCSV(con), 'text/csv;charset=utf-8'));
+    on('dlAsm', () => download('FurniMind-装配步骤.json', exportAssemblyJSON(asm), 'application/json'));
+    on('dlDrill', () => download('FurniMind-32mm孔位图.svg', exportDrillingSVG(c.parts, req, c.design), 'image/svg+xml'));
+    on('dlDim', () => download('FurniMind-尺寸图.svg', exportSVG(c.parts, req), 'image/svg+xml'));
+    on('dlReport', () => download('FurniMind-制造说明书.html', exportManufacturingReportHTML(req, c.design,
+      { metrics: c.metrics, verification: c.verification, parts: c.parts, nesting: n, connectors: con, assembly: asm, mfg }), 'text/html;charset=utf-8'));
+    on('dlArchive', () => download('FurniMind-设计档案.json', projectArchive(), 'application/json'));
+  }
+  updateAssemblyBadge();
+}
+
+function projectArchive() {
+  const req = state.mode === 'v3' ? state.req : state.classic.req;
+  return JSON.stringify({
+    version: '3.0', generatedAt: new Date().toISOString(), mode: state.mode, request: req,
+    selected: state.mode === 'v3' ? state.plans[state.selected]?.name : `候选 ${state.classic.selected + 1}`,
+    designs: state.mode === 'v3' ? state.plans.map(p => ({ name: p.name, layout: p.layout, design: p.design, metrics: p.metrics, verification: p.verification })) : state.classic.outcome.solutions,
+    manufacturing: state.current ? {
+      parts: state.current.parts, bom: state.current.bom,
+      nesting: state.current.nesting, connectors: state.current.connectors,
+      assembly: state.current.assembly, cost: state.current.mfg
+    } : null,
+    logs: state.logs
+  }, null, 2);
+}
+
+/* ---------- 装配动画 ---------- */
+function setAssemblyStep(step) {
+  const asm = state.current?.assembly; if (!asm) return;
+  state.assemblyStep = step >= asm.steps.length ? -1 : step;
+  document.querySelectorAll('.assembly-step').forEach((r, i) => r.classList.toggle('active', i === state.assemblyStep));
+  const st = $('asmStatus'); if (st) st.textContent = `第 ${Math.max(0, state.assemblyStep + 1)} / ${asm.totalSteps} 步`;
+  updateAssemblyBadge(); draw();
+}
+function updateAssemblyBadge() {
+  const b = $('assemblyBadge'), asm = state.current?.assembly;
+  if (!asm || state.assemblyStep < 0 || !asm.steps[state.assemblyStep]) { if (b) b.hidden = true; return; }
+  const s = asm.steps[state.assemblyStep];
+  b.hidden = false;
+  b.textContent = `装配 ${s.step}/${asm.totalSteps} · ${s.title}（本步高亮 ${s.parts.length} 块板件）`;
+}
+function toggleAnimation() {
+  if (state.assemblyTimer) { stopAnimation(); return; }
+  if (!state.current?.assembly?.steps.length) return;
+  $('deliverTabs').querySelector('[data-tab="assembly"]').click();
+  setAssemblyStep(0);
+  state.assemblyTimer = setInterval(() => {
+    const next = state.assemblyStep + 1;
+    if (next >= state.current.assembly.steps.length) { stopAnimation(); return; }
+    setAssemblyStep(next);
+  }, 1100);
+  $('playAsm').textContent = '⏸ 暂停动画';
+}
+function stopAnimation() {
+  if (state.assemblyTimer) { clearInterval(state.assemblyTimer); state.assemblyTimer = null; }
+  const b = $('playAsm'); if (b) b.textContent = '▶ 播放装配动画';
+}
+
+/* ---------- 三维渲染 ---------- */
+function initCanvas() {
+  const c = $('model');
+  let drag = false, lx = 0, ly = 0;
+  c.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; c.setPointerCapture(e.pointerId); });
+  c.addEventListener('pointermove', e => {
+    if (!drag) return;
+    state.yaw += (e.clientX - lx) * 0.008;
+    state.pitch = Math.max(-0.25, Math.min(1.15, state.pitch + (e.clientY - ly) * 0.006));
+    lx = e.clientX; ly = e.clientY; draw();
+  });
+  c.addEventListener('pointerup', () => drag = false);
+  c.addEventListener('wheel', e => { e.preventDefault(); state.zoom = Math.max(0.55, Math.min(2.2, state.zoom * (e.deltaY > 0 ? 0.92 : 1.08))); draw(); }, { passive: false });
+  window.addEventListener('resize', draw);
+}
+
+function draw() {
+  const c = $('model'); if (!c) return;
+  const rect = c.getBoundingClientRect(); if (!rect.width) return;
+  const dpr = window.devicePixelRatio || 1;
+  c.width = rect.width * dpr; c.height = rect.height * dpr;
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = rect.width, h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+  const pal = FINISHES[state.finish] || FINISHES['原木'];
+  ctx.fillStyle = pal.wall; ctx.fillRect(0, 0, w, h);
+  const cur = state.current, req = state.mode === 'v3' ? state.req : state.classic.req;
+  if (!cur || !req) return;
+
+  const W = req.width, H = req.height, D = req.depth;
+  const scale = Math.min(w / (W * 1.55), h / (H * 1.42)) * state.zoom;
+  const cx = w / 2, cy = h * 0.56;
+  const yaw = state.view === 'front' ? 0 : state.yaw;
+  const pitch = state.view === 'front' ? 0.02 : state.pitch;
+  const cosY = Math.cos(yaw), sinY = Math.sin(yaw), cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+  const P = (x, y, z) => {
+    const x1 = x * cosY - z * sinY, z1 = x * sinY + z * cosY;
+    const y2 = y * cosP - z1 * sinP, z2 = y * sinP + z1 * cosP;
+    const persp = 1 + z2 / 9000;
+    return [cx + x1 * scale * persp, cy - y2 * scale * persp, z2];
+  };
+
+  const wall = [P(-W * .78, 0, -D / 2 - 4), P(W * .78, 0, -D / 2 - 4), P(W * .78, H * 1.06, -D / 2 - 4), P(-W * .78, H * 1.06, -D / 2 - 4)];
+  ctx.fillStyle = 'rgba(255,255,255,.42)'; ctx.strokeStyle = '#e5e2d8'; ctx.lineWidth = 1;
+  ctx.beginPath(); wall.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const floor = [P(-W * .78, 0, -D / 2 - 4), P(W * .78, 0, -D / 2 - 4), P(W * .78, 0, D * 1.45), P(-W * .78, 0, D * 1.45)];
+  ctx.fillStyle = 'rgba(210,204,190,.16)';
+  ctx.beginPath(); floor.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+  const sh = [P(-W / 2, 1, -D / 2), P(W / 2, 1, -D / 2), P(W / 2, 1, D * 1.25), P(-W / 2, 1, D * 1.25)];
+  ctx.fillStyle = 'rgba(60,55,45,.09)';
+  ctx.beginPath(); sh.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+
+  if (state.showHuman) {
+    const hh = state.mode === 'v3' ? (state.req.userHeight || 170) * 10 : 1700;
+    const hx = -W / 2 - 220, hz = D / 2 + 120;
+    const base = P(hx, 0, hz), head = P(hx, hh, hz), shoulder = P(hx, hh * 0.82, hz), hip = P(hx, hh * 0.53, hz);
+    ctx.strokeStyle = '#9aa9a1'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(base[0], base[1]); ctx.lineTo(head[0], head[1]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(head[0], head[1] + 55 * scale * state.zoom, 52 * scale * state.zoom, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#7c8e84'; ctx.font = '10px sans-serif';
+    ctx.fillText(`${hh / 10} cm`, head[0] - 22, head[1] - 4);
+    ctx.fillStyle = 'rgba(160,175,166,.22)'; ctx.strokeStyle = 'rgba(120,140,130,.45)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(shoulder[0] - 110 * scale * state.zoom, shoulder[1]); ctx.lineTo(shoulder[0] + 110 * scale * state.zoom, shoulder[1]);
+    ctx.lineTo(hip[0] + 75 * scale * state.zoom, hip[1]); ctx.lineTo(hip[0] - 75 * scale * state.zoom, hip[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (state.mode === 'v3' && state.req.ergonomics) {
+      const lo = P(hx - 60, state.req.ergonomics.comfortableShelfMin, hz), hi = P(hx - 60, state.req.ergonomics.comfortableShelfMax, hz);
+      ctx.strokeStyle = '#8bb89e'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(lo[0], lo[1]); ctx.lineTo(hi[0], hi[1]); ctx.stroke();
+      ctx.fillStyle = '#4f826a'; ctx.font = '9.5px sans-serif';
+      ctx.fillText('舒适取物区', Math.min(lo[0], hi[0]) - 52, (lo[1] + hi[1]) / 2);
+    }
+  }
+
+  let allowed = null, highlight = null;
+  const asm = cur.assembly;
+  if (state.assemblyStep >= 0 && asm?.steps[state.assemblyStep]) {
+    allowed = new Set();
+    for (let i = 0; i <= state.assemblyStep; i++) asm.steps[i].parts.forEach(id => allowed.add(id));
+    highlight = new Set(asm.steps[state.assemblyStep].parts);
+  }
+
+  const parts = cur.parts.filter(p => !allowed || allowed.has(p.id));
+  const faces = [];
+  const shade = (rgb, k) => `rgb(${rgb.map(v => Math.round(Math.min(255, Math.max(0, v * k)))).join(',')})`;
+  for (const p of parts) {
+    let x = p.x, y = p.y, z = p.z;
+    if (state.view === 'explode') {
+      const bay = Math.round((x + W / 2) / (W / Math.max(1, cur.design.bays || 2)));
+      x += (bay - (cur.design.bays - 1) / 2) * 130;
+      z += (y / H) * 160;
+    }
+    const x0 = x - p.w / 2, x1 = x + p.w / 2, y0 = y - p.h / 2, y1 = y + p.h / 2, z0 = z - p.d / 2, z1 = z + p.d / 2;
+    const isDesk = p.name === '桌板';
+    const base = isDesk ? [pal.face[0] * .92, pal.face[1] * .9, pal.face[2] * .88] :
+      p.name === '背板' ? [pal.dark[0] * .95, pal.dark[1] * .95, pal.dark[2] * .95] : pal.face;
+    const faceList = [
+      { pts: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], k: 1.0, dir: 'front' },
+      { pts: [[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]], k: 1.13, dir: 'top' },
+      { pts: [[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]], k: 0.84, dir: 'right' },
+      { pts: [[x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[x0,y0,z1]], k: 0.78, dir: 'left' },
+      { pts: [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], k: 0.68, dir: 'bottom' }
+    ];
+    for (const f of faceList) {
+      if (state.view === 'front' && f.dir !== 'front') continue;
+      const pr = f.pts.map(q => P(...q));
+      const depth = pr.reduce((s, q) => s + q[2], 0) / 4;
+      faces.push({ pr, depth, fill: shade(base, f.k), p, dir: f.dir, hl: highlight?.has(p.id) });
+    }
+  }
+  // 画家算法：先画远面（z2 小），后画近面（z2 大），否则背板会盖住前层板
+  faces.sort((a, b) => a.depth - b.depth);
+  for (const f of faces) {
+    ctx.beginPath(); f.pr.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
+    ctx.fillStyle = f.hl ? '#e8b96b' : f.fill; ctx.fill();
+    ctx.strokeStyle = f.hl ? '#9b6224' : 'rgba(70,58,44,.32)'; ctx.lineWidth = f.hl ? 1.5 : .75; ctx.stroke();
+    if (f.dir === 'front' && state.view !== 'front' && !f.hl && f.p.w > 90 && f.p.h > 12) {
+      ctx.save(); ctx.clip(); ctx.strokeStyle = `rgba(${pal.grain.join(',')},.17)`; ctx.lineWidth = .6;
+      const a = f.pr[0], b = f.pr[1], d = f.pr[3];
+      for (let k = 1; k <= 3; k++) {
+        const t = k / 4;
+        ctx.beginPath();
+        ctx.moveTo(a[0] + (d[0] - a[0]) * t, a[1] + (d[1] - a[1]) * t);
+        ctx.lineTo(b[0] + (d[0] - a[0]) * t, b[1] + (d[1] - a[1]) * t);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  if (state.showDims) {
+    const d1 = P(-W / 2, H + 90, 0), d2 = P(W / 2, H + 90, 0), d3 = P(-W / 2 - 140, 0, 0), d4 = P(-W / 2 - 140, H, 0);
+    const line = (a, b, text) => {
+      ctx.strokeStyle = '#6f8278'; ctx.fillStyle = '#4b6156'; ctx.lineWidth = 1; ctx.font = '11px sans-serif';
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      ctx.fillText(text, (a[0] + b[0]) / 2 - 22, (a[1] + b[1]) / 2 - 5);
+    };
+    line(d1, d2, W + ' mm'); line(d3, d4, H + ' mm');
+    const desk = cur.parts.find(p => p.name === '桌板');
+    if (desk) {
+      const dd = P(-W / 2 - 65, desk.y + desk.h / 2, 0);
+      ctx.fillStyle = '#2d6a50'; ctx.font = 'bold 10.5px sans-serif';
+      ctx.fillText(`桌面 ${Math.round(desk.y + desk.h / 2)}mm`, dd[0] - 65, dd[1]);
+    }
+  }
+}
+
+/* ---------- 运行与事件 ---------- */
+function run() {
+  state.logs = [];
+  const req = syncFormToReq();
+  state.req = req;
+  try {
+    if (state.mode === 'classic') {
+      const out = optimize(req);
+      state.classic = { req, outcome: out, selected: 0 };
+      renderParsed(req);
+      log('需求分析 Agent', `结构化约束：${req.width}×${req.height}×${req.depth} mm；预算 ¥${req.budget}`);
+      out.logs.forEach(l => log(l.agent, l.message));
+      renderLayouts(); selectClassic();
+      notice(`经典模式完成：${out.solutions.filter(s => s.feasible).length}/${out.solutions.length} 个可行候选。`);
+    } else {
+      const plans = generateLayouts(req);
+      state.plans = plans; state.selected = 0;
+      renderParsed(req);
+      log('需求理解 Agent', `身高 ${req.userHeight}cm → 桌面高 ${req.ergonomics.deskHeight}mm；舒适取物区 ${req.ergonomics.comfortableShelfMin}–${req.ergonomics.comfortableShelfMax}mm`);
+      log('物品规划 Agent', `${req.items.map(i => i.label + '×' + i.count).join('、') || '未指定物品'}，按真实尺寸逐层装箱`);
+      log('设计评估 Agent', `生成 ${plans.length} 种布局，调用 optimize + 局部搜索，融合人体工学、物品落位与排料利用率`);
+      log('工程交付 Agent', `调用真实 MaxRects 排料、相邻连接件规划、装配拓扑与制造成本模型`);
+      renderLayouts(plans, plans[0]?.conflicts);
+      selectPlan();
+      const ok = plans.filter(p => p.feasible).length;
+      notice(ok ? `已生成 ${plans.length} 种布局，${ok} 种通过全部验证，点击卡片切换。` : '未找到满足全部约束的方案，请查看冲突诊断与修复建议。');
+    }
+  } catch (e) {
+    notice('生成失败：' + e.message);
+    log('异常处理', e.message);
+  }
+}
+
+function bind() {
+  $('parse').onclick = doParse;
+  $('run').onclick = run;
+  $('examples').querySelectorAll('[data-example]').forEach(b => b.onclick = () => {
+    $('examples').querySelectorAll('.chip').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    $('intent').value = EXAMPLES[b.dataset.example];
+    doParse();
+  });
+  $('style').querySelectorAll('button').forEach(b => b.onclick = () => {
+    $('style').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+  });
+  for (const id of ['storageWeight', 'costWeight', 'stabilityWeight']) {
+    $(id).oninput = () => {
+      $('storageOut').textContent = $('storageWeight').value;
+      $('costOut').textContent = $('costWeight').value;
+      $('stabilityOut').textContent = $('stabilityWeight').value;
+    };
+  }
+  const kind = $('itemKind');
+  for (const [k, v] of Object.entries(ITEM_CATALOG)) {
+    const opt = el('option', '', esc(v.label));
+    opt.value = k; kind.appendChild(opt);
+  }
+  $('addItem').onclick = () => {
+    const k = kind.value, spec = ITEM_CATALOG[k], count = Math.max(1, Number($('itemCount').value) || 1);
+    const items = (state.req?.items || []).map(i => ({ ...i }));
+    const found = items.find(i => i.kind === k);
+    if (found) found.count += count; else items.push({ kind: k, label: spec.label, count, w: spec.w, h: spec.h, d: spec.d, unit: spec.unit || '件', orientation: spec.orientation, zone: spec.zone });
+    state.req = { ...(state.req || {}), items }; renderItems(items);
+  };
+  $('viewMode').querySelectorAll('button').forEach(b => b.onclick = () => {
+    state.view = b.dataset.view;
+    $('viewMode').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+    draw();
+  });
+  $('finishMode').querySelectorAll('button').forEach(b => b.onclick = () => {
+    state.finish = b.dataset.finish;
+    $('finishMode').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+    draw();
+  });
+  $('showHuman').onchange = e => { state.showHuman = e.target.checked; draw(); };
+  $('showDims').onchange = e => { state.showDims = e.target.checked; draw(); };
+  $('zoomIn').onclick = () => { state.zoom = Math.min(2.2, state.zoom * 1.15); draw(); };
+  $('zoomOut').onclick = () => { state.zoom = Math.max(0.55, state.zoom / 1.15); draw(); };
+  $('deliverTabs').querySelectorAll('button').forEach(b => b.onclick = () => {
+    state.deliverTab = b.dataset.tab;
+    $('deliverTabs').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+    renderDeliver();
+  });
+  document.querySelectorAll('.mode-switch button').forEach(b => b.onclick = () => {
+    state.mode = b.dataset.mode;
+    document.body.classList.toggle('classic', state.mode === 'classic');
+    document.querySelectorAll('.mode-switch button').forEach(x => x.classList.toggle('active', x === b));
+    $('run').innerHTML = state.mode === 'v3' ? '生成三种方案 <span>→</span>' : '生成与优化方案 <span>→</span>';
+    if (state.mode === 'classic' && $('intent').value === EXAMPLES.demo) $('intent').value = '我有一面宽1800mm、高2400mm的墙，深度500mm，希望在1500元预算内设计兼顾学习、收纳和展示的组合家具。';
+    if (state.mode === 'v3' && $('intent').value.includes('宽1800mm、高2400mm')) $('intent').value = EXAMPLES.demo;
+    doParse(); run();
+  });
+  $('downloadArchive').onclick = () => download('FurniMind-设计档案.json', projectArchive(), 'application/json');
+  document.querySelectorAll('.nav-step').forEach(n => n.onclick = () => $(n.dataset.anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}
+
+initCanvas();
+bind();
+doParse();
+run();
+
+}
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@
 import { buildGeometry } from './geometry.js';
 
 export const SHEET = { w: 2440, h: 1220, kerf: 4 };
-export const MATERIALS = { MDF: 80, plywood: 115, bamboo: 150 }; // 元/m²（按 2440×1220 整张折算）
+export const PANEL_PRICES = { MDF: 80, plywood: 115, bamboo: 150 }; // 元/m²（按 2440×1220 整张折算）
 export const CONNECTOR_PRICES = {
   '三合一连接件': 3.5, '木榫': 0.6, '自攻螺丝': 0.3,
   '铰链': 12, '滑轨': 28, '挂衣杆托': 5
@@ -365,7 +365,7 @@ export function manufacturingCost(req = {}, design = {}, parts = [], nesting = {
   for (const sh of sheetList) {
     const thickness = sh.thickness ?? design.thickness ?? 18;
     const material = sh.material ?? design.material ?? 'plywood';
-    const unitPrice = MATERIALS[material] ?? MATERIALS.plywood;
+    const unitPrice = PANEL_PRICES[material] ?? PANEL_PRICES.plywood;
     const factor = thickness <= 6 ? 0.45 : thickness / 18;
     const cost = round(SHEET_AREA * unitPrice * factor, 2);
     sheetCost += cost;

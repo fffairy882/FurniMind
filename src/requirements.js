@@ -226,14 +226,36 @@ function parseItems(input) {
   });
 }
 
-/** 补充 1.0 parseIntent 未覆盖的「数字+米/厘米+宽/高/深」写法（如 1.8米宽）。 */
-function applyDimensionPhrases(req, input) {
-  const re = /(\d+(?:\.\d+)?)\s*(毫米|厘米|米|mm|cm|m)\s*(?:的)?\s*(宽度|高度|深度|宽|高|深)/gi;
-  for (const match of input.matchAll(re)) {
-    const key = match[3][0] === '宽' ? 'width' : match[3][0] === '高' ? 'height' : 'depth';
-    req[key] = Number(match[1]) * UNIT_MM[match[2].toLowerCase()];
+/**
+ * 从左到右解析「数字+单位+维度词」与「维度词+数字+单位」两种写法，并遮蔽已消费片段，
+ * 避免「宽1800毫米高2400毫米」与「1.8米宽 2.2米高」互相串位。
+ */
+function extractDimensions(input) {
+  const chars = [...input];
+  const dimensions = {};
+  const dimWord = /(宽度|高度|深度|宽|高|深)/g;
+  const beforeNum = /(\d+(?:\.\d+)?)\s*(毫米|厘米|米|mm|cm|m)\s*$/i;
+  const afterNum = /^\s*(?:约|为|:|：|=)?\s*(\d+(?:\.\d+)?)\s*(毫米|厘米|米|mm|cm|m)?/i;
+  for (const match of input.matchAll(dimWord)) {
+    const pos = match.index;
+    if (chars[pos] === ' ') continue;
+    const key = match[1][0] === '宽' ? 'width' : match[1][0] === '高' ? 'height' : 'depth';
+    const prefix = chars.slice(0, pos).join('');
+    const len = match[1].length;
+    const before = prefix.match(beforeNum);
+    const after = input.slice(pos + len).match(afterNum);
+    if (before) {
+      const numStart = pos - before[0].length;
+      dimensions[key] = Number(before[1]) * UNIT_MM[before[2].toLowerCase()];
+      for (let i = numStart; i < pos + len; i++) chars[i] = ' ';
+    } else if (after && after[2]) {
+      const unit = after[2].toLowerCase();
+      dimensions[key] = Number(after[1]) * (UNIT_MM[unit] ?? (Number(after[1]) < 10 ? 1000 : 1));
+      for (let i = pos; i < pos + len + after[0].length; i++) chars[i] = ' ';
+    }
+    for (let i = pos; i < pos + len; i++) chars[i] = ' ';
   }
-  return req;
+  return { dimensions, masked: chars.join('') };
 }
 
 /**
@@ -244,9 +266,10 @@ const PERSONAL_HEIGHT_PHRASE = /身高\s*(?:约|为|是|:|：|=)?\s*(?:\d+(?:\.\
 export function parseRequirements(text = '', defaults = {}) {
   const input = String(text ?? '');
   // 1.0 parseIntent 会把「身高165厘米」的「高165厘米」误作家具高度，先遮蔽人身身高短语
-  const masked = input.replace(PERSONAL_HEIGHT_PHRASE, phrase => ' '.repeat(phrase.length));
+  const withoutHeight = input.replace(PERSONAL_HEIGHT_PHRASE, phrase => ' '.repeat(phrase.length));
+  const { dimensions, masked } = extractDimensions(withoutHeight);
   const req = parseIntent(masked, defaults);
-  applyDimensionPhrases(req, input);
+  Object.assign(req, dimensions);
 
   const userHeight = parseUserHeight(input);
   const style = parseStyle(input);
