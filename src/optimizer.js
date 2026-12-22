@@ -208,5 +208,7 @@ export function optimize(req, options={}) {
   return {solutions,history,logs,baseline};
 }
 
-
+// V3 增量导出（不改变 1.0 的 parseIntent / evaluate / optimize 行为）
+export { MATERIALS };
+export const MODULE_TYPES = Object.freeze(['open', 'desk', 'door', 'drawer', 'wardrobe', 'tv']);
 
