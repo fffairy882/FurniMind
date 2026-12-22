@@ -10,6 +10,7 @@
 import { MATERIALS, optimize } from './optimizer.js';
 import { buildGeometry } from './geometry.js';
 import { computeErgonomics, planStorage, STYLE_PRESETS } from './requirements.js';
+import { nestPanels, planConnectors, planAssembly, manufacturingCost } from './manufacturing.js';
 
 const SHEET = { w: 2440, h: 1220, kerf: 4 };
 const E_MODULUS = { MDF: 2000, plywood: 3500, bamboo: 4500 }; // MPa = N/mm²
@@ -36,56 +37,9 @@ const deskTopY = parts => {
  * 返回 { parts, bom }，可直接作为 buildGeometry 的替代。
  */
 export function buildCustomGeometry(req, design) {
-  const dh = design.deskHeight;
-  if (dh === undefined || dh === 740) return buildGeometry(req, design);
-
-  const { width: W, height: H, depth: D } = req;
-  const { bays: b, deskBay, shelves, thickness: t, material, backPanel } = design;
-  const clear = (W - (b + 1) * t) / b;
-  const innerDepth = D - (backPanel ? 6 : 0);
-  if (![W, H, D, t, clear, innerDepth, dh].every(Number.isFinite) ||
-      clear <= 0 || H <= 2 * t || innerDepth <= 0 || t <= 0 ||
-      !MATERIALS[material] || !Number.isInteger(b) || b < 1 ||
-      !Array.isArray(shelves) || shelves.length !== b ||
-      !shelves.every(n => Number.isInteger(n) && n >= 0) ||
-      !Number.isInteger(deskBay) || deskBay < -1 || deskBay >= b ||
-      (deskBay >= 0 && (dh - t <= t || dh >= H - t))) {
-    throw new RangeError('家具几何参数无效，无法生成板件');
-  }
-  for (let i = 0; i < b; i++) {
-    const start = i === deskBay ? dh : t;
-    if ((H - t - start) / (shelves[i] + 1) <= t + 1)
-      throw new RangeError('家具几何参数无效，无法生成板件');
-  }
-
-  const parts = [];
-  const add = (id, name, x, y, z, w, h, d) => parts.push({ id, name, x, y, z, w, h, d, material });
-  for (let i = 0; i <= b; i++) {
-    const x = -W / 2 + t / 2 + i * (clear + t);
-    add('upright-' + i, i === 0 || i === b ? '侧板' : '竖隔板', x, H / 2, 0, t, H, D);
-  }
-  for (let i = 0; i < b; i++) {
-    const x = -W / 2 + t + clear / 2 + i * (clear + t);
-    const z = backPanel ? 3 : 0;
-    const panel = (id, name, y) => add(id + '-' + i, name, x, y, z, clear, t, innerDepth);
-    panel('bottom', '底板', t / 2);
-    panel('top', '顶板', H - t / 2);
-    const isDesk = i === deskBay;
-    if (isDesk) panel('worktop', '桌板', dh - t / 2);
-    const shelfStart = isDesk ? dh : t;
-    for (let j = 1; j <= shelves[i]; j++) {
-      const center = shelfStart + (H - t - shelfStart) * j / (shelves[i] + 1);
-      panel('shelf-' + j, '层板', center);
-    }
-    if (backPanel) add('back-' + i, '背板', x, H / 2, -D / 2 + 3, clear, H - 2 * t, 6);
-  }
-  const grouped = new Map();
-  for (const p of parts) {
-    const key = JSON.stringify([p.name, p.w, p.h, p.d, p.material]);
-    if (!grouped.has(key)) grouped.set(key, { name: p.name, w: p.w, h: p.h, d: p.d, material: p.material, quantity: 0 });
-    grouped.get(key).quantity++;
-  }
-  return { parts, bom: [...grouped.values()] };
+  // 跨模块评审修复（V3-CR-01）：T08 已让 buildGeometry 支持 design.deskHeight 与 modules，
+  // 统一委托单一几何内核，避免两套实现漂移。
+  return buildGeometry(req, design);
 }
 
 /** 轴对齐板件碰撞检测（容差 0.01mm，共面接触不算重叠）。 */
@@ -263,7 +217,13 @@ export function evaluateCustom(req, design, context = {}) {
   const horizontalCount = parts.filter(p => HORIZONTAL.has(p.name)).length;
   const hardware = horizontalCount * 5 + (design.bays + 1) * 4 + (design.deskBay >= 0 ? 28 : 0);
   const cost = round(materialCost + hardware, 2);
-  const manufacturingCost = round(edgeLength * 6 + materialArea * 15 + parts.length * 18, 2);
+  // 跨模块评审修复（V3-CR-02）：制造成本与材料利用率统一取自 T08 真实排料/连接件/装配计算，
+  // 避免近似估算与工程导出不一致。
+  const nesting = context.nesting ?? nestPanels(parts, req);
+  const connectors = context.connectors ?? planConnectors(parts, design, req);
+  const assembly = context.assembly ?? planAssembly(parts, connectors.connectors, design);
+  const mfg = context.mfg ?? manufacturingCost(req, design, parts, nesting, connectors, assembly);
+  const mfgTotal = round(mfg.total, 2);
 
   const shelfBoards = parts.filter(p => HORIZONTAL.has(p.name) && p.name !== '顶板' && p.name !== '桌板');
   const usableShelfArea = shelfBoards.reduce((sum, p) => sum + p.w * p.d / 1e6, 0);
@@ -296,7 +256,6 @@ export function evaluateCustom(req, design, context = {}) {
   const ergonomicsScore = round(0.45 * deskScore + 0.25 * shelfScore + 0.30 * assignmentRatio * 100);
   const comfort = round(0.55 * shelfScore + 0.45 * deskScore);
 
-  const nesting = approximateNesting(parts);
   const violations = [];
   if (clear < 260) violations.push('单格净宽不足260mm');
   if (clear > mat.span * t / 18) violations.push('板材教学跨度阈值超限');
@@ -313,13 +272,14 @@ export function evaluateCustom(req, design, context = {}) {
   const warnings = [];
   const highShelves = shelfSurfaces.filter(s => s.shelfY > ergo.reachMax);
   if (highShelves.length) warnings.push(`${highShelves.length} 层高于站立最大取物高 ${ergo.reachMax}mm，建议放置低频物品`);
-  if (nesting.utilization < 60) warnings.push(`标准板利用率 ${nesting.utilization}% 偏低，可合并同规格板件`);
+  if (nesting.utilization * 100 < 60) warnings.push(`标准板利用率 ${round(nesting.utilization * 100, 1)}% 偏低，可合并同规格板件`);
+  if (mfgTotal > req.budget) warnings.push(`全流程制造成本 ¥${mfgTotal} 高于预算 ¥${req.budget}（含整板采购、封边、五金与装配工时，非板件净料成本）`);
   if (!design.backPanel) warnings.push('无背板，重物靠墙摆放时建议加装防倾固定点');
   if (cost > req.budget * 0.95 && cost <= req.budget) warnings.push('成本接近预算上限，未含运输与安装费用');
 
   return {
     cost, storage, stability, ergonomics: ergonomicsScore, comfort,
-    materialUtilization: nesting.utilization, manufacturingCost, structuralScore,
+    materialUtilization: round(nesting.utilization * 100, 1), manufacturingCost: mfgTotal, structuralScore,
     materialArea: round(materialArea, 3), violations, warnings
   };
 }
@@ -359,8 +319,13 @@ export function verifySolution(req, design, context = {}) {
   items.push({ stage: 'ergonomics', name: '舒适取物区覆盖', ok: shelfShare >= 0.3,
     detail: `${comfortableCount}/${shelfSurfaces.length} 层位于 ${ergo.comfortableShelfMin}–${ergo.comfortableShelfMax}mm`,
     severity: shelfShare >= 0.3 ? 'info' : 'warning' });
-  items.push({ stage: 'budget', name: '预算控制', ok: metrics.cost <= req.budget,
+  items.push({ stage: 'budget', name: '预算控制（板件净料+基础五金）', ok: metrics.cost <= req.budget,
     detail: `真实板件成本 ¥${metrics.cost}，预算 ¥${req.budget}`, severity: metrics.cost <= req.budget ? 'info' : 'error' });
+  const nesting = context.nesting ?? nestPanels(parts, req);
+  const mfgOk = metrics.manufacturingCost <= req.budget;
+  items.push({ stage: 'manufacturing', name: '全流程制造成本（整板+封边+五金+装配）', ok: mfgOk,
+    detail: `¥${metrics.manufacturingCost}（${nesting.sheetCount} 张标准板，利用率 ${round(nesting.utilization * 100, 1)}%），预算 ¥${req.budget}`,
+    severity: mfgOk ? 'info' : 'warning' });
 
   const errors = items.filter(i => i.severity === 'error').length;
   const warnings = items.filter(i => i.severity === 'warning').length;

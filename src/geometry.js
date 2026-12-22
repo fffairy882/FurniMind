@@ -9,8 +9,8 @@ export function buildGeometry(req, design) {
   const innerDepth = D - (backPanel ? 6 : 0);
   const hasDeskHeight = design.deskHeight !== undefined && design.deskHeight !== null;
   const dh = hasDeskHeight ? design.deskHeight : 740;
-  if (hasDeskHeight && (!Number.isFinite(dh) || dh < 700 || dh > 780)) {
-    throw new RangeError('桌面高度 deskHeight 必须介于 700 和 780 mm 之间');
+  if (hasDeskHeight && (!Number.isFinite(dh) || dh < 700 || dh > 800)) {
+    throw new RangeError('桌面高度 deskHeight 必须介于 700 和 800 mm 之间');
   }
   const MODULE_TYPES = new Set(['open','desk','door','drawer','wardrobe','tv']);
   const modules = design.modules === undefined || design.modules === null ? null : design.modules;
