@@ -14,6 +14,8 @@ const order = [
   'src/requirements.js',
   'src/manufacturing.js',
   'src/design-v3.js',
+  'src/renderer3d.js',
+  'src/viewport.js',
   'src/app.js'
 ];
 

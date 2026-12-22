@@ -28,7 +28,7 @@ FurniMind 以约束规则、人体工学、真实物品装箱、多目标遗传�
 | 04 成果交付 | 2440×1220 标准板 MaxRects 排料（4mm 锯缝、按厚度/材料分组）、相邻板件 32mm 系统连接件与孔位、拓扑装配步骤与三维分步动画、整板/封边/五金/工时制造成本、10 类工程文件导出 | `src/manufacturing.js`、`src/geometry.js`、`src/app.js` |
 | 1.0 兼容 | 顶部可切换「经典 1.0」模式；1.0 的 `parseIntent / evaluate / optimize / buildGeometry / exportSTL / exportBOM / exportSVG` 接口与默认输出逐字节不变 | `src/optimizer.js`、`src/geometry.js` |
 
-三维视图支持轴测 / 正视 / 爆炸图、三种饰面、人体尺度与舒适取物区参照、尺寸标注、旋转缩放，以及装配动画逐步高亮当前板件。
+三维视图采用 `src/renderer3d.js` 的软件光栅化管线（z-buffer 深度遮挡 + 方向光阴影贴图 + 半球环境光 + Blinn-Phong 高光 + 程序化木纹 + 板件倒角 + 自动取景），支持轴测 / 正视 / 爆炸图、三种饰面、人体尺度与舒适取物区参照、尺寸标注、旋转缩放，以及装配动画逐步高亮当前板件。`src/viewport.js` 按真实安装规范构建柜门（上下分段、宽开间对开、2.5mm 门缝、确定性铰链侧）、抽屉盒、35mm 液压铰链、Ø15 三合一偏心轮、Ø5 层板托销、沉头自攻螺丝、三节缓冲滑轨与拉手，均为带深度的真实 3D 图元并与板件统一遮挡，杜绝浮空与穿模；提供「柜门开合」「抽屉拉出」滑块用于演示开合与滑轨联动。
 
 ## 运行与复现
 
@@ -53,7 +53,7 @@ flowchart LR
     R --> D[design-v3.js<br/>三布局生成·结构/人体工学验证]
     D --> G[geometry.js<br/>真实板件与 BOM]
     G --> M[manufacturing.js<br/>排料·连接件·装配·制造成本]
-    M --> V[app.js<br/>三维场景·验证面板·动画·导出]
+    M --> V[app.js + viewport.js + renderer3d.js<br/>三维建模·光影渲染·验证面板·动画·导出]
     V --> U
 ```
 
@@ -68,7 +68,9 @@ flowchart LR
 | [`src/manufacturing.js`](src/manufacturing.js) | MaxRects 排料、连接件与孔位、装配拓扑、制造成本与工程导出 |
 | [`src/optimizer.js`](src/optimizer.js) | 1.0 约束解析与多目标 Pareto 遗传优化（V3 复用其种子） |
 | [`src/geometry.js`](src/geometry.js) | 参数化板件、BOM 及 STL/CSV/SVG 输出（支持人体工学桌高与模块扩展） |
-| [`src/app.js`](src/app.js) | 全流程工作台、三维渲染、装配动画、冲突诊断与 10 类下载 |
+| [`src/app.js`](src/app.js) | 全流程工作台、交互绑定、装配动画、冲突诊断与 10 类下载 |
+| [`src/viewport.js`](src/viewport.js) | 板件/物品/五金 3D 场景构建、柜门与抽屉开合、工程标注 |
+| [`src/renderer3d.js`](src/renderer3d.js) | z-buffer 光栅化、方向光阴影贴图、环境与高光、程序化木纹与自动取景 |
 | [`build-offline.mjs`](build-offline.mjs) | 模块作用域隔离打包为离线单文件 |
 | [`tests/`](tests/) | 23 项 `node --test` + 20 项浏览器端到端检查（含真实截图） |
 | [`examples/v3-demo/`](examples/v3-demo/) | V3 真实案例的 13 份工程交付样例 |

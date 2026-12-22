@@ -50,7 +50,9 @@ export function buildGeometry(req, design) {
 
   const parts = [];
   function add(id, name, x, y, z, w, h, d) {
-    parts.push({ id, name, x, y, z, w, h, d, material });
+    const part = { id, name, x, y, z, w, h, d, material };
+    parts.push(part);
+    return part;
   }
   for (let i = 0; i <= bays; i++) {
     const x = -W/2 + t/2 + i*(clear+t);
@@ -95,12 +97,35 @@ export function buildGeometry(req, design) {
       if (H - t > cursor) gaps.push([cursor, H - t]);
       const widestGap = gaps.sort((a,b) => (b[1]-b[0]) - (a[1]-a[0]))[0] ?? [t, H-t];
 
+      // 真实柜门按高度分段（单扇不超过约 1250mm）并保留 2.5mm 门缝，
+      // 铰链侧由开间位置与对开关系确定，避免门板跨格重叠或随机换向。
       const addDoors = (prefix, yBottom, yTop) => {
-        const leaves = clear + t > 900 ? 2 : 1, gap = 3;
-        const leafW = leaves === 1 ? clear + t : (clear + t - gap) / 2;
-        for (let k = 0; k < leaves; k++) {
-          const x0 = left - t/2 + k*(leafW + gap);
-          add(prefix+'-'+i+'-'+(k+1), '柜门', x0 + leafW/2, (yBottom+yTop)/2, frontZ + t/2, leafW, yTop - yBottom, t);
+        const gap = 2.5;
+        const shelfTops = horizontalY.map(([, hi]) => hi)
+          .filter(y => y > yBottom + 220 && y < yTop - 220);
+        let split = null;
+        if (shelfTops.length) {
+          split = shelfTops.reduce((best, y) =>
+            Math.abs(y - 980) < Math.abs(best - 980) ? y : best, shelfTops[0]);
+        } else if (yTop - yBottom > 1250) {
+          split = yBottom + (yTop - yBottom) * 0.48;
+        }
+        const sections = split ? [[yBottom, split], [split, yTop]] : [[yBottom, yTop]];
+        const leaves = clear + t > 700 ? 2 : 1;
+        const totalW = clear + t - 4;
+        const leafW = leaves === 1 ? totalW : (totalW - gap) / 2;
+        let seq = 0;
+        for (const [s0, s1] of sections) {
+          for (let k = 0; k < leaves; k++) {
+            const x0 = left - t/2 + 2 + k*(leafW + gap);
+            const hingeSide = leaves === 2 ? (k === 0 ? 'left' : 'right')
+              : (i === 0 ? 'left' : 'right');
+            const door = add(prefix+'-'+i+'-'+(++seq), '柜门',
+              x0 + leafW/2, (s0+s1)/2, frontZ + t/2,
+              leafW, s1 - s0 - 2*gap, t);
+            door.hingeSide = hingeSide;
+            door.handleSide = hingeSide === 'left' ? 'right' : 'left';
+          }
         }
       };
 
@@ -118,7 +143,7 @@ export function buildGeometry(req, design) {
         for (let k = 0; k < n; k++) {
           const slotBottom = t + k*slotH, slotTop = slotBottom + slotH;
           const panelH = slotH - 6, py = (slotBottom + slotTop) / 2;
-          add('drawer-front-'+i+'-'+(k+1), '抽屉面板', cx, py, frontZ + t/2, clear + t, panelH, t);
+          add('drawer-front-'+i+'-'+(k+1), '抽屉面板', cx, py, frontZ + t/2, clear + t - 4, panelH, t);
           const sideX = [left + 4 + t/2, right - 4 - t/2];
           sideX.forEach((sx, si) => add('drawer-side-'+i+'-'+(k+1)+'-'+si, '抽屉侧板',
             sx, py, (zBack + zFront)/2, t, panelH, boxD));

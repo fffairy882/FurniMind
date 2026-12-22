@@ -113,6 +113,8 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:2px 0 6px}
 .board-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:16px}
 .view-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .tool-check{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);cursor:pointer}
+.tool-range{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.tool-range input[type=range]{width:68px;margin:0;accent-color:var(--brand)}
 .view-body{position:relative;background:linear-gradient(180deg,#f9f8f3 0%,#f0eee6 100%);border:1px solid var(--line);border-radius:11px;overflow:hidden;height:440px}
 #model{width:100%;height:100%;display:block;cursor:grab}
 #model:active{cursor:grabbing}
@@ -309,6 +311,8 @@ body.classic #itemSection{opacity:.55}
           <label class="tool-check"><input type="checkbox" id="showHardware" checked> 五金螺丝</label>
           <label class="tool-check"><input type="checkbox" id="showHuman" checked> 人体尺度</label>
           <label class="tool-check"><input type="checkbox" id="showDims" checked> 尺寸标注</label>
+          <label class="tool-range">柜门开合 <input type="range" id="doorOpen" min="0" max="1.15" step="0.05" value="0.58"></label>
+          <label class="tool-range">抽屉拉出 <input type="range" id="drawerOpen" min="0" max="1" step="0.05" value="0"></label>
         </div>
         <div class="view-body">
           <canvas id="model" tabindex="0" aria-label="家具三维模型，拖动旋转，滚轮缩放"></canvas>
@@ -630,7 +634,9 @@ function buildGeometry(req, design) {
 
   const parts = [];
   function add(id, name, x, y, z, w, h, d) {
-    parts.push({ id, name, x, y, z, w, h, d, material });
+    const part = { id, name, x, y, z, w, h, d, material };
+    parts.push(part);
+    return part;
   }
   for (let i = 0; i <= bays; i++) {
     const x = -W/2 + t/2 + i*(clear+t);
@@ -675,12 +681,35 @@ function buildGeometry(req, design) {
       if (H - t > cursor) gaps.push([cursor, H - t]);
       const widestGap = gaps.sort((a,b) => (b[1]-b[0]) - (a[1]-a[0]))[0] ?? [t, H-t];
 
+      // 真实柜门按高度分段（单扇不超过约 1250mm）并保留 2.5mm 门缝，
+      // 铰链侧由开间位置与对开关系确定，避免门板跨格重叠或随机换向。
       const addDoors = (prefix, yBottom, yTop) => {
-        const leaves = clear + t > 900 ? 2 : 1, gap = 3;
-        const leafW = leaves === 1 ? clear + t : (clear + t - gap) / 2;
-        for (let k = 0; k < leaves; k++) {
-          const x0 = left - t/2 + k*(leafW + gap);
-          add(prefix+'-'+i+'-'+(k+1), '柜门', x0 + leafW/2, (yBottom+yTop)/2, frontZ + t/2, leafW, yTop - yBottom, t);
+        const gap = 2.5;
+        const shelfTops = horizontalY.map(([, hi]) => hi)
+          .filter(y => y > yBottom + 220 && y < yTop - 220);
+        let split = null;
+        if (shelfTops.length) {
+          split = shelfTops.reduce((best, y) =>
+            Math.abs(y - 980) < Math.abs(best - 980) ? y : best, shelfTops[0]);
+        } else if (yTop - yBottom > 1250) {
+          split = yBottom + (yTop - yBottom) * 0.48;
+        }
+        const sections = split ? [[yBottom, split], [split, yTop]] : [[yBottom, yTop]];
+        const leaves = clear + t > 700 ? 2 : 1;
+        const totalW = clear + t - 4;
+        const leafW = leaves === 1 ? totalW : (totalW - gap) / 2;
+        let seq = 0;
+        for (const [s0, s1] of sections) {
+          for (let k = 0; k < leaves; k++) {
+            const x0 = left - t/2 + 2 + k*(leafW + gap);
+            const hingeSide = leaves === 2 ? (k === 0 ? 'left' : 'right')
+              : (i === 0 ? 'left' : 'right');
+            const door = add(prefix+'-'+i+'-'+(++seq), '柜门',
+              x0 + leafW/2, (s0+s1)/2, frontZ + t/2,
+              leafW, s1 - s0 - 2*gap, t);
+            door.hingeSide = hingeSide;
+            door.handleSide = hingeSide === 'left' ? 'right' : 'left';
+          }
         }
       };
 
@@ -698,7 +727,7 @@ function buildGeometry(req, design) {
         for (let k = 0; k < n; k++) {
           const slotBottom = t + k*slotH, slotTop = slotBottom + slotH;
           const panelH = slotH - 6, py = (slotBottom + slotTop) / 2;
-          add('drawer-front-'+i+'-'+(k+1), '抽屉面板', cx, py, frontZ + t/2, clear + t, panelH, t);
+          add('drawer-front-'+i+'-'+(k+1), '抽屉面板', cx, py, frontZ + t/2, clear + t - 4, panelH, t);
           const sideX = [left + 4 + t/2, right - 4 - t/2];
           sideX.forEach((sx, si) => add('drawer-side-'+i+'-'+(k+1)+'-'+si, '抽屉侧板',
             sx, py, (zBack + zFront)/2, t, panelH, boxD));
@@ -2516,6 +2545,830 @@ function generateLayouts(req) {
 Object.assign(NS, { buildCustomGeometry, partsOverlap, approximateNesting, structuralCheck, evaluateCustom, verifySolution, generateLayouts });
 }
 
+/* ===== src/renderer3d.js ===== */
+{
+/**
+ * FurniMind 软件三维渲染器（Canvas 2D 后端）。
+ * 提供真正的 z-buffer 遮挡、方向光阴影贴图、半球环境光、Blinn-Phong 高光、
+ * 程序化木纹、板件倒角与自动取景，保证五金与板件之间不会出现浮空或穿模。
+ * 坐标单位 mm，y 向上，z 朝向观察者。
+ */
+
+const CAM_DIST = 9000;
+const SHADOW_SIZE = 512;
+
+const norm = v => {
+  const l = Math.hypot(...v) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0]
+];
+
+/** 轴对齐（或绕 Y 轴旋转）长方体。 */
+function makeBox(x, y, z, w, h, d, opts = {}) {
+  return {
+    center: [x, y, z],
+    axis: 'z',
+    contour: [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]],
+    depth: d,
+    rotY: opts.rotY || null,
+    rgb: opts.rgb || [210, 180, 140],
+    kind: opts.kind || 'wood',
+    grain: opts.grain || 'auto',
+    ao: opts.ao ?? 1,
+    bevel: opts.bevel ?? 1.6,
+    label: opts.label || '',
+    id: opts.id || '',
+    highlight: !!opts.highlight
+  };
+}
+
+/** 圆柱/圆盘，axis 为圆柱轴线方向。用于偏心轮、托销、螺丝头、铰链杯。 */
+function makeDisc(x, y, z, diameter, thickness, axis = 'z', opts = {}) {
+  const r = diameter / 2, n = opts.sides || 12;
+  const contour = [];
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2 + (opts.phase || 0);
+    contour.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+  return {
+    center: [x, y, z],
+    axis, contour, depth: thickness,
+    rotY: opts.rotY || null,
+    rgb: opts.rgb || [170, 178, 182],
+    kind: opts.kind || 'metal',
+    grain: 'none',
+    ao: opts.ao ?? 1,
+    bevel: 0,
+    label: opts.label || '',
+    id: opts.id || '',
+    highlight: !!opts.highlight
+  };
+}
+
+/** 将旋转应用到世界坐标点。 */
+function xform(p, rotY) {
+  if (!rotY) return p;
+  const dx = p[0] - rotY.px, dz = p[2] - rotY.pz;
+  const ca = Math.cos(rotY.angle), sa = Math.sin(rotY.angle);
+  return [rotY.px + dx * ca - dz * sa, p[1], rotY.pz + dx * sa + dz * ca];
+}
+
+function localToWorld(u, v, w, prim) {
+  const [cx, cy, cz] = prim.center;
+  let p;
+  if (prim.axis === 'z') p = [cx + u, cy + v, cz + w];
+  else if (prim.axis === 'y') p = [cx + u, cy + w, cz + v];
+  else p = [cx + w, cy + v, cz + u];
+  return xform(p, prim.rotY);
+}
+
+/** 生成带外法向的凸棱柱面片。 */
+function primitiveFaces(prim) {
+  const c = prim.contour, n = c.length, h = prim.depth / 2;
+  const world = c.map(([u, v]) => [localToWorld(u, v, h, prim), localToWorld(u, v, -h, prim)]);
+  const center = xform(prim.center, prim.rotY);
+  const faces = [];
+  const addFace = (raw, uv, poly) => {
+    const centroid = raw.reduce((s, p) => [s[0] + p[0] / raw.length, s[1] + p[1] / raw.length, s[2] + p[2] / raw.length], [0, 0, 0]);
+    let normal = norm(cross([raw[1][0] - raw[0][0], raw[1][1] - raw[0][1], raw[1][2] - raw[0][2]],
+      [raw[2][0] - raw[0][0], raw[2][1] - raw[0][1], raw[2][2] - raw[0][2]]));
+    let verts = raw, vuv = uv;
+    if (dot(normal, [centroid[0] - center[0], centroid[1] - center[1], centroid[2] - center[2]]) < 0) {
+      verts = [...raw].reverse();
+      vuv = [...uv].reverse();
+      normal = normal.map(v => -v);
+    }
+    faces.push({ verts, uv: vuv, poly, normal, prim, centroid });
+  };
+  addFace(world.map(p => p[0]), c.map(q => [...q]), c);
+  addFace(world.map(p => p[1]), c.map(q => [...q]), c);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const len = Math.hypot(c[j][0] - c[i][0], c[j][1] - c[i][1]);
+    const sidePoly = [[0, 0], [len, 0], [len, prim.depth], [0, prim.depth]];
+    addFace([world[i][1], world[j][1], world[j][0], world[i][0]],
+      sidePoly.map(q => [...q]), sidePoly);
+  }
+  return faces;
+}
+
+/** 面内点到多边形边界的最小距离（用于倒角高光）。 */
+function edgeDistance(uv, contour) {
+  let best = Infinity;
+  for (let i = 0; i < contour.length; i++) {
+    const a = contour[i], b = contour[(i + 1) % contour.length];
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+    const dist = Math.abs((uv[0] - a[0]) * dy - (uv[1] - a[1]) * dx) / len;
+    if (dist < best) best = dist;
+  }
+  return best;
+}
+
+function cameraBasis(yaw, pitch) {
+  const cosY = Math.cos(yaw), sinY = Math.sin(yaw), cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+  const toView = p => {
+    const x1 = p[0] * cosY - p[2] * sinY;
+    const z1 = p[0] * sinY + p[2] * cosY;
+    return [x1, p[1] * cosP - z1 * sinP, p[1] * sinP + z1 * cosP];
+  };
+  const viewDir = norm([sinY * cosP, sinP, cosY * cosP]); // 指向相机
+  return { toView, viewDir };
+}
+
+function buildShadowMap(faces, bounds) {
+  const L = norm([-0.52, 0.86, 0.62]); // 指向光源：左前上方
+  const right = norm(cross([0, 1, 0], L));
+  const up = norm(cross(L, right));
+  const center = [(bounds.min[0] + bounds.max[0]) / 2, (bounds.min[1] + bounds.max[1]) / 2, (bounds.min[2] + bounds.max[2]) / 2];
+  const span = Math.max(bounds.max[0] - bounds.min[0], bounds.max[1] - bounds.min[1], bounds.max[2] - bounds.min[2]) * 1.15 + 200;
+  const toLight = p => {
+    const d = [p[0] - center[0], p[1] - center[1], p[2] - center[2]];
+    return [dot(d, right) / span + 0.5, dot(d, up) / span + 0.5, dot(d, L)];
+  };
+  const buf = new Float32Array(SHADOW_SIZE * SHADOW_SIZE);
+  buf.fill(-1e9);
+  const raster = (a, b, c) => {
+    const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]) * SHADOW_SIZE));
+    const x1 = Math.min(SHADOW_SIZE - 1, Math.ceil(Math.max(a[0], b[0], c[0]) * SHADOW_SIZE));
+    const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]) * SHADOW_SIZE));
+    const y1 = Math.min(SHADOW_SIZE - 1, Math.ceil(Math.max(a[1], b[1], c[1]) * SHADOW_SIZE));
+    const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (Math.abs(area) < 1e-10) return;
+    const s = 1 / area;
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const px = (x + 0.5) / SHADOW_SIZE, py = (y + 0.5) / SHADOW_SIZE;
+        const w0 = ((b[0] - px) * (c[1] - py) - (b[1] - py) * (c[0] - px)) * s;
+        const w1 = ((c[0] - px) * (a[1] - py) - (c[1] - py) * (a[0] - px)) * s;
+        const w2 = 1 - w0 - w1;
+        if (w0 < -1e-5 || w1 < -1e-5 || w2 < -1e-5) continue;
+        const z = w0 * a[2] + w1 * b[2] + w2 * c[2];
+        const idx = y * SHADOW_SIZE + x;
+        if (z > buf[idx]) buf[idx] = z;
+      }
+    }
+  };
+  for (const f of faces) {
+    if (f.prim.noShadow || dot(f.normal, L) <= 0.02) continue; // 背光面与微小五金不投阴影
+    const v = f.verts.map(toLight);
+    raster(v[0], v[1], v[2]);
+    for (let k = 3; k < v.length; k++) raster(v[0], v[k - 1], v[k]);
+  }
+  const sample = (p) => {
+    const q = toLight(p);
+    const sx = Math.floor(q[0] * SHADOW_SIZE), sy = Math.floor(q[1] * SHADOW_SIZE);
+    if (sx < 1 || sy < 1 || sx >= SHADOW_SIZE - 1 || sy >= SHADOW_SIZE - 1) return 1;
+    const bias = span / SHADOW_SIZE * 3.2 + 6;
+    let lit = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const d = buf[(sy + dy) * SHADOW_SIZE + (sx + dx)];
+      lit += (d < q[2] - bias || d < -1e8) ? 1 : 0.42;
+    }
+    return lit / 9;
+  };
+  return { L, sample };
+}
+
+function clamp255(v) { return v < 0 ? 0 : v > 255 ? 255 : v | 0; }
+
+/**
+ * 渲染场景。返回 { ctx, width, height, project, stats } 供后续 2D 标注层使用。
+ */
+function render3D(canvas, primitives, camera = {}, extraBounds = null) {
+  const rect = canvas.getBoundingClientRect();
+  const cw = Math.max(1, rect.width), ch = Math.max(1, rect.height);
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+  const scaleDpr = Math.min(dpr, 1100 / Math.max(cw, ch));
+  const W = Math.max(1, Math.round(cw * scaleDpr)), H = Math.max(1, Math.round(ch * scaleDpr));
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+  const yaw = camera.view === 'front' ? 0 : (camera.yaw ?? -0.58);
+  const pitch = camera.view === 'front' ? 0.02 : (camera.pitch ?? 0.30);
+  const zoom = camera.zoom ?? 1;
+  const { toView, viewDir } = cameraBasis(yaw, pitch);
+  const L = norm([-0.52, 0.86, 0.62]);
+  const Hv = norm([L[0] + viewDir[0], L[1] + viewDir[1], L[2] + viewDir[2]]);
+
+  const faces = [];
+  const bounds = { min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] };
+  for (const prim of primitives) {
+    const fs = primitiveFaces(prim);
+    for (const f of fs) {
+      faces.push(f);
+      for (const v of f.verts) {
+        for (let k = 0; k < 3; k++) {
+          if (v[k] < bounds.min[k]) bounds.min[k] = v[k];
+          if (v[k] > bounds.max[k]) bounds.max[k] = v[k];
+        }
+      }
+    }
+  }
+  if (!faces.length) return { ctx, width: W, height: H, project: () => [0, 0], stats: { faces: 0 } };
+
+  // 自动取景：按实际三维投影包围盒缩放，确保完整入画不裁切
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  const consider = p => {
+    const v = toView(p);
+    const per = CAM_DIST / (CAM_DIST - v[2]);
+    const rx = v[0] * per, ry = -v[1] * per;
+    if (rx < minX) minX = rx; if (rx > maxX) maxX = rx;
+    if (ry < minY) minY = ry; if (ry > maxY) maxY = ry;
+  };
+  for (const f of faces) f.verts.forEach(consider);
+  if (extraBounds) extraBounds.forEach(consider);
+  const padX = W * 0.085, padY = H * 0.075;
+  const scale = Math.min((W - 2 * padX) / Math.max(1, maxX - minX),
+    (H - 2 * padY) / Math.max(1, maxY - minY)) * zoom;
+  const cx = W / 2 - (minX + maxX) / 2 * scale;
+  const cy = H / 2 - (minY + maxY) / 2 * scale;
+  const project = p => {
+    const v = toView(p);
+    const per = CAM_DIST / (CAM_DIST - v[2]);
+    return [cx + v[0] * scale * per, cy - v[1] * scale * per, v[2]];
+  };
+
+  // 背景：墙面与地面的渐变、踢脚线、真实方向投影
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#fbfaf7'); bg.addColorStop(0.62, '#f3efe7'); bg.addColorStop(1, '#eae4d8');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const floorA = project([bounds.min[0] - 600, 0, bounds.min[2] - 600]);
+  const floorB = project([bounds.max[0] + 600, 0, bounds.max[2] + 900]);
+  const fg = ctx.createLinearGradient(0, Math.min(floorA[1], floorB[1]) - 20, 0, H);
+  fg.addColorStop(0, 'rgba(214,205,189,.42)'); fg.addColorStop(1, 'rgba(232,225,213,.10)');
+  ctx.fillStyle = fg; ctx.fillRect(0, Math.max(0, floorA[1] - 12), W, H);
+  // 沿光源方向投射的地面阴影（先画，被柜体遮住的部分自然覆盖）
+  const shadowProj = p => {
+    const t = Math.max(0, p[1]) / Math.max(0.2, L[1]);
+    return project([p[0] - L[0] * t * 0.85, 0, p[2] - L[2] * t * 0.85]);
+  };
+  const hull = [];
+  for (const prim of primitives) {
+    if (prim.kind === 'hardware' || prim.label === 'item') continue;
+    const [x, y, z] = prim.center;
+    const hw = prim.axis === 'x' ? prim.depth : (prim.contour[1]?.[0] - prim.contour[0]?.[0] || 0);
+    const hd = prim.axis === 'z' ? prim.depth : (prim.contour[2]?.[1] - prim.contour[0]?.[1] || 0);
+    hull.push(shadowProj([x - hw / 2, y, z - hd / 2]), shadowProj([x + hw / 2, y, z + hd / 2]));
+  }
+  if (hull.length) {
+    let sx0 = Math.min(...hull.map(p => p[0])), sx1 = Math.max(...hull.map(p => p[0]));
+    let sy0 = Math.min(...hull.map(p => p[1])), sy1 = Math.max(...hull.map(p => p[1]));
+    const sg = ctx.createRadialGradient((sx0 + sx1) / 2, (sy0 + sy1) / 2, 4,
+      (sx0 + sx1) / 2, (sy0 + sy1) / 2, Math.max(20, (sx1 - sx0) * 0.62));
+    sg.addColorStop(0, 'rgba(66,55,42,.24)'); sg.addColorStop(0.6, 'rgba(66,55,42,.10)');
+    sg.addColorStop(1, 'rgba(66,55,42,0)');
+    ctx.save(); ctx.translate((sx0 + sx1) / 2, (sy0 + sy1) / 2); ctx.scale(1, 0.42);
+    ctx.translate(-(sx0 + sx1) / 2, -(sy0 + sy1) / 2);
+    ctx.fillStyle = sg; ctx.beginPath();
+    ctx.ellipse((sx0 + sx1) / 2, (sy0 + sy1) / 2, Math.max(20, (sx1 - sx0) * 0.62),
+      Math.max(12, (sy1 - sy0) * 0.8), 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+
+  const shadow = buildShadowMap(faces, bounds);
+  const zbuf = new Float32Array(W * H);
+  // 以已绘制的背景与地面阴影为底图，再做光栅化覆盖，避免清空背景
+  const img = ctx.getImageData(0, 0, W, H);
+  const data = img.data;
+  const visibleFaces = [];
+
+  const shadePixel = (u, v, wx, wy, wz, face) => {
+    const prim = face.prim, n = face.normal;
+    const ndl = Math.max(0, dot(n, L));
+    const sh = prim.noShadow ? 1 : shadow.sample([wx, wy, wz]);
+    // 半球环境光（天空冷白 / 地面暖灰）+ 方向光 + 镜面高光
+    const hemi = 0.43 + 0.15 * (n[1] * 0.5 + 0.5);
+    const diffuse = 0.58 * ndl * (0.34 + 0.66 * sh);
+    const specK = prim.kind === 'metal' ? 0.45 : prim.kind === 'screen' ? 0.18 : prim.kind === 'fabric' ? 0.02 : 0.07;
+    const shin = prim.kind === 'metal' ? 62 : prim.kind === 'screen' ? 45 : 22;
+    const spec = specK * Math.pow(Math.max(0, dot(n, Hv)), shin) * sh;
+    // 垂直环境遮蔽：越靠近地面与柜体深处越暗
+    const heightAO = 0.93 + 0.07 * Math.min(1, Math.max(0, wy / 2400));
+    let factor = (hemi + diffuse) * prim.ao * heightAO;
+    let col = prim.rgb;
+    // 程序化木纹：沿板材长轴，横向按面法向选取，避免侧板出现斜向摩尔纹
+    if (prim.kind === 'wood' && prim.grain !== 'none') {
+      const vertical = prim.grain === 'v' || (prim.grain === 'auto' && Math.abs(n[1]) < 0.5 && Math.abs(wy) > Math.abs(wx));
+      const along = vertical ? wy : wx;
+      const across = vertical ? (Math.abs(n[0]) > 0.5 ? wz : wx)
+        : (Math.abs(n[2]) > 0.5 ? wz : wx);
+      const seed = face.centroid[0] * 0.017 + face.centroid[2] * 0.011;
+      const warp = Math.sin(along * 0.0014 + seed) * 0.7;
+      const g = Math.sin((across + warp) * 0.024) * 0.55
+        + Math.sin((across + warp * 0.5) * 0.009 + seed) * 0.30
+        + Math.sin(along * 0.004 + across * 0.011) * 0.15;
+      factor *= 1 + g * 0.020 * (Math.abs(n[0]) > 0.5 ? 0.5 : 1);
+      col = [col[0], col[1] * 0.996, col[2] * 0.985];
+    }
+    // 板件倒角：靠近边缘产生细亮/暗带，呈现封边厚度
+    if (prim.bevel > 0 && face.poly.length === 4) {
+      const d = edgeDistance([u, v], face.poly);
+      if (d < prim.bevel) {
+        const edgeT = 1 - d / prim.bevel;
+        factor *= 1 + (n[1] > 0.5 || n[2] > 0.5 ? 0.14 : -0.10) * edgeT;
+      }
+    }
+    const warm = 1 + 0.012 * (1 - n[1]);
+    return [clamp255(col[0] * factor * warm + spec * 255),
+      clamp255(col[1] * factor + spec * 255),
+      clamp255(col[2] * factor / warm + spec * 240)];
+  };
+
+  for (const face of faces) {
+    if (dot(face.normal, viewDir) <= 0.001) continue;
+    const pr = face.verts.map(v => {
+      const vw = toView(v);
+      const per = CAM_DIST / (CAM_DIST - vw[2]);
+      return [cx + vw[0] * scale * per, cy - vw[1] * scale * per, 1 / (CAM_DIST - vw[2])];
+    });
+    const tri = (i0, i1, i2) => {
+      const a = [pr[i0][0], pr[i0][1], pr[i0][2], face.uv[i0][0], face.uv[i0][1], ...face.verts[i0]];
+      const b = [pr[i1][0], pr[i1][1], pr[i1][2], face.uv[i1][0], face.uv[i1][1], ...face.verts[i1]];
+      const c = [pr[i2][0], pr[i2][1], pr[i2][2], face.uv[i2][0], face.uv[i2][1], ...face.verts[i2]];
+      const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      if (Math.abs(area) < 1e-6) return;
+      const inv = 1 / area;
+      const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0])));
+      const x1 = Math.min(W - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
+      const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1])));
+      const y1 = Math.min(H - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const px = x + 0.5, py = y + 0.5;
+          const w0 = ((b[0] - px) * (c[1] - py) - (b[1] - py) * (c[0] - px)) * inv;
+          const w1 = ((c[0] - px) * (a[1] - py) - (c[1] - py) * (a[0] - px)) * inv;
+          const w2 = 1 - w0 - w1;
+          if (w0 < -1e-4 || w1 < -1e-4 || w2 < -1e-4) continue;
+          const iz = w0 * a[2] + w1 * b[2] + w2 * c[2];
+          const idx = y * W + x;
+          if (iz <= zbuf[idx]) continue;
+          zbuf[idx] = iz;
+          const q0 = w0 * a[2], q1 = w1 * b[2], q2 = w2 * c[2];
+          const rgb = shadePixel(
+            (q0 * a[3] + q1 * b[3] + q2 * c[3]) / iz,
+            (q0 * a[4] + q1 * b[4] + q2 * c[4]) / iz,
+            (q0 * a[5] + q1 * b[5] + q2 * c[5]) / iz,
+            (q0 * a[6] + q1 * b[6] + q2 * c[6]) / iz,
+            (q0 * a[7] + q1 * b[7] + q2 * c[7]) / iz, face);
+          const o = idx * 4;
+          data[o] = rgb[0]; data[o + 1] = rgb[1]; data[o + 2] = rgb[2]; data[o + 3] = 255;
+        }
+      }
+    };
+    tri(0, 1, 2);
+    for (let k = 3; k < pr.length; k++) tri(0, k - 1, k);
+    visibleFaces.push({ pr, face });
+  }
+  ctx.putImageData(img, 0, 0);
+
+  // 精细线稿：仅绘制未被遮挡的面轮廓，增强板件接缝层次
+  const lineScale = Math.max(1, W / cw);
+  ctx.lineJoin = 'round';
+  for (const { pr, face } of visibleFaces) {
+    const prim = face.prim;
+    const dark = prim.kind === 'metal' ? 'rgba(42,50,56,.42)' : 'rgba(72,54,36,.34)';
+    ctx.strokeStyle = face.prim.highlight ? 'rgba(196,120,34,.92)' : dark;
+    ctx.lineWidth = (face.prim.highlight ? 1.8 : prim.kind === 'metal' ? 0.55 : 0.8) * lineScale;
+    for (let i = 0; i < pr.length; i++) {
+      const a = pr[i], b = pr[(i + 1) % pr.length];
+      let visible = true;
+      for (const u of [0.25, 0.5, 0.75]) {
+        const mx = Math.round(a[0] + (b[0] - a[0]) * u), my = Math.round(a[1] + (b[1] - a[1]) * u);
+        if (mx < 0 || my < 0 || mx >= W || my >= H) { visible = false; break; }
+        const iz = a[2] + (b[2] - a[2]) * u;
+        if (iz < zbuf[my * W + mx] - iz * 0.002) { visible = false; break; }
+      }
+      if (!visible) continue;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+  }
+  return { ctx, width: W, height: H, scale, dpr: scaleDpr, project, stats: { faces: faces.length } };
+}
+
+Object.assign(NS, { makeBox, makeDisc, render3D });
+}
+
+/* ===== src/viewport.js ===== */
+{
+/**
+ * FurniMind 三维工作台视口：把真实板件、物品与五金转换为 3D 图元，
+ * 交给 renderer3d 做带阴影与 z-buffer 的渲染，再叠加工程标注。
+ */
+const {makeBox, makeDisc, render3D} = NS;
+const hash = s => { let v = 0; for (const ch of String(s || '')) v = (v * 31 + ch.charCodeAt(0)) | 0; return Math.abs(v); };
+const STEEL = [166, 175, 181], CHROME = [208, 215, 219], DARK = [88, 97, 103];
+const BRASS = [186, 158, 108];
+
+const ITEM_RGB = {
+  book: [176, 86, 72], laptop: [68, 78, 90], monitor: [56, 64, 74], desktop: [80, 86, 92],
+  box: [194, 168, 130], printer: [222, 222, 216], plant: [88, 146, 96], file: [96, 124, 142],
+  figure: [206, 138, 120], keyboard: [88, 94, 102]
+};
+const BOOK_COLORS = [[176, 86, 72], [96, 126, 148], [196, 152, 88], [104, 138, 112], [142, 108, 140]];
+
+/** 门绕铰链旋转（与 renderer3d 使用同一变换）。 */
+function rotatePoint(x, y, z, rotY) {
+  if (!rotY) return [x, y, z];
+  const dx = x - rotY.px, dz = z - rotY.pz;
+  const ca = Math.cos(rotY.angle), sa = Math.sin(rotY.angle);
+  return [rotY.px + dx * ca - dz * sa, y, rotY.pz + dx * sa + dz * ca];
+}
+
+function drawViewport(canvas, state, cur, req, pal) {
+  if (!canvas || !cur || !req) return;
+  const W = req.width, H = req.height, D = req.depth;
+  const design = cur.design;
+  const bays = Math.max(1, design?.bays || 1);
+  const t = design?.thickness || 18;
+  const clear = (W - (bays + 1) * t) / bays;
+  const bayCenter = i => -W / 2 + t + clear / 2 + i * (clear + t);
+  const deskPart = cur.parts.find(p => p.name === '桌板');
+  const deskBay = deskPart ? Math.round((deskPart.x - (-W / 2 + t + clear / 2)) / (clear + t)) : -1;
+  const deskY = deskPart ? deskPart.y + deskPart.h / 2 : null;
+  const sceneActive = state.showScene && state.assemblyStep < 0 && state.view !== 'explode';
+  const hwActive = state.showHardware && state.assemblyStep < 0 && state.view !== 'explode';
+  const doorAngle = (state.view === 'front' || state.assemblyStep >= 0 || state.view === 'explode') ? 0 : (state.doorOpen ?? 0.45);
+  const drawerPull = sceneActive ? (state.drawerOpen ?? 0) * Math.min(280, D * 0.62) : 0;
+
+  let allowed = null, highlight = null;
+  const asm = cur.assembly;
+  if (state.assemblyStep >= 0 && asm?.steps[state.assemblyStep]) {
+    allowed = new Set();
+    for (let i = 0; i <= state.assemblyStep; i++) asm.steps[i].parts.forEach(id => allowed.add(id));
+    highlight = new Set(asm.steps[state.assemblyStep].parts);
+  }
+
+  const parts = cur.parts.filter(p => !allowed || allowed.has(p.id));
+  const prims = [];
+  const extraBounds = [];
+  const add = p => prims.push(p);
+  const transformed = new Map();
+
+  for (const p of parts) {
+    let x = p.x, y = p.y, z = p.z;
+    if (state.view === 'explode') {
+      const bay = Math.round((x + W / 2) / (W / Math.max(1, design.bays || 2)));
+      x += (bay - (design.bays - 1) / 2) * 130;
+      z += (y / H) * 160;
+    }
+    const isDesk = p.name === '桌板';
+    const isDoor = p.name === '柜门' || p.name === '衣柜门';
+    const isDrawer = p.name === '抽屉面板';
+    const isDrawerBox = /^drawer-/.test(p.id);
+    let rotY = null;
+    if (isDoor && doorAngle > 0.001) {
+      const hingeSide = p.hingeSide || (hash(p.id) % 2 === 0 ? 'left' : 'right');
+      const angle = hingeSide === 'left' ? doorAngle : -doorAngle;
+      rotY = { angle, px: hingeSide === 'left' ? x - p.w / 2 : x + p.w / 2, pz: D / 2 };
+    }
+    if (isDrawerBox && drawerPull > 0) {
+      const m = /^drawer-(?:front|side|bottom|back)-(\d+)-(\d+)/.exec(p.id);
+      if (m) z += drawerPull;
+    }
+    const hl = highlight?.has(p.id);
+    let rgb, ao = 0.95, grain = 'auto';
+    if (hl) { rgb = [232, 186, 110]; ao = 1.06; }
+    else if (isDesk) { rgb = [pal.dark[0] * 0.80, pal.dark[1] * 0.75, pal.dark[2] * 0.70]; ao = 0.98; grain = 'h'; }
+    else if (isDoor || isDrawer) { rgb = [pal.face[0] * 0.97, pal.face[1] * 0.96, pal.face[2] * 0.94]; ao = 1.03; grain = 'v'; }
+    else if (p.name === '背板') { rgb = [pal.dark[0] * 0.92, pal.dark[1] * 0.92, pal.dark[2] * 0.92]; ao = 0.82; grain = 'v'; }
+    else if (p.name === '挂衣杆') { rgb = STEEL; ao = 0.96; grain = 'none'; }
+    else if (isDrawerBox) { rgb = [pal.face[0] * 0.93, pal.face[1] * 0.91, pal.face[2] * 0.88]; ao = 0.93; grain = p.h > p.w ? 'v' : 'h'; }
+    else if (p.name === '层板' || p.name === '底板' || p.name === '顶板') { rgb = pal.face; ao = 0.95; grain = 'h'; }
+    else { rgb = pal.face; ao = 0.97; grain = 'v'; }
+    const prim = makeBox(x, y, z, p.w, p.h, p.d, {
+      rgb, ao, grain, rotY, id: p.id, label: p.name, highlight: hl,
+      kind: p.name === '挂衣杆' ? 'metal' : 'wood', bevel: isDoor || isDrawer ? 2.2 : 1.6
+    });
+    add(prim);
+    transformed.set(p.id, { p, x, y, z, rotY, prim });
+
+    // 门板/抽屉面板的铣型凹框：用细木线在面板正面造成真实的凹凸层次
+    if ((isDoor || isDrawer) && p.w > 180 && p.h > 180 && state.view !== 'explode') {
+      const inset = 42, frameT = 3.2, fz = p.d / 2 + 0.9;
+      const lx = -p.w / 2 + inset, rx = p.w / 2 - inset;
+      const by = -p.h / 2 + inset, ty = p.h / 2 - inset;
+      const bars = [
+        [lx, by, rx, by], [lx, ty, rx, ty], [lx, by, lx, ty], [rx, by, rx, ty]
+      ];
+      for (const [u1, v1, u2, v2] of bars) {
+        const pt = rotatePoint(x + (u1 + u2) / 2, y + (v1 + v2) / 2, z + fz, rotY);
+        add(makeBox(pt[0], pt[1], pt[2],
+          Math.abs(u2 - u1) + frameT, Math.abs(v2 - v1) + frameT, 1.2, {
+            rgb: [pal.dark[0] * 0.88, pal.dark[1] * 0.86, pal.dark[2] * 0.83],
+            ao: 1.04, grain: 'none', id: p.id + '-frame', label: '门板造型线',
+            kind: 'wood', bevel: 0
+          }));
+      }
+    }
+  }
+
+  // ---------------- 真实五金几何：按安装规范定位，全部纳入 z-buffer ----------------
+  if (hwActive) {
+    const uprightX = [];
+    for (let i = 0; i <= bays; i++) uprightX.push(-W / 2 + t / 2 + i * (clear + t));
+    const frontZ = D / 2, backZ = -D / 2 + (design?.backPanel ? 6 : 0);
+
+    // 1. 三合一偏心轮：位于竖隔板内侧，距前缘 37mm（32mm 系统标准）
+    for (const p of cur.parts) {
+      if (!['层板', '底板', '顶板', '桌板'].includes(p.name)) continue;
+      const lo = p.x - p.w / 2, hi = p.x + p.w / 2;
+      const sides = uprightX.filter(ux => Math.abs(ux - lo) < t || Math.abs(ux - hi) < t);
+      for (const ux of sides) {
+        const inner = ux < p.x ? ux + t / 2 : ux - t / 2;
+        const dir = ux < p.x ? 1 : -1;
+        for (const z of [frontZ - 37, backZ + 42]) {
+          add(makeDisc(inner + dir * 0.9, p.y, z, 15, 1.6, 'x', {
+            rgb: CHROME, kind: 'metal', ao: 0.94, label: '三合一偏心轮'
+          }));
+          add(makeDisc(inner + dir * 1.9, p.y, z, 7.5, 0.6, 'x', {
+            rgb: DARK, kind: 'metal', ao: 0.94, label: '偏心轮调节槽'
+          }));
+        }
+      }
+    }
+
+    // 2. 层板托销：每块活动层板四角各一枚，Ø5×12
+    for (const p of cur.parts) {
+      if (p.name !== '层板') continue;
+      const lo = p.x - p.w / 2, hi = p.x + p.w / 2;
+      const sides = uprightX.filter(ux => Math.abs(ux - lo) < t || Math.abs(ux - hi) < t);
+      for (const ux of sides) {
+        const inner = ux < p.x ? ux + t / 2 : ux - t / 2;
+        const dir = ux < p.x ? 1 : -1;
+        for (const z of [frontZ - 38, backZ + 45]) {
+          add(makeDisc(inner + dir * 6, p.y - p.h / 2 - 5, z, 5, 12, 'x', {
+            rgb: DARK, kind: 'metal', ao: 0.92, label: '层板托销'
+          }));
+        }
+      }
+    }
+
+    // 3. 背板自攻螺丝：沿四角固定，Ø4.5 沉头
+    if (design?.backPanel) {
+      for (let i = 0; i < bays; i++) {
+        const cx = bayCenter(i), lo = cx - clear / 2, hi = cx + clear / 2;
+        for (const sx of [lo + 28, hi - 28]) for (const sy of [t + 28, H - t - 28]) {
+          add(makeDisc(sx, sy, backZ + 0.8, 4.5, 1.2, 'z', {
+            rgb: STEEL, kind: 'metal', ao: 0.86, label: '沉头自攻螺丝'
+          }));
+        }
+      }
+    }
+
+    // 4. 柜门铰链（上下各一只 110° 液压铰链 + 固定座 + 座螺丝）与门拉手
+    for (const [id, info] of transformed) {
+      const { p, x, y, z, rotY } = info;
+      const isDoor = p.name === '柜门' || p.name === '衣柜门';
+      const isDrawer = p.name === '抽屉面板';
+      if (!isDoor && !isDrawer) continue;
+      const hingeSide = p.hingeSide || (hash(p.id) % 2 === 0 ? 'left' : 'right');
+      if (isDoor) {
+        const offset = Math.min(115, p.h * 0.24);
+        for (const hy of [y - p.h / 2 + offset, y + p.h / 2 - offset]) {
+          const hx = x + (hingeSide === 'left' ? -p.w / 2 + 22 : p.w / 2 - 22);
+          const cupZ = z - p.d / 2 - 2;
+          add(makeDisc(hx, hy, cupZ, 35, 3.2, 'z', {
+            rgb: STEEL, kind: 'metal', ao: 0.98, rotY, label: '35mm 铰链杯'
+          }));
+          // 铰链臂与柜体固定座（固定在侧板内面，不随门旋转）
+          const mountX = hingeSide === 'left' ? x - p.w / 2 - t / 2 + 3 : x + p.w / 2 + t / 2 - 3;
+          add(makeBox(mountX, hy, frontZ - 36, 4, 46, 16, {
+            rgb: DARK, kind: 'metal', ao: 0.95, bevel: 0.4, label: '铰链固定座'
+          }));
+          const hxWorld = rotatePoint(hx, hy, cupZ, rotY)[0];
+          add(makeBox((mountX + hxWorld) / 2, hy, frontZ - 22, Math.abs(mountX - hxWorld) + 8, 12, 18, {
+            rgb: STEEL, kind: 'metal', ao: 0.98, bevel: 0.4, label: '液压铰链臂'
+          }));
+          for (const dy of [-14, 14]) {
+            add(makeDisc(mountX + (hingeSide === 'left' ? 2.4 : -2.4), hy + dy, frontZ - 36, 4.5, 1, 'x', {
+              rgb: CHROME, kind: 'metal', ao: 0.95, label: '铰链座螺丝'
+            }));
+          }
+        }
+        // 竖向拉手：靠近开启侧，距门上沿约 1/4 高度
+        const hSide = p.handleSide || (hingeSide === 'left' ? 'right' : 'left');
+        const hx = x + (hSide === 'left' ? -p.w / 2 + 42 : p.w / 2 - 42);
+        const hy = y + Math.min(p.h * 0.24, 210);
+        const barLen = Math.min(180, p.h * 0.32);
+        const front = z + p.d / 2;
+        add(makeBox(hx, hy, front + 22, 12, barLen, 10, {
+          rgb: CHROME, kind: 'metal', ao: 1.04, rotY, bevel: 0.8, label: '不锈钢拉手'
+        }));
+        for (const dy of [-barLen / 2 + 18, barLen / 2 - 18]) {
+          add(makeDisc(hx, hy + dy, front + 11, 10, 22, 'z', {
+            rgb: BRASS, kind: 'metal', ao: 1.0, rotY, label: '拉手立柱'
+          }));
+        }
+      } else {
+        // 抽屉横向拉手
+        const front = z + p.d / 2;
+        add(makeBox(x, y + p.h * 0.1, front + 20, 160, 11, 10, {
+          rgb: CHROME, kind: 'metal', ao: 1.04, bevel: 0.8, label: '抽屉拉手'
+        }));
+        for (const dx of [-62, 62]) {
+          add(makeDisc(x + dx, y + p.h * 0.1, front + 10, 9, 20, 'z', {
+            rgb: BRASS, kind: 'metal', ao: 1.0, label: '拉手立柱'
+          }));
+        }
+      }
+    }
+
+    // 5. 抽屉缓冲滑轨：位于抽屉侧板与柜体侧板之间
+    for (const p of cur.parts) {
+      if (p.name !== '抽屉侧板') continue;
+      const d = /^drawer-side-(\d+)-(\d+)/.exec(p.id);
+      const drawerCenter = d ? bayCenter(Number(d[1])) : p.x;
+      const dir = p.x < drawerCenter ? -1 : 1;
+      const z = p.z + drawerPull;
+      add(makeBox(p.x + dir * (p.w / 2 + 1.6), p.y + p.h / 2 - 15, z, 3, 14, p.d * 0.86, {
+        rgb: CHROME, kind: 'metal', ao: 1.02, bevel: 0, label: '三节缓冲滑轨'
+      }));
+    }
+
+    // 6. 挂衣杆托
+    for (const p of cur.parts) {
+      if (p.name !== '挂衣杆') continue;
+      for (const sx of [p.x - p.w / 2 + 6, p.x + p.w / 2 - 6]) {
+        add(makeDisc(sx, p.y, p.z, 28, 4, 'x', {
+          rgb: BRASS, kind: 'metal', ao: 0.92, label: '挂衣杆法兰托'
+        }));
+      }
+    }
+  }
+
+  // ---------------- 场景物品与座椅 ----------------
+  if (sceneActive && deskPart && deskBay >= 0) {
+    const bx = bayCenter(deskBay), left = bx - clear / 2, right = bx + clear / 2;
+    extraBounds.push([left + 24, 0, -D / 2 + 8], [right - 24, deskY - deskPart.h, -D / 2 + 8]);
+    const chairZ = D / 2 + 255, seatY = Math.max(420, Math.round(deskY * 0.6));
+    const chairRgb = [116, 130, 138], legRgb = [76, 84, 90];
+    add(makeBox(bx, seatY, chairZ, 400, 38, 380, { rgb: chairRgb, kind: 'fabric', ao: 0.96, label: 'item' }));
+    add(makeBox(bx, seatY + 165, chairZ + 170, 380, 290, 34, { rgb: chairRgb, kind: 'fabric', ao: 0.96, label: 'item' }));
+    for (const dx of [-180, 180]) for (const dz of [-165, 165])
+      add(makeBox(bx + dx, seatY / 2 - 10, chairZ + dz, 36, Math.max(100, seatY - 20), 36,
+        { rgb: legRgb, kind: 'metal', ao: 0.92, label: 'item' }));
+    extraBounds.push([bx + 210, seatY + 320, chairZ + 190]);
+  }
+  if (sceneActive && cur.storagePlan?.placements?.length) {
+    const zFront = D / 2 - (design?.backPanel ? 6 : 0);
+    const occupied = new Map();
+    for (const place of cur.storagePlan.placements) {
+      const slots = place.slots?.length ? place.slots :
+        (place.ok ? [{ bay: place.bay, shelfY: place.shelfY, count: place.assigned }] : []);
+      for (const slot of slots) {
+        if (!place.ok || slot.count <= 0) continue;
+        const key = `${slot.bay}/${Math.round(slot.shelfY)}`;
+        let x = occupied.get(key) ?? (bayCenter(slot.bay) - clear / 2 + 28);
+        const limitX = bayCenter(slot.bay) + clear / 2 - 24;
+        const spec = cur.itemCatalog?.[place.kind] ||
+          { w: 200, h: 200, d: 180 }[place.kind] || { w: 200, h: 200, d: 180 };
+        const rgb = ITEM_RGB[place.kind] || [150, 150, 150];
+        const baseY = slot.shelfY;
+        if (place.kind === 'book') {
+          const unitW = Math.max(22, Math.min(spec.w, spec.d));
+          const fit = Math.max(0, Math.min(slot.count, Math.floor((limitX - x) / (unitW + 1))));
+          for (let k = 0; k < fit; k++) {
+            add(makeBox(x + unitW / 2, baseY + spec.h / 2, zFront - 92, unitW, spec.h, 150,
+              { rgb: BOOK_COLORS[k % BOOK_COLORS.length], kind: 'matte', ao: 0.94, label: 'item' }));
+            x += unitW + 1;
+          }
+        } else {
+          const span = Math.min(spec.w, clear - 56);
+          if (span < 60) continue;
+          const z = zFront - 25 - Math.min(spec.d, 320) / 2;
+          const fit = Math.max(0, Math.min(slot.count, Math.max(1, Math.floor((limitX - x) / (span + 20)))));
+          for (let k = 0; k < fit; k++) {
+            const cx = x + span / 2;
+            if (place.kind === 'laptop') {
+              add(makeBox(cx, baseY + 9, z + 40, 360, 18, 240, { rgb, kind: 'metal', ao: 0.96, label: 'item' }));
+              add(makeBox(cx, baseY + 125, z - 80, 360, 230, 12, { rgb: [64, 74, 86], kind: 'metal', ao: 0.96, label: 'item' }));
+              add(makeBox(cx, baseY + 125, z - 72, 320, 190, 2, { rgb: [72, 108, 132], kind: 'screen', ao: 1.05, label: 'item' }));
+            } else if (place.kind === 'monitor') {
+              add(makeBox(cx, baseY + 55, z - 60, 70, 110, 60, { rgb, kind: 'metal', ao: 0.96, label: 'item' }));
+              add(makeBox(cx, baseY + 290, z - 60, Math.min(610, span), 360, 24, { rgb, kind: 'metal', ao: 0.96, label: 'item' }));
+              add(makeBox(cx, baseY + 290, z - 46, Math.min(570, span - 40), 310, 2, { rgb: [62, 100, 124], kind: 'screen', ao: 1.06, label: 'item' }));
+            } else if (place.kind === 'plant') {
+              add(makeBox(cx, baseY + 85, z, 170, 170, 170, { rgb: [174, 126, 92], kind: 'matte', ao: 0.96, label: 'item' }));
+              add(makeDisc(cx, baseY + 265, z, 200, 200, 'y', { rgb, kind: 'matte', ao: 1.0, label: 'item' }));
+            } else {
+              add(makeBox(cx, baseY + spec.h / 2, z, span, spec.h, Math.min(spec.d, 320),
+                { rgb, kind: 'matte', ao: 0.94, label: 'item' }));
+            }
+            x += span + 20;
+          }
+        }
+        occupied.set(key, x + 16);
+      }
+    }
+  } else if (sceneActive && deskPart && deskBay >= 0 && !cur.storagePlan) {
+    const zFront = D / 2 - (design?.backPanel ? 6 : 0);
+    add(makeBox(bayCenter(deskBay), deskY + 9, zFront - 160, 360, 18, 240, { rgb: [68, 78, 90], kind: 'metal', ao: 0.96, label: 'item' }));
+    add(makeBox(bayCenter(deskBay), deskY + 125, zFront - 280, 360, 230, 12, { rgb: [68, 78, 90], kind: 'metal', ao: 0.96, label: 'item' }));
+  }
+
+  if (state.showHuman) {
+    const hh = state.mode === 'v3' ? (req.userHeight || 170) * 10 : 1700;
+    extraBounds.push([-W / 2 - 300, 0, D / 2 + 120], [-W / 2 - 220, hh, D / 2 + 120]);
+  }
+  if (state.showDims) {
+    extraBounds.push([-W / 2, H + 120, 0], [W / 2, H + 120, 0], [-W / 2 - 160, 0, 0], [-W / 2 - 160, H, 0]);
+  }
+  if (sceneActive && deskPart && deskBay >= 0) {
+    extraBounds.push([W / 2 + 380, deskY + 140, D / 2 + 60]);
+  }
+
+  // 微小五金与造型线不参与阴影贴图，避免细长金属件出现阴影条纹
+  for (const p of prims) {
+    if (p.label === '门板造型线' || (p.kind === 'metal' && p.label !== 'item')) p.noShadow = true;
+  }
+
+  const view = render3D(canvas, prims, {
+    yaw: state.yaw, pitch: state.pitch, zoom: state.zoom, view: state.view
+  }, extraBounds);
+  const { ctx, width: cw, height: ch, dpr: rdpr, project } = view;
+  ctx.setTransform(rdpr, 0, 0, rdpr, 0, 0);
+  const w = cw / rdpr, h = ch / rdpr;
+  // renderer3d 的 project 返回内部分辨率坐标，标注层统一换算到 CSS 像素
+  const P = (x, y, z) => { const q = project([x, y, z]); return [q[0] / rdpr, q[1] / rdpr, q[2]]; };
+  ctx.lineJoin = 'round';
+
+  // ---------------- 2D 工程标注 ----------------
+  if (state.showHuman) {
+    const hh = state.mode === 'v3' ? (req.userHeight || 170) * 10 : 1700;
+    const hx = -W / 2 - 220, hz = D / 2 + 120;
+    const base = P(hx, 0, hz), head = P(hx, hh, hz), shoulder = P(hx, hh * 0.82, hz), hip = P(hx, hh * 0.53, hz);
+    const sc = view.scale / rdpr;
+    ctx.strokeStyle = '#90a39a'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(base[0], base[1]); ctx.lineTo(head[0], head[1]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(head[0], head[1] + 52 * sc, 52 * sc, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#70887d'; ctx.font = '10px sans-serif';
+    ctx.fillText(`${hh / 10} cm`, head[0] - 22, head[1] - 4);
+    ctx.fillStyle = 'rgba(150,175,162,.20)'; ctx.strokeStyle = 'rgba(105,135,120,.50)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(shoulder[0] - 105 * sc, shoulder[1]); ctx.lineTo(shoulder[0] + 105 * sc, shoulder[1]);
+    ctx.lineTo(hip[0] + 72 * sc, hip[1]); ctx.lineTo(hip[0] - 72 * sc, hip[1]);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (state.mode === 'v3' && req.ergonomics) {
+      const lo = P(hx - 60, req.ergonomics.comfortableShelfMin, hz);
+      const hi = P(hx - 60, req.ergonomics.comfortableShelfMax, hz);
+      ctx.strokeStyle = '#5c9d7b'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(lo[0], lo[1]); ctx.lineTo(hi[0], hi[1]); ctx.stroke();
+      ctx.fillStyle = '#3f7a5c'; ctx.font = '9.5px sans-serif';
+      ctx.fillText('舒适取物区', Math.min(lo[0], hi[0]) - 54, (lo[1] + hi[1]) / 2);
+    }
+  }
+
+  if (sceneActive && deskPart && deskBay >= 0) {
+    const bx = bayCenter(deskBay), left = bx - clear / 2, right = bx + clear / 2;
+    const knee = [P(left + 24, 0, -D / 2 + 8), P(right - 24, 0, -D / 2 + 8),
+      P(right - 24, deskY - deskPart.h, -D / 2 + 8), P(left + 24, deskY - deskPart.h, -D / 2 + 8)];
+    ctx.fillStyle = 'rgba(74,150,112,.09)'; ctx.strokeStyle = 'rgba(74,150,112,.68)';
+    ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2;
+    ctx.beginPath(); knee.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+    const kp = P(bx, Math.min(300, deskY * .42), -D / 2 + 10);
+    ctx.fillStyle = '#3e7d5f'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('腿部活动空间', kp[0], kp[1]); ctx.textAlign = 'left';
+
+    const anchor = P(right, deskY, D / 2);
+    const tag = P(W / 2 + 160, deskY + 90, D / 2 + 40);
+    const txt = `书桌区 · ${Math.round(deskY)}mm`;
+    ctx.strokeStyle = 'rgba(45,106,80,.78)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(anchor[0], anchor[1]); ctx.lineTo(tag[0], tag[1]); ctx.stroke();
+    ctx.font = 'bold 10.5px sans-serif';
+    const tw = ctx.measureText(txt).width + 14;
+    ctx.fillStyle = 'rgba(45,106,80,.94)';
+    ctx.beginPath(); ctx.roundRect(tag[0], tag[1] - 12, tw, 20, 10); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(txt, tag[0] + tw / 2, tag[1] + 2);
+    ctx.textAlign = 'left';
+  }
+
+  if (state.showDims) {
+    const d1 = P(-W / 2, H + 90, 0), d2 = P(W / 2, H + 90, 0);
+    const d3 = P(-W / 2 - 140, 0, 0), d4 = P(-W / 2 - 140, H, 0);
+    const line = (a, b, text) => {
+      ctx.strokeStyle = '#6f8578'; ctx.fillStyle = '#466052'; ctx.lineWidth = 1; ctx.font = '11px sans-serif';
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      ctx.fillText(text, (a[0] + b[0]) / 2 - 22, (a[1] + b[1]) / 2 - 5);
+    };
+    line(d1, d2, W + ' mm'); line(d3, d4, H + ' mm');
+    const desk = cur.parts.find(p => p.name === '桌板');
+    if (desk) {
+      const dd = P(-W / 2 - 65, desk.y + desk.h / 2, 0);
+      ctx.fillStyle = '#2d6a50'; ctx.font = 'bold 10.5px sans-serif';
+      ctx.fillText(`桌面 ${Math.round(desk.y + desk.h / 2)}mm`, dd[0] - 65, dd[1]);
+    }
+  }
+}
+
+Object.assign(NS, { drawViewport });
+}
+
 /* ===== src/app.js ===== */
 {
 /**
@@ -2529,6 +3382,7 @@ const {nestPanels, planConnectors, planAssembly, manufacturingCost,
   exportNestingSVG, exportConnectorCSV, exportAssemblyJSON, exportManufacturingReportHTML,
   exportCutList, exportHardware, exportDrillingSVG} = NS;
 const {parseIntent, evaluate, optimize} = NS;
+const {drawViewport} = NS;
 const $ = id => document.getElementById(id);
 const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html !== undefined) n.innerHTML = html; return n; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2551,8 +3405,8 @@ const FINISHES = {
 const state = {
   mode: 'v3', req: null, plans: [], selected: 0, current: null,
   classic: { req: null, outcome: null, selected: 0 },
-  view: 'iso', finish: '原木', showScene: true, showHardware: true, doorOpen: 0.52, showHuman: true, showDims: true,
-  yaw: -0.58, pitch: 0.30, zoom: 1,
+  view: 'iso', finish: '原木', showScene: true, showHardware: true, doorOpen: 0.58, drawerOpen: 0, showHuman: true, showDims: true,
+  yaw: -0.52, pitch: 0.28, zoom: 1,
   deliverTab: 'nesting', assemblyStep: -1, assemblyTimer: null,
   logs: []
 };
@@ -2897,372 +3751,10 @@ function initCanvas() {
 }
 
 function draw() {
-  const c = $('model'); if (!c) return;
-  const rect = c.getBoundingClientRect(); if (!rect.width) return;
-  const dpr = window.devicePixelRatio || 1;
-  c.width = rect.width * dpr; c.height = rect.height * dpr;
-  const ctx = c.getContext('2d');
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const w = rect.width, h = rect.height;
-  ctx.clearRect(0, 0, w, h);
-  const pal = FINISHES[state.finish] || FINISHES['原木'];
-  ctx.fillStyle = pal.wall; ctx.fillRect(0, 0, w, h);
-  const cur = state.current, req = state.mode === 'v3' ? state.req : state.classic.req;
-  if (!cur || !req) return;
-
-  const W = req.width, H = req.height, D = req.depth;
-  const scale = Math.min(w / (W * 1.55), h / (H * 1.42)) * state.zoom;
-  const cx = w / 2, cy = h * 0.56;
-  const yaw = state.view === 'front' ? 0 : state.yaw;
-  const pitch = state.view === 'front' ? 0.02 : state.pitch;
-  const cosY = Math.cos(yaw), sinY = Math.sin(yaw), cosP = Math.cos(pitch), sinP = Math.sin(pitch);
-  const P = (x, y, z) => {
-    const x1 = x * cosY - z * sinY, z1 = x * sinY + z * cosY;
-    const y2 = y * cosP - z1 * sinP, z2 = y * sinP + z1 * cosP;
-    const persp = 1 + z2 / 9000;
-    return [cx + x1 * scale * persp, cy - y2 * scale * persp, z2];
-  };
-
-  // 背景墙面与地面的柔和渐变 + 柜体背后的环境遮蔽与落地投影
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-  bgGrad.addColorStop(0, 'rgba(255,255,255,.62)'); bgGrad.addColorStop(1, 'rgba(232,226,214,.28)');
-  const wall = [P(-W * .82, 0, -D / 2 - 6), P(W * .82, 0, -D / 2 - 6), P(W * .82, H * 1.08, -D / 2 - 6), P(-W * .82, H * 1.08, -D / 2 - 6)];
-  ctx.fillStyle = bgGrad; ctx.strokeStyle = 'rgba(205,198,184,.75)'; ctx.lineWidth = 1;
-  ctx.beginPath(); wall.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); ctx.stroke();
-  const floor = [P(-W * .82, 0, -D / 2 - 6), P(W * .82, 0, -D / 2 - 6), P(W * .82, 0, D * 1.5), P(-W * .82, 0, D * 1.5)];
-  const flGrad = ctx.createLinearGradient(0, P(0, 0, -D / 2)[1], 0, P(0, 0, D * 1.5)[1]);
-  flGrad.addColorStop(0, 'rgba(206,198,184,.30)'); flGrad.addColorStop(1, 'rgba(206,198,184,.04)');
-  ctx.fillStyle = flGrad;
-  ctx.beginPath(); floor.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
-  const wallShadow = P(0, H * .48, -D / 2 - 5), oc = ctx.createRadialGradient(wallShadow[0], wallShadow[1], 10, wallShadow[0], wallShadow[1], W * scale * .72);
-  oc.addColorStop(0, 'rgba(80,68,52,.16)'); oc.addColorStop(1, 'rgba(80,68,52,0)');
-  ctx.fillStyle = oc; ctx.beginPath(); ctx.arc(wallShadow[0], wallShadow[1], W * scale * .72, 0, Math.PI * 2); ctx.fill();
-  const sh0 = P(0, 1, D * .35), shR = Math.max(24, W * scale * .62);
-  ctx.save(); ctx.translate(sh0[0], sh0[1]); ctx.scale(1, 0.34);
-  const shadow = ctx.createRadialGradient(0, 0, 6, 0, 0, shR);
-  shadow.addColorStop(0, 'rgba(56,48,36,.26)'); shadow.addColorStop(.55, 'rgba(56,48,36,.10)'); shadow.addColorStop(1, 'rgba(56,48,36,0)');
-  ctx.fillStyle = shadow; ctx.beginPath(); ctx.arc(0, 0, shR, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-
-  if (state.showHuman) {
-    const hh = state.mode === 'v3' ? (state.req.userHeight || 170) * 10 : 1700;
-    const hx = -W / 2 - 220, hz = D / 2 + 120;
-    const base = P(hx, 0, hz), head = P(hx, hh, hz), shoulder = P(hx, hh * 0.82, hz), hip = P(hx, hh * 0.53, hz);
-    ctx.strokeStyle = '#9aa9a1'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]);
-    ctx.beginPath(); ctx.moveTo(base[0], base[1]); ctx.lineTo(head[0], head[1]); ctx.stroke(); ctx.setLineDash([]);
-    ctx.beginPath(); ctx.arc(head[0], head[1] + 55 * scale * state.zoom, 52 * scale * state.zoom, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#7c8e84'; ctx.font = '10px sans-serif';
-    ctx.fillText(`${hh / 10} cm`, head[0] - 22, head[1] - 4);
-    ctx.fillStyle = 'rgba(160,175,166,.22)'; ctx.strokeStyle = 'rgba(120,140,130,.45)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(shoulder[0] - 110 * scale * state.zoom, shoulder[1]); ctx.lineTo(shoulder[0] + 110 * scale * state.zoom, shoulder[1]);
-    ctx.lineTo(hip[0] + 75 * scale * state.zoom, hip[1]); ctx.lineTo(hip[0] - 75 * scale * state.zoom, hip[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
-    if (state.mode === 'v3' && state.req.ergonomics) {
-      const lo = P(hx - 60, state.req.ergonomics.comfortableShelfMin, hz), hi = P(hx - 60, state.req.ergonomics.comfortableShelfMax, hz);
-      ctx.strokeStyle = '#8bb89e'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(lo[0], lo[1]); ctx.lineTo(hi[0], hi[1]); ctx.stroke();
-      ctx.fillStyle = '#4f826a'; ctx.font = '9.5px sans-serif';
-      ctx.fillText('舒适取物区', Math.min(lo[0], hi[0]) - 52, (lo[1] + hi[1]) / 2);
-    }
-  }
-
-  let allowed = null, highlight = null;
-  const asm = cur.assembly;
-  if (state.assemblyStep >= 0 && asm?.steps[state.assemblyStep]) {
-    allowed = new Set();
-    for (let i = 0; i <= state.assemblyStep; i++) asm.steps[i].parts.forEach(id => allowed.add(id));
-    highlight = new Set(asm.steps[state.assemblyStep].parts);
-  }
-
-  const design = cur.design;
-  const bays = Math.max(1, design?.bays || 1);
-  const t = design?.thickness || 18;
-  const clear = (W - (bays + 1) * t) / bays;
-  const bayCenter = i => -W / 2 + t + clear / 2 + i * (clear + t);
-  const deskPart = cur.parts.find(p => p.name === '桌板');
-  const deskBay = deskPart ? Math.round((deskPart.x - (-W / 2 + t + clear / 2)) / (clear + t)) : -1;
-  const deskY = deskPart ? deskPart.y + deskPart.h / 2 : null;
-  const sceneActive = state.showScene && state.assemblyStep < 0 && state.view !== 'explode';
-
-  const parts = cur.parts.filter(p => !allowed || allowed.has(p.id));
-  const faces = [];
-  const shade = (rgb, k) => `rgb(${rgb.map(v => Math.round(Math.min(255, Math.max(0, v * k)))).join(',')})`;
-  const hash = s => { let v = 0; for (const ch of String(s || '')) v = (v * 31 + ch.charCodeAt(0)) | 0; return Math.abs(v); };
-  // 方向光（左上前方）+ 辅助补光，计算每个面的真实明暗
-  const LIGHT = [-0.45, 0.92, 0.72], FILL = [0.72, 0.18, 0.35];
-  const FACE_NORMALS = { front: [0, 0, 1], top: [0, 1, 0], right: [1, 0, 0], left: [-1, 0, 0], bottom: [0, -1, 0] };
-  const lightK = dir => {
-    const n = FACE_NORMALS[dir] || FACE_NORMALS.front;
-    const dl = n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2];
-    const df = n[0] * FILL[0] + n[1] * FILL[1] + n[2] * FILL[2];
-    return Math.max(0.62, Math.min(1.14, 0.60 + 0.42 * Math.max(0, dl) + 0.10 * Math.max(0, df)));
-  };
-  const pushBox = (x, y, z, bw, bh, bd, rgb, opts = {}) => {
-    const x0 = x - bw / 2, x1 = x + bw / 2, y0 = y - bh / 2, y1 = y + bh / 2, z0 = z - bd / 2, z1 = z + bd / 2;
-    let rot = null;
-    if (opts.rotY) {
-      const a = opts.rotY.angle, ca = Math.cos(a), sa = Math.sin(a), px = opts.rotY.px, pz = opts.rotY.pz;
-      rot = q => { const dx = q[0] - px, dz = q[2] - pz; return [px + dx * ca - dz * sa, q[1], pz + dx * sa + dz * ca]; };
-    }
-    const T = rot || (q => q);
-    const faceList = [
-      { pts: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], dir: 'front' },
-      { pts: [[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]], dir: 'top' },
-      { pts: [[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]], dir: 'right' },
-      { pts: [[x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[x0,y0,z1]], dir: 'left' },
-      { pts: [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], dir: 'bottom' }
-    ];
-    for (const f of faceList) {
-      if (state.view === 'front' && f.dir !== 'front') continue;
-      const pr = f.pts.map(q => P(...T(q)));
-      faces.push({ pr, depth: pr.reduce((s, q) => s + q[2], 0) / 4,
-        fill: shade(rgb, lightK(f.dir)), p: opts.p || null, dir: f.dir,
-        hl: !!opts.hl, item: !!opts.item, stroke: opts.stroke, detail: opts.detail || '' });
-    }
-  };
-  for (const p of parts) {
-    let x = p.x, y = p.y, z = p.z;
-    if (state.view === 'explode') {
-      const bay = Math.round((x + W / 2) / (W / Math.max(1, cur.design.bays || 2)));
-      x += (bay - (cur.design.bays - 1) / 2) * 130;
-      z += (y / H) * 160;
-    }
-    const isDesk = p.name === '桌板', isDoor = p.name === '柜门' || p.name === '衣柜门';
-    const isDrawer = p.name === '抽屉面板';
-    const base = isDesk ? [pal.dark[0] * .80, pal.dark[1] * .74, pal.dark[2] * .68] :
-      isDoor || isDrawer ? [pal.face[0] * .95, pal.face[1] * .95, pal.face[2] * .94] :
-      p.name === '背板' ? [pal.dark[0] * .92, pal.dark[1] * .92, pal.dark[2] * .92] :
-      p.name === '挂衣杆' ? [172, 178, 182] : pal.face;
-    let rotY = null;
-    if (isDoor && state.doorOpen && state.view !== 'explode' && state.assemblyStep < 0) {
-      const hingeLeft = hash(p.id) % 2 === 0;
-      rotY = { angle: hingeLeft ? state.doorOpen : -state.doorOpen,
-        px: hingeLeft ? x - p.w / 2 : x + p.w / 2, pz: D / 2 };
-    }
-    pushBox(x, y, z, p.w, p.h, p.d, base, {
-      p, hl: highlight?.has(p.id), rotY,
-      stroke: isDesk ? 'rgba(88,60,32,.65)' : null,
-      detail: isDoor || isDrawer ? 'panel' : ''
-    });
-  }
-
-  if (sceneActive && deskPart && deskBay >= 0) {
-    const bx = bayCenter(deskBay), left = bx - clear / 2, right = bx + clear / 2;
-    const knee = [P(left + 24, 0, -D / 2 + 8), P(right - 24, 0, -D / 2 + 8),
-      P(right - 24, deskY - deskPart.h, -D / 2 + 8), P(left + 24, deskY - deskPart.h, -D / 2 + 8)];
-    ctx.fillStyle = 'rgba(74,150,112,.08)'; ctx.strokeStyle = 'rgba(74,150,112,.65)';
-    ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2;
-    ctx.beginPath(); knee.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
-    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
-    const kp = P(bx, Math.min(300, deskY * .42), -D / 2 + 10);
-    ctx.fillStyle = '#4c8067'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('腿部活动空间', kp[0], kp[1]); ctx.textAlign = 'left';
-
-    const chairZ = D / 2 + 255, seatY = Math.max(420, Math.round(deskY * .6));
-    const chairRgb = [128, 140, 146], legRgb = [92, 100, 106];
-    pushBox(bx, seatY, chairZ, 400, 40, 380, chairRgb, { item: true });
-    pushBox(bx, seatY + 165, chairZ + 170, 380, 290, 34, chairRgb, { item: true });
-    for (const dx of [-180, 180]) for (const dz of [-165, 165])
-      pushBox(bx + dx, seatY / 2 - 10, chairZ + dz, 36, Math.max(100, seatY - 20), 36, legRgb, { item: true });
-  }
-
-  const ITEM_RGB = {
-    book: [176, 86, 72], laptop: [68, 78, 90], monitor: [56, 64, 74], desktop: [80, 86, 92],
-    box: [194, 168, 130], printer: [222, 222, 216], plant: [88, 146, 96], file: [96, 124, 142],
-    figure: [206, 138, 120], keyboard: [88, 94, 102]
-  };
-  const BOOK_COLORS = [[176,86,72],[96,126,148],[196,152,88],[104,138,112],[142,108,140]];
-  if (sceneActive && cur.storagePlan?.placements?.length) {
-    const zFront = D / 2 - (design?.backPanel ? 6 : 0);
-    const occupied = new Map();
-    for (const place of cur.storagePlan.placements) {
-      const slots = place.slots?.length ? place.slots :
-        (place.ok ? [{ bay: place.bay, shelfY: place.shelfY, count: place.assigned }] : []);
-      for (const slot of slots) {
-        if (!place.ok || slot.count <= 0) continue;
-        const key = `${slot.bay}/${Math.round(slot.shelfY)}`;
-        let x = occupied.get(key) ?? (bayCenter(slot.bay) - clear / 2 + 28);
-        const limitX = bayCenter(slot.bay) + clear / 2 - 24;
-        const spec = ITEM_CATALOG[place.kind] || { w: 200, h: 200, d: 180 };
-        const rgb = ITEM_RGB[place.kind] || [150, 150, 150];
-        const baseY = slot.shelfY;
-        if (place.kind === 'book') {
-          const unitW = Math.max(22, Math.min(spec.w, spec.d));
-          const fit = Math.max(0, Math.min(slot.count, Math.floor((limitX - x) / (unitW + 1))));
-          for (let k = 0; k < fit; k++) {
-            pushBox(x + unitW / 2, baseY + spec.h / 2, zFront - 92, unitW, spec.h, 150, BOOK_COLORS[k % BOOK_COLORS.length], { item: true });
-            x += unitW + 1;
-          }
-        } else {
-          const span = Math.min(spec.w, clear - 56);
-          if (span < 60) continue;
-          const z = zFront - 25 - Math.min(spec.d, 320) / 2;
-          const fit = Math.max(0, Math.min(slot.count, Math.max(1, Math.floor((limitX - x) / (span + 20)))));
-          for (let k = 0; k < fit; k++) {
-            const cx = x + span / 2;
-            if (place.kind === 'laptop') {
-              pushBox(cx, baseY + 9, z + 40, 360, 18, 240, rgb, { item: true });
-              pushBox(cx, baseY + 125, z - 80, 360, 230, 12, rgb, { item: true, stroke: 'rgba(210,225,235,.55)' });
-            } else if (place.kind === 'monitor') {
-              pushBox(cx, baseY + 55, z - 60, 70, 110, 60, rgb, { item: true });
-              pushBox(cx, baseY + 290, z - 60, Math.min(610, span), 360, 24, rgb, { item: true, stroke: 'rgba(190,215,230,.5)' });
-            } else if (place.kind === 'plant') {
-              pushBox(cx, baseY + 85, z, 170, 170, 170, [174,126,92], { item: true });
-              pushBox(cx, baseY + 265, z, 200, 200, 200, rgb, { item: true });
-            } else {
-              pushBox(cx, baseY + spec.h / 2, z, span, spec.h, Math.min(spec.d, 320), rgb, { item: true });
-            }
-            x += span + 20;
-          }
-        }
-        occupied.set(key, x + 16);
-      }
-    }
-  } else if (sceneActive && deskPart && deskBay >= 0 && !cur.storagePlan) {
-    const zFront = D / 2 - (design?.backPanel ? 6 : 0);
-    pushBox(bayCenter(deskBay), deskY + 9, zFront - 160, 360, 18, 240, [68, 78, 90], { item: true });
-    pushBox(bayCenter(deskBay), deskY + 125, zFront - 280, 360, 230, 12, [68, 78, 90], { item: true });
-  }
-
-  // 画家算法：先画远面（z2 小），后画近面（z2 大），否则背板会盖住前层板
-  faces.sort((a, b) => a.depth - b.depth);
-  for (const f of faces) {
-    ctx.beginPath(); f.pr.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
-    ctx.fillStyle = f.hl ? '#e8b96b' : f.fill; ctx.fill();
-    ctx.strokeStyle = f.hl ? '#9b6224' : (f.stroke || (f.item ? 'rgba(45,55,60,.34)' : 'rgba(70,58,44,.30)'));
-    ctx.lineWidth = f.hl ? 1.5 : .7; ctx.stroke();
-    if (!f.item && f.p && state.view !== 'front' && !f.hl) {
-      const seed = hash(f.p.id + f.dir);
-      const a = f.pr[0], b = f.pr[1], d = f.pr[3], c2 = f.pr[2];
-      const bw = Math.hypot(b[0] - a[0], b[1] - a[1]), bh = Math.hypot(d[0] - a[0], d[1] - a[1]);
-      if (bw > 8 && bh > 4) {
-        ctx.save(); ctx.clip();
-        const vertical = f.p.h > f.p.w * 2.2 && f.dir === 'front';
-        const span = vertical ? bw : bh;
-        const lines = Math.min(18, Math.max(4, Math.round(span / 9)));
-        ctx.strokeStyle = `rgba(${pal.grain.join(',')},.13)`; ctx.lineWidth = .55;
-        for (let k = 0; k < lines; k++) {
-          const pos = (k + .35 + ((seed >> k) & 7) / 24) / lines;
-          const wobble = Math.sin(seed * .13 + k * 1.7) * .012;
-          ctx.beginPath();
-          for (let s = 0; s <= 8; s++) {
-            const u = s / 8, shift = Math.max(0, Math.min(1, pos + wobble * Math.sin(u * Math.PI)));
-            const px = vertical ? a[0] + (b[0] - a[0]) * shift + (d[0] - a[0]) * u : a[0] + (b[0] - a[0]) * u + (d[0] - a[0]) * shift;
-            const py = vertical ? a[1] + (b[1] - a[1]) * shift + (d[1] - a[1]) * u : a[1] + (b[1] - a[1]) * u + (d[1] - a[1]) * shift;
-            s ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-          }
-          ctx.stroke();
-        }
-        // 前缘封边高光与接缝阴影
-        if (f.dir === 'front' && bh < 22) {
-          ctx.strokeStyle = 'rgba(255,250,238,.52)'; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(a[0], a[1] + 1); ctx.lineTo(b[0], b[1] + 1); ctx.stroke();
-          ctx.strokeStyle = 'rgba(80,58,36,.28)'; ctx.lineWidth = .8;
-          ctx.beginPath(); ctx.moveTo(d[0], d[1] - 1); ctx.lineTo(c2[0], c2[1] - 1); ctx.stroke();
-        }
-        // 柜门/抽屉面板凹框造型线
-        if (f.detail === 'panel' && bw > 40 && bh > 40) {
-          const lerp = (q1, q2, u) => [q1[0] + (q2[0] - q1[0]) * u, q1[1] + (q2[1] - q1[1]) * u];
-          const i0 = .12, i1 = .88;
-          const p0 = lerp(lerp(a, b, i0), lerp(d, c2, i0), i0);
-          const p1 = lerp(lerp(a, b, i1), lerp(d, c2, i1), i0);
-          const p2 = lerp(lerp(a, b, i1), lerp(d, c2, i1), i1);
-          const p3 = lerp(lerp(a, b, i0), lerp(d, c2, i0), i1);
-          ctx.strokeStyle = 'rgba(90,64,38,.30)'; ctx.lineWidth = 1;
-          ctx.beginPath(); [p0, p1, p2, p3].forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
-          ctx.closePath(); ctx.stroke();
-        }
-        ctx.restore();
-      }
-    }
-  }
-
-  // 五金与螺丝：按真实连接件坐标绘制三合一偏心轮、自攻螺丝、铰链、滑轨，
-  // 以及层板托销与柜门/抽屉拉手（32mm 系统孔位透视）
-  if (state.showHardware && state.assemblyStep < 0 && state.view !== 'explode') {
-    const frontLimit = D / 2 - 75;
-    const hwList = (cur.connectors?.connectors || []).filter(c => c.z >= frontLimit || c.type === '铰链' || c.type === '滑轨');
-    const dot = (x, y, z, kind) => {
-      const q = P(x, y, z);
-      const r = Math.max(1.7, Math.min(4.0, 10 * scale * (1 + q[2] / 9000)));
-      ctx.save();
-      ctx.fillStyle = 'rgba(35,40,44,.45)'; ctx.beginPath(); ctx.arc(q[0] + .5, q[1] + .6, r + .4, 0, Math.PI * 2); ctx.fill();
-      if (kind === '三合一连接件') {
-        ctx.fillStyle = '#cbd2d6'; ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#5b666c'; ctx.lineWidth = .7; ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(q[0] - r * .55, q[1]); ctx.lineTo(q[0] + r * .55, q[1]); ctx.stroke();
-      } else if (kind === '铰链') {
-        ctx.fillStyle = '#9aa6ad'; ctx.fillRect(q[0] - r, q[1] - r * 1.3, r * 2, r * 2.6);
-        ctx.fillStyle = '#eef2f3'; ctx.beginPath(); ctx.arc(q[0], q[1], r * .5, 0, Math.PI * 2); ctx.fill();
-      } else if (kind === '滑轨') {
-        ctx.fillStyle = '#a6b0b5'; ctx.fillRect(q[0] - r * 1.4, q[1] - r * .4, r * 2.8, r * .8);
-      } else {
-        ctx.fillStyle = '#bcc4c8'; ctx.beginPath(); ctx.arc(q[0], q[1], r * .8, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#4a5458'; ctx.lineWidth = .65;
-        ctx.beginPath();
-        ctx.moveTo(q[0] - r * .42, q[1] - r * .42); ctx.lineTo(q[0] + r * .42, q[1] + r * .42);
-        ctx.moveTo(q[0] + r * .42, q[1] - r * .42); ctx.lineTo(q[0] - r * .42, q[1] + r * .42);
-        ctx.stroke();
-      }
-      ctx.restore();
-    };
-    for (const c of hwList) dot(c.x, c.y, c.z, c.type);
-    for (const p of cur.parts) {
-      if (p.name !== '层板' && p.name !== '桌板') continue;
-      const py = p.y - p.h / 2 - 5;
-      dot(p.x - p.w / 2 - t / 2, py, D / 2 - 1, '自攻螺丝');
-      dot(p.x + p.w / 2 + t / 2, py, D / 2 - 1, '自攻螺丝');
-    }
-    for (const p of cur.parts) {
-      const isDoor = p.name === '柜门' || p.name === '衣柜门', isDrawer = p.name === '抽屉面板';
-      if (!isDoor && !isDrawer) continue;
-      let hx = p.x, hy = p.y, hz = p.z + p.d / 2 + 14;
-      if (isDoor && state.doorOpen && state.view !== 'explode') {
-        const hingeLeft = hash(p.id) % 2 === 0;
-        const angle = hingeLeft ? state.doorOpen : -state.doorOpen;
-        const px = hingeLeft ? p.x - p.w / 2 : p.x + p.w / 2, pz = D / 2;
-        const bx = hingeLeft ? p.x + p.w / 2 - 75 : p.x - p.w / 2 + 75, bz = p.z + p.d / 2 + 14;
-        const bdx = bx - px, bdz = bz - pz, ca = Math.cos(angle), sa = Math.sin(angle);
-        hx = px + bdx * ca - bdz * sa; hz = pz + bdx * sa + bdz * ca;
-      }
-      const half = isDrawer ? 78 : 6;
-      const a = P(hx - half, hy, hz), b = P(hx + half, hy, hz);
-      ctx.strokeStyle = 'rgba(48,56,62,.65)'; ctx.lineWidth = Math.max(2.2, 5.5 * scale); ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-      ctx.strokeStyle = '#dde4e7'; ctx.lineWidth = Math.max(1.1, 3 * scale);
-      ctx.beginPath(); ctx.moveTo(a[0], a[1] - .6); ctx.lineTo(b[0], b[1] - .6); ctx.stroke();
-      ctx.lineCap = 'butt';
-    }
-  }
-  if (sceneActive && deskPart && deskBay >= 0) {
-    const anchor = P(bayCenter(deskBay) + clear / 2, deskY, D / 2);
-    const tag = P(W / 2 + 120, deskY + 90, D / 2 + 40);
-    const txt = `书桌区 · ${Math.round(deskY)}mm`;
-    ctx.strokeStyle = 'rgba(45,106,80,.75)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(anchor[0], anchor[1]); ctx.lineTo(tag[0], tag[1]); ctx.stroke();
-    ctx.font = 'bold 10.5px sans-serif';
-    const tw = ctx.measureText(txt).width + 14;
-    ctx.fillStyle = 'rgba(45,106,80,.92)';
-    ctx.beginPath(); ctx.roundRect(tag[0], tag[1] - 12, tw, 20, 10); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(txt, tag[0] + tw / 2, tag[1] + 2);
-    ctx.textAlign = 'left';
-  }
-
-  if (state.showDims) {
-    const d1 = P(-W / 2, H + 90, 0), d2 = P(W / 2, H + 90, 0), d3 = P(-W / 2 - 140, 0, 0), d4 = P(-W / 2 - 140, H, 0);
-    const line = (a, b, text) => {
-      ctx.strokeStyle = '#6f8278'; ctx.fillStyle = '#4b6156'; ctx.lineWidth = 1; ctx.font = '11px sans-serif';
-      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-      ctx.fillText(text, (a[0] + b[0]) / 2 - 22, (a[1] + b[1]) / 2 - 5);
-    };
-    line(d1, d2, W + ' mm'); line(d3, d4, H + ' mm');
-    const desk = cur.parts.find(p => p.name === '桌板');
-    if (desk) {
-      const dd = P(-W / 2 - 65, desk.y + desk.h / 2, 0);
-      ctx.fillStyle = '#2d6a50'; ctx.font = 'bold 10.5px sans-serif';
-      ctx.fillText(`桌面 ${Math.round(desk.y + desk.h / 2)}mm`, dd[0] - 65, dd[1]);
-    }
-  }
+  drawViewport($('model'), state, state.current,
+    state.mode === 'v3' ? state.req : state.classic.req,
+    FINISHES[state.finish] || FINISHES['原木']);
 }
-
 /* ---------- 运行与事件 ---------- */
 function run() {
   state.logs = [];
@@ -3342,6 +3834,8 @@ function bind() {
   $('showHardware').onchange = e => { state.showHardware = e.target.checked; renderHardwareLegend(); draw(); };
   $('showHuman').onchange = e => { state.showHuman = e.target.checked; draw(); };
   $('showDims').onchange = e => { state.showDims = e.target.checked; draw(); };
+  $('doorOpen').oninput = e => { state.doorOpen = Number(e.target.value); draw(); };
+  $('drawerOpen').oninput = e => { state.drawerOpen = Number(e.target.value); draw(); };
   $('zoomIn').onclick = () => { state.zoom = Math.min(2.2, state.zoom * 1.15); draw(); };
   $('zoomOut').onclick = () => { state.zoom = Math.max(0.55, state.zoom / 1.15); draw(); };
   $('deliverTabs').querySelectorAll('button').forEach(b => b.onclick = () => {
