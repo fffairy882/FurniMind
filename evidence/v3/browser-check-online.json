@@ -37,6 +37,16 @@
       "value": true
     },
     {
+      "name": "scene toggle renders desk + items",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "scene toggle switches off",
+      "ok": true,
+      "value": true
+    },
+    {
       "name": "assembly steps rendered",
       "ok": true,
       "value": true
@@ -88,5 +98,5 @@
     }
   ],
   "exceptions": [],
-  "at": "2026-12-22T17:44:43.257Z"
+  "at": "2026-12-22T17:59:58.912Z"
 }
