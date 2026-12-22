@@ -101,6 +101,6 @@ await check('return to v3 mode', `document.querySelectorAll('.layout-card').leng
 
 console.log('JS_EXCEPTIONS:', exceptions.length ? exceptions.join(' | ') : 'none');
 const failed = checks.filter(c => !c.ok);
-writeFileSync(join(evidence, 'browser-check.json'), JSON.stringify({ checks, exceptions, at: new Date().toISOString() }, null, 2));
+writeFileSync(join(evidence, 'browser-check.json'), JSON.stringify({ url, checks, exceptions, at: new Date().toISOString() }, null, 2));
 ws.close(); proc.kill();
 if (failed.length || exceptions.length) process.exitCode = 1;

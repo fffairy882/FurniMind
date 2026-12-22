@@ -1,0 +1,92 @@
+{
+  "url": "https://fffairy882.github.io/FurniMind/",
+  "checks": [
+    {
+      "name": "initial 3 layouts",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "parsed facts 165cm/730mm/30本",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "metrics computed",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "storage allocation 30/30",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "nesting SVG rendered",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "verification checks rendered",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "canvas drawn",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "assembly steps rendered",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "assembly step highlights in 3D",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "connector table rendered",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "10 export buttons",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "all 10 exports execute without error",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "switch layout updates model",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "explode view active",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "conflict diagnosis shown",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "classic mode 3 candidates",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "return to v3 mode",
+      "ok": true,
+      "value": true
+    }
+  ],
+  "exceptions": [],
+  "at": "2026-12-22T17:44:43.257Z"
+}
