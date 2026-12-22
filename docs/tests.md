@@ -3,10 +3,10 @@
 ## 自动化命令
 
 ```bash
-node --test                   # 22 项单元与集成测试
+node --test                   # 23 项单元与集成测试
 node examples/generate.mjs    # 1.0 五份默认样例复现
 node examples/generate-v3.mjs # V3 十三份真实工程样例复现
-node tests/browser-check.mjs  # Chrome headless 端到端 19 项检查与真实截图
+node tests/browser-check.mjs  # Chrome headless 端到端 20 项检查与真实截图
 ```
 
 ## 1.0 基线（4 项）
@@ -21,7 +21,7 @@ node tests/browser-check.mjs  # Chrome headless 端到端 19 项检查与真实�
 
 ## 端到端浏览器检查（`tests/browser-check.mjs`）
 
-以真实 Chrome headless 打开 `离线设计工作台.html`，通过 CDP 检查 19 项：三布局渲染、165cm/730mm/30本书解析、净料与制造成本/利用率/桌面高显示、真实物品分配 30/30、排料 SVG、验证清单、Canvas 绘制、物品与场景开关、装配步骤与三维高亮、连接件表、10 个导出按钮全部可点击执行、切换方案、爆炸图、300 元冲突诊断、经典 1.0 模式往返；并断言无 JS 异常。截图与 JSON 报告保存在 `evidence/v3/`。
+以真实 Chrome headless 打开 `离线设计工作台.html`，通过 CDP 检查 20 项：三布局渲染、165cm/730mm/30本书解析、净料与制造成本/利用率/桌面高显示、真实物品分配 30/30、排料 SVG、验证清单、Canvas 绘制、物品与场景/五金螺丝开关、抽屉滑轨五金、装配步骤与三维高亮、连接件表、10 个导出按钮全部可点击执行、切换方案、爆炸图、300 元冲突诊断、经典 1.0 模式往返；并断言无 JS 异常。截图与 JSON 报告保存在 `evidence/v3/`。
 
 ## 手动演示路径
 

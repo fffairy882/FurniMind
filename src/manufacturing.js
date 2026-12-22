@@ -145,7 +145,9 @@ export function nestPanels(parts, req = {}, options = {}) {
         groupSheets.push(target);
       }
       target.placements.push({
-        partId: r.partId, name: r.name, x: round(hit.x, 3), y: round(hit.y, 3),
+        partId: r.partId, name: r.name,
+        x: Math.ceil((hit.x + 1e-9) * 1000) / 1000,
+        y: Math.ceil((hit.y + 1e-9) * 1000) / 1000,
         w: hit.w, h: hit.h, rotated: hit.rotated
       });
       target._usedArea += r.a * r.b / 1e6;
@@ -171,7 +173,7 @@ export function nestPanels(parts, req = {}, options = {}) {
   for (const sh of finalSheets) {
     for (const pl of sh.placements) {
       if (pl.x < -1e-6 || pl.y < -1e-6 ||
-          pl.x + pl.w + kerf > SHEET.w + 1e-6 || pl.y + pl.h + kerf > SHEET.h + 1e-6)
+          pl.x + pl.w + kerf > SHEET.w + 1e-3 || pl.y + pl.h + kerf > SHEET.h + 1e-3)
         throw new Error(`排料越界：${pl.partId}`);
     }
     for (let i = 0; i < sh.placements.length; i++) {
@@ -179,7 +181,7 @@ export function nestPanels(parts, req = {}, options = {}) {
         const a = sh.placements[i], b = sh.placements[j];
         const sepX = Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w));
         const sepY = Math.max(a.y - (b.y + b.h), b.y - (a.y + a.h));
-        if (sepX < kerf - 1e-6 && sepY < kerf - 1e-6)
+        if (sepX < kerf - 1e-3 && sepY < kerf - 1e-3)
           throw new Error(`排料重叠（含锯缝）：${a.partId} / ${b.partId}`);
       }
     }

@@ -215,7 +215,11 @@ export function evaluateCustom(req, design, context = {}) {
     edgeLength += 2 * (a + b) / 1000; // 最大面四边封边长度 (m)
   }
   const horizontalCount = parts.filter(p => HORIZONTAL.has(p.name)).length;
-  const hardware = horizontalCount * 5 + (design.bays + 1) * 4 + (design.deskBay >= 0 ? 28 : 0);
+  const doorLeaves = parts.filter(p => p.name === '柜门' || p.name === '衣柜门').length;
+  const drawerFronts = parts.filter(p => p.name === '抽屉面板').length;
+  const rodCount = parts.filter(p => p.name === '挂衣杆').length;
+  const hardware = horizontalCount * 5 + (design.bays + 1) * 4 + (design.deskBay >= 0 ? 28 : 0)
+    + doorLeaves * 36 + drawerFronts * 38 + rodCount * 10;
   const cost = round(materialCost + hardware, 2);
   // 跨模块评审修复（V3-CR-02）：制造成本与材料利用率统一取自 T08 真实排料/连接件/装配计算，
   // 避免近似估算与工程导出不一致。
@@ -340,6 +344,11 @@ export function verifySolution(req, design, context = {}) {
 
 // ---------------- 形态模板与确定性局部搜索 ----------------
 
+const moduleSummary = d => (d.modules || []).map(m => ({
+  door: '柜门', drawer: `${m.shelves ?? 3}层抽屉`, wardrobe: '衣柜', tv: '电视位',
+  desk: '书桌位', open: '开放格'
+}[m.type] || m.type)).join('+');
+
 const LAYOUT_SPECS = [
   {
     id: 'v3-balanced', layout: 'balanced', name: '均衡工作型',
@@ -359,9 +368,9 @@ const LAYOUT_SPECS = [
         + (d.material === preset.material ? 16 : d.material === 'bamboo' ? 10 : d.material === 'plywood' ? 4 : -10);
     },
     describe: (d, m, sp) =>
-      `${d.bays} 格均衡布局，书桌位于第 ${d.deskBay + 1} 格，两侧层板均衡分布（${d.shelves.join('/')}），`
+      `${d.bays} 格均衡布局（${moduleSummary(d)}），书桌位于第 ${d.deskBay + 1} 格，层板分布 ${d.shelves.join('/')}，`
       + `${d.material} ${d.thickness}mm${d.backPanel ? ' 含背板' : ' 开放式背板'}；`
-      + `兼顾工作、展示与收纳，物品 ${sp.placements.filter(p => p.ok).length}/${sp.placements.length} 类全部落位。`
+      + `兼顾工作、展示与封闭收纳，物品 ${sp.placements.filter(p => p.ok).length}/${sp.placements.length} 类全部落位。`
   },
   {
     id: 'v3-studio', layout: 'studio', name: '开放展示型',
@@ -381,7 +390,7 @@ const LAYOUT_SPECS = [
         + (d.material === preset.material ? 6 : 0);
     },
     describe: (d, m, sp) =>
-      `${d.bays} 格开放展示布局，书桌置于左侧第 ${d.deskBay + 1} 格形成宽工作区，`
+      `${d.bays} 格开放展示布局（${moduleSummary(d)}），书桌置于左侧第 ${d.deskBay + 1} 格形成宽工作区，`
       + `其余格层板密集用于陈列（${d.shelves.join('/')}），${d.thickness}mm ${d.material} 无背板通透设计，`
       + `便于展示与拿取；材料利用率 ${m.materialUtilization}%，成本 ¥${m.cost}。`
   },
@@ -401,9 +410,9 @@ const LAYOUT_SPECS = [
         + (d.material === preset.material ? 4 : 0);
     },
     describe: (d, m, sp) =>
-      `${d.bays} 格收纳强化布局，书桌靠右第 ${d.deskBay + 1} 格，其余格以高密度层板与全背板构成封闭储物墙`
+      `${d.bays} 格收纳强化布局（${moduleSummary(d)}），书桌靠右第 ${d.deskBay + 1} 格，其余格以高密度层板与全背板构成封闭储物墙`
       + `（${d.shelves.join('/')}），${d.thickness}mm ${d.material} 承载更强，结构评分 ${m.structuralScore}；`
-      + `可在此结构上加装柜门与抽屉模块。`
+      + `柜门/抽屉按真实相邻板件生成铰链与滑轨连接。`
   }
 ];
 
@@ -430,6 +439,7 @@ function neighborsOf(design, req) {
   const add = patch => {
     const d = { ...design, ...patch, shelves: [...(patch.shelves ?? design.shelves)] };
     if (d.deskBay >= d.bays) d.deskBay = d.bays - 1;
+    if (d.modules && d.modules.length !== d.bays) d.modules = undefined;
     out.push(d);
   };
   for (const delta of [-1, 1]) {
@@ -534,7 +544,30 @@ function diagnose(req, design, metrics, storagePlan, structural, ergo) {
 }
 
 function geneKey(design) {
-  return JSON.stringify([design.bays, design.deskBay, design.shelves, design.thickness, design.material, design.backPanel]);
+  return JSON.stringify([design.bays, design.deskBay, design.shelves, design.thickness, design.material, design.backPanel,
+    (design.modules || []).map(m => m.type).join(',')]);
+}
+
+/** 按布局形态把真实封闭柜模块（柜门/抽屉）装配到非桌位分格。 */
+function assignModules(layout, design, req) {
+  const mods = Array.from({ length: design.bays }, (_, i) => ({
+    type: i === design.deskBay ? 'desk' : 'open',
+    shelves: design.shelves[i]
+  }));
+  if (layout === 'balanced' || layout === 'storage-wall') {
+    const first = mods.findIndex(m => m.type === 'open');
+    if (first >= 0) {
+      const useDrawer = layout === 'storage-wall' && (req.budget ?? 0) >= 2400;
+      mods[first] = useDrawer
+        ? { type: 'drawer', shelves: 3 }
+        : { type: 'door', shelves: mods[first].shelves };
+    }
+    if (layout === 'storage-wall') {
+      const second = mods.findIndex((m, i) => i !== first && m.type === 'open');
+      if (second >= 0) mods[second] = { type: 'door', shelves: mods[second].shelves };
+    }
+  }
+  return mods;
 }
 
 /**
@@ -587,7 +620,10 @@ export function generateLayouts(req) {
   for (let idx = 0; idx < LAYOUT_SPECS.length; idx++) {
     const spec = LAYOUT_SPECS[idx];
     const finish = palette[idx];
-    const normalize = d => ({ ...d, shelves: [...d.shelves], layout: spec.layout, finish, deskHeight: targetDeskHeight });
+    const normalize = d => {
+      const base = { ...d, shelves: [...d.shelves], layout: spec.layout, finish, deskHeight: targetDeskHeight };
+      return { ...base, modules: assignModules(spec.layout, base, req) };
+    };
     const starts = [normalize(templateDesign(req, spec, ergo)), ...seeds.map(normalize)];
     const pool = new Map();
     for (const start of starts) {

@@ -67,7 +67,11 @@ test('示例需求生成 3 个布局与外观明显不同的方案，真实板�
   const materialCost = p.parts.reduce((sum, part) => sum + panelArea(part) *
     MATERIALS[part.material].price * (part.name === '背板' ? 0.45 : t / 18), 0);
   const horizontals = p.parts.filter(x => ['底板', '顶板', '层板', '桌板'].includes(x.name)).length;
-  const hardware = horizontals * 5 + (p.design.bays + 1) * 4 + (p.design.deskBay >= 0 ? 28 : 0);
+  const doorLeaves = p.parts.filter(x => x.name === '柜门' || x.name === '衣柜门').length;
+  const drawerFronts = p.parts.filter(x => x.name === '抽屉面板').length;
+  const rods = p.parts.filter(x => x.name === '挂衣杆').length;
+  const hardware = horizontals * 5 + (p.design.bays + 1) * 4 + (p.design.deskBay >= 0 ? 28 : 0)
+    + doorLeaves * 36 + drawerFronts * 38 + rods * 10;
   assert.ok(Math.abs(p.metrics.cost - (materialCost + hardware)) < 0.01);
   const nesting = approximateNesting(p.parts);
   assert.equal(nesting.utilization, p.metrics.materialUtilization);
@@ -153,6 +157,24 @@ test('无可行解场景：预算 300 元返回冲突诊断与可修复建议', 
   const suggested = Number(plans[0].suggestions.find(s => s.includes('预算提高至')).match(/\d+/)[0]);
   assert.ok(suggested > 300 && suggested <= 2000);
   assert.equal(verifySolution(req, plans[0].design, { parts: plans[0].parts }).pass, false);
+});
+
+test('高预算真实生成柜门与抽屉模块，滑轨连接件与排料硬校验联动', async () => {
+  const req = { ...baseReq(), budget: 2600 };
+  const plans = generateLayouts(req);
+  const drawerPlan = plans.find(p => (p.design.modules || []).some(m => m.type === 'drawer'));
+  const doorPlan = plans.find(p => (p.design.modules || []).some(m => m.type === 'door'));
+  assert.ok(drawerPlan, '高预算应生成含抽屉模块的方案');
+  assert.ok(doorPlan, '应生成含柜门模块的方案');
+  assert.equal(drawerPlan.feasible, true);
+  assert.equal(partsOverlap(drawerPlan.parts), null);
+  assert.ok(drawerPlan.parts.some(p => p.name === '抽屉面板'));
+  const { nestPanels, planConnectors } = await import('../src/manufacturing.js');
+  const nest = nestPanels(drawerPlan.parts, req);
+  assert.equal(nest.unplaced.length, 0);
+  const con = planConnectors(drawerPlan.parts, drawerPlan.design, req);
+  assert.ok((con.summary.byType['滑轨'] || 0) > 0, '抽屉必须生成真实滑轨连接件');
+  assert.ok((doorPlan.design.modules || []).some(m => m.type === 'door'));
 });
 
 test('verifySolution 汇总结构/收纳/人体工学/预算四阶段并评分', () => {

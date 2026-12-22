@@ -125,6 +125,7 @@
             <button type="button" data-finish="工业">工业</button>
           </div>
           <label class="tool-check"><input type="checkbox" id="showScene" checked> 物品与场景</label>
+          <label class="tool-check"><input type="checkbox" id="showHardware" checked> 五金螺丝</label>
           <label class="tool-check"><input type="checkbox" id="showHuman" checked> 人体尺度</label>
           <label class="tool-check"><input type="checkbox" id="showDims" checked> 尺寸标注</label>
         </div>
@@ -132,6 +133,7 @@
           <canvas id="model" tabindex="0" aria-label="家具三维模型，拖动旋转，滚轮缩放"></canvas>
           <div class="view-zoom"><button id="zoomIn" title="放大">＋</button><button id="zoomOut" title="缩小">−</button></div>
           <span class="view-hint">拖动旋转 · 滚轮缩放 · 装配动画可逐步高亮板件</span>
+          <div id="hardwareLegend" class="hardware-legend"></div>
           <div id="assemblyBadge" class="assembly-badge" hidden></div>
         </div>
         <div class="view-footer"><span id="dimensionsSummary">—</span><span id="partSummary">—</span></div>

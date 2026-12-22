@@ -106,6 +106,9 @@ await evalJS(`document.querySelector('[data-mode="classic"]').click()`);
 await check('classic mode 3 candidates', `document.querySelectorAll('.layout-card').length === 3 && document.body.classList.contains('classic')`);
 await evalJS(`document.querySelector('[data-mode="v3"]').click()`);
 await check('return to v3 mode', `document.querySelectorAll('.layout-card').length === 3 && !document.body.classList.contains('classic')`);
+await evalJS(`document.querySelector('[data-view="iso"]').click(); document.querySelector('[data-example="tall"]').click(); document.getElementById('run').click(); document.querySelectorAll('.layout-card')[2].click()`);
+await check('drawer module with slides in hardware legend', `document.getElementById('hardwareLegend').textContent.includes('滑轨')`);
+writeFileSync(join(evidence, '08-scene-drawers.png'), Buffer.from((await evalJS(`document.getElementById('model').toDataURL('image/png').split(',')[1]`)), 'base64'));
 
 console.log('JS_EXCEPTIONS:', exceptions.length ? exceptions.join(' | ') : 'none');
 const failed = checks.filter(c => !c.ok);

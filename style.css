@@ -112,6 +112,9 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:2px 0 6px}
 .view-zoom button{width:28px;height:28px;border:1px solid var(--line);background:var(--surface);border-radius:7px;font-size:15px;line-height:1}
 .view-hint{position:absolute;left:12px;bottom:9px;font-size:10.5px;color:var(--muted);background:rgba(255,254,250,.85);padding:2px 8px;border-radius:6px}
 .assembly-badge{position:absolute;left:12px;top:10px;background:var(--brand);color:#fff;padding:5px 10px;border-radius:8px;font-size:11px;font-weight:600}
+.hardware-legend{position:absolute;right:10px;bottom:9px;max-width:78%;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:10px;color:#4d5b54;background:rgba(255,254,250,.9);border:1px solid rgba(120,132,122,.18);padding:3px 8px;border-radius:6px}
+.hardware-legend b{color:var(--brand);font-weight:700}
+.hardware-legend span{white-space:nowrap}
 .view-footer{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted);margin-top:9px;flex-wrap:wrap}
 .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .metric{background:var(--surface-2);border-radius:9px;padding:9px 10px}

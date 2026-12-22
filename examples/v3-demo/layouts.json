@@ -15,22 +15,32 @@
       "backPanel": true,
       "layout": "balanced",
       "finish": "#D2A96E",
-      "deskHeight": 730
+      "deskHeight": 730,
+      "modules": [
+        {
+          "type": "door",
+          "shelves": 4
+        },
+        {
+          "type": "desk",
+          "shelves": 4
+        }
+      ]
     },
     "metrics": {
-      "cost": 1548.28,
+      "cost": 1865.68,
       "storage": 100,
       "stability": 81.11,
       "ergonomics": 80.56,
       "comfort": 57.22,
-      "materialUtilization": 63.7,
-      "manufacturingCost": 2668.67,
+      "materialUtilization": 64.5,
+      "manufacturingCost": 3545.28,
       "structuralScore": 100,
-      "materialArea": 13.273,
+      "materialArea": 15.371,
       "violations": [],
       "warnings": [
         "2 层高于站立最大取物高 1900mm，建议放置低频物品",
-        "全流程制造成本 ¥2668.67 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）"
+        "全流程制造成本 ¥3545.28 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）"
       ]
     },
     "verification": {
@@ -96,7 +106,7 @@
           "stage": "geometry",
           "name": "板件零重叠",
           "ok": true,
-          "detail": "18 块板件无体积重叠",
+          "detail": "19 块板件无体积重叠",
           "severity": "info"
         },
         {
@@ -131,20 +141,20 @@
           "stage": "budget",
           "name": "预算控制（板件净料+基础五金）",
           "ok": true,
-          "detail": "真实板件成本 ¥1548.28，预算 ¥2000",
+          "detail": "真实板件成本 ¥1865.68，预算 ¥2000",
           "severity": "info"
         },
         {
           "stage": "manufacturing",
           "name": "全流程制造成本（整板+封边+五金+装配）",
           "ok": false,
-          "detail": "¥2668.67（7 张标准板，利用率 63.7%），预算 ¥2000",
+          "detail": "¥3545.28（8 张标准板，利用率 64.5%），预算 ¥2000",
           "severity": "warning"
         }
       ],
-      "score": 75.9
+      "score": 73.6
     },
-    "description": "2 格均衡布局，书桌位于第 2 格，两侧层板均衡分布（4/4），plywood 21mm 含背板；兼顾工作、展示与收纳，物品 2/2 类全部落位。"
+    "description": "2 格均衡布局（柜门+书桌位），书桌位于第 2 格，层板分布 4/4，plywood 21mm 含背板；兼顾工作、展示与封闭收纳，物品 2/2 类全部落位。"
   },
   {
     "id": "v3-studio",
@@ -162,7 +172,17 @@
       "backPanel": false,
       "layout": "studio",
       "deskHeight": 730,
-      "finish": "#E6CFA8"
+      "finish": "#E6CFA8",
+      "modules": [
+        {
+          "type": "desk",
+          "shelves": 1
+        },
+        {
+          "type": "open",
+          "shelves": 5
+        }
+      ]
     },
     "metrics": {
       "cost": 1355.22,
@@ -292,7 +312,7 @@
       ],
       "score": 78.43
     },
-    "description": "2 格开放展示布局，书桌置于左侧第 1 格形成宽工作区，其余格层板密集用于陈列（1/5），18mm bamboo 无背板通透设计，便于展示与拿取；材料利用率 70.6%，成本 ¥1355.22。"
+    "description": "2 格开放展示布局（书桌位+开放格），书桌置于左侧第 1 格形成宽工作区，其余格层板密集用于陈列（1/5），18mm bamboo 无背板通透设计，便于展示与拿取；材料利用率 70.6%，成本 ¥1355.22。"
   },
   {
     "id": "v3-storage-wall",
@@ -310,22 +330,32 @@
       "backPanel": true,
       "layout": "storage-wall",
       "finish": "#B98C55",
-      "deskHeight": 730
+      "deskHeight": 730,
+      "modules": [
+        {
+          "type": "door",
+          "shelves": 2
+        },
+        {
+          "type": "desk",
+          "shelves": 5
+        }
+      ]
     },
     "metrics": {
-      "cost": 1485.71,
+      "cost": 1803.12,
       "storage": 95.34,
       "stability": 81.11,
       "ergonomics": 84.38,
       "comfort": 65.63,
-      "materialUtilization": 71.9,
-      "manufacturingCost": 2246.19,
+      "materialUtilization": 71.7,
+      "manufacturingCost": 3026.08,
       "structuralScore": 100,
-      "materialArea": 12.844,
+      "materialArea": 14.942,
       "violations": [],
       "warnings": [
         "1 层高于站立最大取物高 1900mm，建议放置低频物品",
-        "全流程制造成本 ¥2246.19 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）"
+        "全流程制造成本 ¥3026.08 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）"
       ]
     },
     "verification": {
@@ -391,7 +421,7 @@
           "stage": "geometry",
           "name": "板件零重叠",
           "ok": true,
-          "detail": "17 块板件无体积重叠",
+          "detail": "18 块板件无体积重叠",
           "severity": "info"
         },
         {
@@ -426,19 +456,19 @@
           "stage": "budget",
           "name": "预算控制（板件净料+基础五金）",
           "ok": true,
-          "detail": "真实板件成本 ¥1485.71，预算 ¥2000",
+          "detail": "真实板件成本 ¥1803.12，预算 ¥2000",
           "severity": "info"
         },
         {
           "stage": "manufacturing",
           "name": "全流程制造成本（整板+封边+五金+装配）",
           "ok": false,
-          "detail": "¥2246.19（6 张标准板，利用率 71.9%），预算 ¥2000",
+          "detail": "¥3026.08（7 张标准板，利用率 71.7%），预算 ¥2000",
           "severity": "warning"
         }
       ],
-      "score": 80.14
+      "score": 77.74
     },
-    "description": "2 格收纳强化布局，书桌靠右第 2 格，其余格以高密度层板与全背板构成封闭储物墙（2/5），21mm plywood 承载更强，结构评分 100；可在此结构上加装柜门与抽屉模块。"
+    "description": "2 格收纳强化布局（柜门+书桌位），书桌靠右第 2 格，其余格以高密度层板与全背板构成封闭储物墙（2/5），21mm plywood 承载更强，结构评分 100；柜门/抽屉按真实相邻板件生成铰链与滑轨连接。"
   }
 ]

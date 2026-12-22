@@ -37,10 +37,10 @@ FurniMind 以约束规则、人体工学、真实物品装箱、多目标遗传�
 ```bash
 node server.mjs               # 打开 http://127.0.0.1:4173
 node build-offline.mjs        # 由源码重建双击可运行的 离线设计工作台.html
-node --test                   # 22 项单元与集成测试
+node --test                   # 23 项单元与集成测试
 node examples/generate.mjs    # 复现 1.0 五份默认样例
 node examples/generate-v3.mjs # 复现 V3 十三份真实工程样例
-node tests/browser-check.mjs  # Chrome headless 端到端 19 项检查与截图
+node tests/browser-check.mjs  # Chrome headless 端到端 20 项检查与截图
 ```
 
 1.0 默认需求为 1800 × 2400 × 500 mm、预算 1500 元、权重 40/30/30、种子 42，生成 6 个可行候选，推荐方案 ¥1377.34 / 65.76 分 / 18 块板件，与 `examples/` 和 `03_工程交付样例` 逐字节一致。
@@ -70,7 +70,7 @@ flowchart LR
 | [`src/geometry.js`](src/geometry.js) | 参数化板件、BOM 及 STL/CSV/SVG 输出（支持人体工学桌高与模块扩展） |
 | [`src/app.js`](src/app.js) | 全流程工作台、三维渲染、装配动画、冲突诊断与 10 类下载 |
 | [`build-offline.mjs`](build-offline.mjs) | 模块作用域隔离打包为离线单文件 |
-| [`tests/`](tests/) | 22 项 `node --test` + 19 项浏览器端到端检查（含真实截图） |
+| [`tests/`](tests/) | 23 项 `node --test` + 20 项浏览器端到端检查（含真实截图） |
 | [`examples/v3-demo/`](examples/v3-demo/) | V3 真实案例的 13 份工程交付样例 |
 | [`evidence/v3/`](evidence/v3/) | 真实系统截图与浏览器检查报告 |
 

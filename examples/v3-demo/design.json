@@ -58,35 +58,46 @@
       "需要摆放：书籍 ×30 本（25×210×150 mm，竖放且书脊朝外）"
     ]
   },
-  "selected": "收纳强化型",
+  "selected": "开放展示型",
   "design": {
     "bays": 2,
-    "deskBay": 1,
+    "deskBay": 0,
     "shelves": [
-      2,
+      1,
       5
     ],
-    "thickness": 21,
-    "material": "plywood",
-    "backPanel": true,
-    "layout": "storage-wall",
-    "finish": "#B98C55",
-    "deskHeight": 730
+    "thickness": 18,
+    "material": "bamboo",
+    "backPanel": false,
+    "layout": "studio",
+    "deskHeight": 730,
+    "finish": "#E6CFA8",
+    "modules": [
+      {
+        "type": "desk",
+        "shelves": 1
+      },
+      {
+        "type": "open",
+        "shelves": 5
+      }
+    ]
   },
   "metrics": {
-    "cost": 1485.71,
-    "storage": 95.34,
-    "stability": 81.11,
-    "ergonomics": 84.38,
-    "comfort": 65.63,
-    "materialUtilization": 71.9,
-    "manufacturingCost": 2246.19,
+    "cost": 1355.22,
+    "storage": 86.22,
+    "stability": 64.81,
+    "ergonomics": 82.14,
+    "comfort": 60.71,
+    "materialUtilization": 70.6,
+    "manufacturingCost": 2074.1,
     "structuralScore": 100,
-    "materialArea": 12.844,
+    "materialArea": 8.401,
     "violations": [],
     "warnings": [
       "1 层高于站立最大取物高 1900mm，建议放置低频物品",
-      "全流程制造成本 ¥2246.19 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）"
+      "全流程制造成本 ¥2074.1 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）",
+      "无背板，重物靠墙摆放时建议加装防倾固定点"
     ]
   },
   "verification": {
@@ -96,63 +107,63 @@
         "stage": "structural",
         "name": "层板挠度",
         "ok": true,
-        "detail": "3.291mm，限值 4.343mm；跨度 868.5mm / 板厚 21mm，挠度余量充足",
+        "detail": "4.15mm，限值 4.365mm；跨度 873mm / 板厚 18mm，挠度余量充足",
         "severity": "info"
       },
       {
         "stage": "structural",
         "name": "桌板挠度",
         "ok": true,
-        "detail": "3.291mm，限值 4.343mm；跨度 868.5mm / 板厚 21mm，挠度余量充足",
+        "detail": "4.15mm，限值 4.365mm；跨度 873mm / 板厚 18mm，挠度余量充足",
         "severity": "info"
       },
       {
         "stage": "structural",
         "name": "立板高厚比",
         "ok": true,
-        "detail": "114.3H/t，限值 150H/t；立板长细比在安全范围",
+        "detail": "133.3H/t，限值 150H/t；立板长细比在安全范围",
         "severity": "info"
       },
       {
         "stage": "structural",
         "name": "板材教学跨度",
         "ok": true,
-        "detail": "868.5mm，限值 1050mm；跨度符合板材教学阈值",
+        "detail": "873mm，限值 1000mm；跨度符合板材教学阈值",
         "severity": "info"
       },
       {
         "stage": "structural",
         "name": "桌面净宽",
         "ok": true,
-        "detail": "868.5mm，限值 600mm；桌面宽度满足使用要求",
+        "detail": "873mm，限值 600mm；桌面宽度满足使用要求",
         "severity": "info"
       },
       {
         "stage": "structural",
         "name": "桌面净深",
         "ok": true,
-        "detail": "494mm，限值 400mm；桌面进深满足使用要求",
+        "detail": "500mm，限值 400mm；桌面进深满足使用要求",
         "severity": "info"
       },
       {
         "stage": "structural",
         "name": "层间净高",
         "ok": true,
-        "detail": "253.83mm，限值 220mm；各格层间净高满足取放要求",
+        "detail": "376mm，限值 220mm；各格层间净高满足取放要求",
         "severity": "info"
       },
       {
         "stage": "structural",
         "name": "抗倾覆代理",
         "ok": true,
-        "detail": "0.308ratio，限值 0.24ratio；深高比 0.208，含背板与固定点满足抗倾覆要求",
+        "detail": "0.248ratio，限值 0.24ratio；深高比 0.208，无背板与固定点满足抗倾覆要求",
         "severity": "info"
       },
       {
         "stage": "geometry",
         "name": "板件零重叠",
         "ok": true,
-        "detail": "17 块板件无体积重叠",
+        "detail": "14 块板件无体积重叠",
         "severity": "info"
       },
       {
@@ -179,26 +190,26 @@
       {
         "stage": "ergonomics",
         "name": "舒适取物区覆盖",
-        "ok": true,
-        "detail": "3/8 层位于 660–1350mm",
-        "severity": "info"
+        "ok": false,
+        "detail": "2/7 层位于 660–1350mm",
+        "severity": "warning"
       },
       {
         "stage": "budget",
         "name": "预算控制（板件净料+基础五金）",
         "ok": true,
-        "detail": "真实板件成本 ¥1485.71，预算 ¥2000",
+        "detail": "真实板件成本 ¥1355.22，预算 ¥2000",
         "severity": "info"
       },
       {
         "stage": "manufacturing",
         "name": "全流程制造成本（整板+封边+五金+装配）",
         "ok": false,
-        "detail": "¥2246.19（6 张标准板，利用率 71.9%），预算 ¥2000",
+        "detail": "¥2074.1（4 张标准板，利用率 70.6%），预算 ¥2000",
         "severity": "warning"
       }
     ],
-    "score": 80.14
+    "score": 78.43
   },
   "storagePlan": {
     "placements": [
@@ -209,11 +220,11 @@
         "total": 1,
         "ok": true,
         "reason": "已全部放置",
-        "bay": 1,
+        "bay": 0,
         "shelfY": 730,
         "slots": [
           {
-            "bay": 1,
+            "bay": 0,
             "shelfY": 730,
             "count": 1
           }
@@ -227,120 +238,110 @@
         "ok": true,
         "reason": "已全部放置",
         "bay": 0,
-        "shelfY": 21,
+        "shelfY": 1565,
         "slots": [
           {
             "bay": 0,
-            "shelfY": 21,
+            "shelfY": 1565,
             "count": 30
           }
         ]
       }
     ],
     "requiredArea": 0.2025,
-    "providedArea": 4.2904,
-    "utilization": 0.0472,
+    "providedArea": 3.9285,
+    "utilization": 0.0515,
     "feasible": true,
     "issues": [],
     "shelfSpaces": [
       {
         "bay": 0,
-        "shelfY": 21,
-        "surface": "底板",
-        "kind": "shelf",
-        "width": 868.5,
-        "height": 775.5,
-        "depth": 494,
-        "used": 750
-      },
-      {
-        "bay": 0,
-        "shelfY": 817.5,
-        "surface": "层板",
-        "kind": "shelf",
-        "width": 868.5,
-        "height": 765,
-        "depth": 494,
-        "used": 0
-      },
-      {
-        "bay": 0,
-        "shelfY": 1603.5,
-        "surface": "层板",
-        "kind": "shelf",
-        "width": 868.5,
-        "height": 775.5,
-        "depth": 494,
-        "used": 0
-      },
-      {
-        "bay": 1,
-        "shelfY": 21,
+        "shelfY": 18,
         "surface": "底板",
         "kind": "legroom",
-        "width": 868.5,
-        "height": 688,
-        "depth": 494,
+        "width": 873,
+        "height": 694,
+        "depth": 500,
         "used": 0
       },
       {
-        "bay": 1,
+        "bay": 0,
         "shelfY": 730,
         "surface": "桌板",
         "kind": "desk",
-        "width": 868.5,
-        "height": 264.33,
-        "depth": 494,
+        "width": 873,
+        "height": 817,
+        "depth": 500,
         "used": 360
       },
       {
-        "bay": 1,
-        "shelfY": 1015.33,
-        "surface": "层板",
-        "kind": "shelf",
-        "width": 868.5,
-        "height": 253.83,
-        "depth": 494,
-        "used": 0
-      },
-      {
-        "bay": 1,
-        "shelfY": 1290.17,
-        "surface": "层板",
-        "kind": "shelf",
-        "width": 868.5,
-        "height": 253.83,
-        "depth": 494,
-        "used": 0
-      },
-      {
-        "bay": 1,
+        "bay": 0,
         "shelfY": 1565,
         "surface": "层板",
         "kind": "shelf",
-        "width": 868.5,
-        "height": 253.83,
-        "depth": 494,
+        "width": 873,
+        "height": 817,
+        "depth": 500,
+        "used": 750
+      },
+      {
+        "bay": 1,
+        "shelfY": 18,
+        "surface": "底板",
+        "kind": "shelf",
+        "width": 873,
+        "height": 385,
+        "depth": 500,
         "used": 0
       },
       {
         "bay": 1,
-        "shelfY": 1839.83,
+        "shelfY": 421,
         "surface": "层板",
         "kind": "shelf",
-        "width": 868.5,
-        "height": 253.83,
-        "depth": 494,
+        "width": 873,
+        "height": 376,
+        "depth": 500,
         "used": 0
       },
       {
         "bay": 1,
-        "shelfY": 2114.67,
+        "shelfY": 815,
         "surface": "层板",
         "kind": "shelf",
-        "width": 868.5,
-        "height": 264.33,
-        "depth": 494,
+        "width": 873,
+        "height": 376,
+        "depth": 500,
+        "used": 0
+      },
+      {
+        "bay": 1,
+        "shelfY": 1209,
+        "surface": "层板",
+        "kind": "shelf",
+        "width": 873,
+        "height": 376,
+        "depth": 500,
+        "used": 0
+      },
+      {
+        "bay": 1,
+        "shelfY": 1603,
+        "surface": "层板",
+        "kind": "shelf",
+        "width": 873,
+        "height": 376,
+        "depth": 500,
+        "used": 0
+      },
+      {
+        "bay": 1,
+        "shelfY": 1997,
+        "surface": "层板",
+        "kind": "shelf",
+        "width": 873,
+        "height": 385,
+        "depth": 500,
         "used": 0
       }
     ]
@@ -349,13 +350,13 @@
     {
       "id": "upright-0",
       "name": "侧板",
-      "x": -889.5,
+      "x": -891,
       "y": 1200,
       "z": 0,
-      "w": 21,
+      "w": 18,
       "h": 2400,
       "d": 500,
-      "material": "plywood"
+      "material": "bamboo"
     },
     {
       "id": "upright-1",
@@ -363,233 +364,192 @@
       "x": 0,
       "y": 1200,
       "z": 0,
-      "w": 21,
+      "w": 18,
       "h": 2400,
       "d": 500,
-      "material": "plywood"
+      "material": "bamboo"
     },
     {
       "id": "upright-2",
       "name": "侧板",
-      "x": 889.5,
+      "x": 891,
       "y": 1200,
       "z": 0,
-      "w": 21,
+      "w": 18,
       "h": 2400,
       "d": 500,
-      "material": "plywood"
+      "material": "bamboo"
     },
     {
       "id": "bottom-0",
       "name": "底板",
-      "x": -444.75,
-      "y": 10.5,
-      "z": 3,
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood"
+      "x": -445.5,
+      "y": 9,
+      "z": 0,
+      "w": 873,
+      "h": 18,
+      "d": 500,
+      "material": "bamboo"
     },
     {
       "id": "top-0",
       "name": "顶板",
-      "x": -444.75,
-      "y": 2389.5,
-      "z": 3,
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood"
+      "x": -445.5,
+      "y": 2391,
+      "z": 0,
+      "w": 873,
+      "h": 18,
+      "d": 500,
+      "material": "bamboo"
+    },
+    {
+      "id": "worktop-0",
+      "name": "桌板",
+      "x": -445.5,
+      "y": 721,
+      "z": 0,
+      "w": 873,
+      "h": 18,
+      "d": 500,
+      "material": "bamboo"
     },
     {
       "id": "shelf-1-0",
       "name": "层板",
-      "x": -444.75,
-      "y": 807,
-      "z": 3,
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood"
-    },
-    {
-      "id": "shelf-2-0",
-      "name": "层板",
-      "x": -444.75,
-      "y": 1593,
-      "z": 3,
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood"
-    },
-    {
-      "id": "back-0",
-      "name": "背板",
-      "x": -444.75,
-      "y": 1200,
-      "z": -247,
-      "w": 868.5,
-      "h": 2358,
-      "d": 6,
-      "material": "plywood"
+      "x": -445.5,
+      "y": 1556,
+      "z": 0,
+      "w": 873,
+      "h": 18,
+      "d": 500,
+      "material": "bamboo"
     },
     {
       "id": "bottom-1",
       "name": "底板",
-      "x": 444.75,
-      "y": 10.5,
-      "z": 3,
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood"
+      "x": 445.5,
+      "y": 9,
+      "z": 0,
+      "w": 873,
+      "h": 18,
+      "d": 500,
+      "material": "bamboo"
     },
     {
       "id": "top-1",
       "name": "顶板",
-      "x": 444.75,
-      "y": 2389.5,
-      "z": 3,
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood"
-    },
-    {
-      "id": "worktop-1",
-      "name": "桌板",
-      "x": 444.75,
-      "y": 719.5,
-      "z": 3,
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood"
+      "x": 445.5,
+      "y": 2391,
+      "z": 0,
+      "w": 873,
+      "h": 18,
+      "d": 500,
+      "material": "bamboo"
     },
     {
       "id": "shelf-1-1",
       "name": "层板",
-      "x": 444.75,
-      "y": 1004.8333333333333,
-      "z": 3,
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood"
+      "x": 445.5,
+      "y": 412,
+      "z": 0,
+      "w": 873,
+      "h": 18,
+      "d": 500,
+      "material": "bamboo"
     },
     {
       "id": "shelf-2-1",
       "name": "层板",
-      "x": 444.75,
-      "y": 1279.6666666666665,
-      "z": 3,
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood"
+      "x": 445.5,
+      "y": 806,
+      "z": 0,
+      "w": 873,
+      "h": 18,
+      "d": 500,
+      "material": "bamboo"
     },
     {
       "id": "shelf-3-1",
       "name": "层板",
-      "x": 444.75,
-      "y": 1554.5,
-      "z": 3,
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood"
+      "x": 445.5,
+      "y": 1200,
+      "z": 0,
+      "w": 873,
+      "h": 18,
+      "d": 500,
+      "material": "bamboo"
     },
     {
       "id": "shelf-4-1",
       "name": "层板",
-      "x": 444.75,
-      "y": 1829.3333333333333,
-      "z": 3,
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood"
+      "x": 445.5,
+      "y": 1594,
+      "z": 0,
+      "w": 873,
+      "h": 18,
+      "d": 500,
+      "material": "bamboo"
     },
     {
       "id": "shelf-5-1",
       "name": "层板",
-      "x": 444.75,
-      "y": 2104.166666666667,
-      "z": 3,
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood"
-    },
-    {
-      "id": "back-1",
-      "name": "背板",
-      "x": 444.75,
-      "y": 1200,
-      "z": -247,
-      "w": 868.5,
-      "h": 2358,
-      "d": 6,
-      "material": "plywood"
+      "x": 445.5,
+      "y": 1988,
+      "z": 0,
+      "w": 873,
+      "h": 18,
+      "d": 500,
+      "material": "bamboo"
     }
   ],
   "bom": [
     {
       "name": "侧板",
-      "w": 21,
+      "w": 18,
       "h": 2400,
       "d": 500,
-      "material": "plywood",
+      "material": "bamboo",
       "quantity": 2
     },
     {
       "name": "竖隔板",
-      "w": 21,
+      "w": 18,
       "h": 2400,
       "d": 500,
-      "material": "plywood",
+      "material": "bamboo",
       "quantity": 1
     },
     {
       "name": "底板",
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood",
+      "w": 873,
+      "h": 18,
+      "d": 500,
+      "material": "bamboo",
       "quantity": 2
     },
     {
       "name": "顶板",
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood",
-      "quantity": 2
-    },
-    {
-      "name": "层板",
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood",
-      "quantity": 7
-    },
-    {
-      "name": "背板",
-      "w": 868.5,
-      "h": 2358,
-      "d": 6,
-      "material": "plywood",
+      "w": 873,
+      "h": 18,
+      "d": 500,
+      "material": "bamboo",
       "quantity": 2
     },
     {
       "name": "桌板",
-      "w": 868.5,
-      "h": 21,
-      "d": 494,
-      "material": "plywood",
+      "w": 873,
+      "h": 18,
+      "d": 500,
+      "material": "bamboo",
       "quantity": 1
+    },
+    {
+      "name": "层板",
+      "w": 873,
+      "h": 18,
+      "d": 500,
+      "material": "bamboo",
+      "quantity": 6
     }
   ]
 }

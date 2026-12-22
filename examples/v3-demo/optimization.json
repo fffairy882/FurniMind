@@ -3,7 +3,7 @@
     {
       "name": "均衡工作型",
       "layout": "balanced",
-      "score": 75.9,
+      "score": 73.6,
       "feasible": true
     },
     {
@@ -15,73 +15,56 @@
     {
       "name": "收纳强化型",
       "layout": "storage-wall",
-      "score": 80.14,
+      "score": 77.74,
       "feasible": true
     }
   ],
   "manufacturing": {
-    "sheetCost": 1905.66,
-    "edgeBandingCost": 125.25,
-    "connectorCost": 190.8,
-    "laborCost": 24.48,
-    "total": 2246.19,
+    "sheetCost": 1786.08,
+    "edgeBandingCost": 119.02,
+    "connectorCost": 154,
+    "laborCost": 15,
+    "total": 2074.1,
     "breakdown": {
       "sheetPricing": "整张 2440×1220mm × 材料单价(MDF80/plywood115/bamboo150 元/m²) × 厚度系数(t/18，背板6mm取0.45)",
       "sheets": [
         {
           "id": "S1",
-          "thickness": 21,
-          "material": "plywood",
-          "unitPrice": 115,
-          "factor": 1.1666666666666667,
-          "cost": 399.39
+          "thickness": 18,
+          "material": "bamboo",
+          "unitPrice": 150,
+          "factor": 1,
+          "cost": 446.52
         },
         {
           "id": "S2",
-          "thickness": 21,
-          "material": "plywood",
-          "unitPrice": 115,
-          "factor": 1.1666666666666667,
-          "cost": 399.39
+          "thickness": 18,
+          "material": "bamboo",
+          "unitPrice": 150,
+          "factor": 1,
+          "cost": 446.52
         },
         {
           "id": "S3",
-          "thickness": 21,
-          "material": "plywood",
-          "unitPrice": 115,
-          "factor": 1.1666666666666667,
-          "cost": 399.39
+          "thickness": 18,
+          "material": "bamboo",
+          "unitPrice": 150,
+          "factor": 1,
+          "cost": 446.52
         },
         {
           "id": "S4",
-          "thickness": 21,
-          "material": "plywood",
-          "unitPrice": 115,
-          "factor": 1.1666666666666667,
-          "cost": 399.39
-        },
-        {
-          "id": "S5",
-          "thickness": 6,
-          "material": "plywood",
-          "unitPrice": 115,
-          "factor": 0.45,
-          "cost": 154.05
-        },
-        {
-          "id": "S6",
-          "thickness": 6,
-          "material": "plywood",
-          "unitPrice": 115,
-          "factor": 0.45,
-          "cost": 154.05
+          "thickness": 18,
+          "material": "bamboo",
+          "unitPrice": 150,
+          "factor": 1,
+          "cost": 446.52
         }
       ],
-      "edgeBandingMeters": 50.1,
+      "edgeBandingMeters": 47.606,
       "edgeBandingRate": 2.5,
       "connectorCounts": {
-        "三合一连接件": 48,
-        "自攻螺丝": 76
+        "三合一连接件": 44
       },
       "connectorUnitPrices": {
         "三合一连接件": 3.5,
@@ -91,7 +74,7 @@
         "滑轨": 28,
         "挂衣杆托": 5
       },
-      "laborMinutes": 40.8,
+      "laborMinutes": 25,
       "laborRate": 0.6
     }
   }

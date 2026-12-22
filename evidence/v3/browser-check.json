@@ -1,5 +1,5 @@
 {
-  "url": "https://fffairy882.github.io/FurniMind/",
+  "url": "file:///C:/Users/29579/WorkBuddy/2026-12-22-14-12-08/FurniMind/离线设计工作台.html",
   "checks": [
     {
       "name": "initial 3 layouts",
@@ -95,8 +95,13 @@
       "name": "return to v3 mode",
       "ok": true,
       "value": true
+    },
+    {
+      "name": "drawer module with slides in hardware legend",
+      "ok": true,
+      "value": true
     }
   ],
   "exceptions": [],
-  "at": "2026-12-22T17:59:58.912Z"
+  "at": "2026-12-22T18:09:04.740Z"
 }
