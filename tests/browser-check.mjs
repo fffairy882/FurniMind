@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const url = 'file:///' + join(root, '离线设计工作台.html').replace(/\\/g, '/');
+const url = process.env.FURNIMIND_URL || 'file:///' + join(root, '离线设计工作台.html').replace(/\\/g, '/');
 const port = 9233;
 const profile = join(root, '.tmp-chrome-check-' + Date.now());
 const evidence = join(root, 'evidence/v3');
@@ -24,7 +24,7 @@ let target;
 for (let i = 0; i < 60; i++) {
   try {
     const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-    target = list.find(t => t.type === 'page' && decodeURIComponent(t.url).includes('离线设计工作台'));
+    target = list.find(t => t.type === 'page' && (decodeURIComponent(t.url).includes('离线设计工作台') || t.url.includes('fffairy882.github.io/FurniMind')));
     if (target) break;
   } catch {}
   await new Promise(r => setTimeout(r, 250));
