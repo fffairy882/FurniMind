@@ -252,6 +252,8 @@ await shot('13-wardrobe-fullflow.png');
 
 console.log('JS_EXCEPTIONS:', exceptions.length ? exceptions.join(' | ') : 'none');
 const failed = checks.filter(c => !c.ok);
-writeFileSync(join(evidence, 'browser-check.json'), JSON.stringify({ url, checks, exceptions, at: new Date().toISOString() }, null, 2));
+// 在线验收单独留一份报告，不覆盖离线单文件的验收证据
+const reportName = process.env.FURNIMIND_URL ? 'browser-check-online.json' : 'browser-check.json';
+writeFileSync(join(evidence, reportName), JSON.stringify({ url, checks, exceptions, at: new Date().toISOString() }, null, 2));
 ws.close(); proc.kill();
 if (failed.length || exceptions.length) process.exitCode = 1;

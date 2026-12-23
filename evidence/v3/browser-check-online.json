@@ -175,8 +175,93 @@
       "name": "open controls show live angle/percent output",
       "ok": true,
       "value": true
+    },
+    {
+      "name": "glasswall parses 现代风格与玻璃门/抽屉/书桌信号",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "玻璃门板件与拾取面真实存在",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "三层抽屉按需求生成抽屉面板",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "人体工学面板显示完整坐姿尺寸链",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "人体工学面板显示四级取物分区",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "三种布局具有不同的模块形状",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "开放展示型含上下两个不同高度带的柜门",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "上下柜门是多个可独立拾取的部件",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "上下柜门在屏幕上明显分离",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "拖动上柜门只打开这一件，其余柜门与抽屉保持闭合",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "当前部件标签指向被拖动的那扇门",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "再打开下柜门时上柜门保持原角度，不一起开",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "wardrobe parses 工业风格与百叶门/衣柜/电视位信号",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "百叶门与挂衣杆按需求生成",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "衣柜方案同样生成抽屉",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "需求摘要写出款式信号",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "切换布局生成电视背板（形状随布局变化）",
+      "ok": true,
+      "value": true
     }
   ],
   "exceptions": [],
-  "at": "2026-12-23T05:18:16.549Z"
+  "at": "2026-12-23T06:23:23.066Z"
 }
