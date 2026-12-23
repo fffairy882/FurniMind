@@ -11,6 +11,7 @@
 | `05-scene-detail.png` | 均衡工作型三维近景：z-buffer 与方向光阴影贴图下的上下分段对开柜门、35mm 液压铰链、不锈钢拉手、Ø15 三合一偏心轮、层板托与封边倒角、书桌区 730mm、笔记本电脑与座椅 | 真实光影、柜门五金与物品落位可视化 |
 | `06-scene-studio.png` / `07-scene-storage.png` | 开放展示型 / 收纳强化型的三维近景对照 | 三布局功能分区差异 |
 | `08-scene-drawers.png` | 2600 元高预算案例：三层抽屉面板（含拉手与滑轨）、柜门、显示器/电脑、40 本书与 790mm 桌面 | 抽屉模块与滑轨连接件的真实联动 |
-| `browser-check.json` / `browser-check-online.json` | 20 项端到端检查逐项结果与 JS 异常记录（none），分别对应离线与在线系统 | 可复现的自动化验收证据 |
+| `09-scene-drawer-pulled.png` | 真实鼠标在三维视图中把底层抽屉拖到 100% 拉出：抽屉盒、滑轨与拉手同步前移，露出柜内空腔 | 三维直接拖动交互与几何联动 |
+| `browser-check.json` / `browser-check-online.json` | 35 项端到端检查逐项结果与 JS 异常记录（none），分别对应离线与在线系统；含 CDP 真实鼠标拖动门/抽屉、悬停光标、单击动画与滑块同步验证 | 可复现的自动化验收证据 |
 
 对应的真实案例工程交付文件位于 `examples/v3-demo/`（13 份），跨模块评审记录位于 `docs/review/V3-cross-review.md`。

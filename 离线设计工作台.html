@@ -113,16 +113,21 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:2px 0 6px}
 .board-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:16px}
 .view-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .tool-check{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);cursor:pointer}
-.tool-range{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);white-space:nowrap}
-.tool-range input[type=range]{width:68px;margin:0;accent-color:var(--brand)}
+.tool-range{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.tool-range input[type=range]{width:74px;margin:0;accent-color:var(--brand);cursor:pointer}
+.tool-range input[type=range]:disabled{opacity:.35;cursor:not-allowed}
+.tool-range output{min-width:28px;text-align:right;font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums}
 .view-body{position:relative;background:linear-gradient(180deg,#f9f8f3 0%,#f0eee6 100%);border:1px solid var(--line);border-radius:11px;overflow:hidden;height:440px}
-#model{width:100%;height:100%;display:block;cursor:grab}
-#model:active{cursor:grabbing}
+#model{width:100%;height:100%;display:block;cursor:grab;touch-action:none;outline:none}
+#model.dragging{cursor:ew-resize}
+#model.orbiting{cursor:grabbing}
+#model:focus-visible{box-shadow:inset 0 0 0 2px rgba(36,84,67,.35)}
 .view-zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px}
 .view-zoom button{width:28px;height:28px;border:1px solid var(--line);background:var(--surface);border-radius:7px;font-size:15px;line-height:1}
-.view-hint{position:absolute;left:12px;bottom:9px;font-size:10.5px;color:var(--muted);background:rgba(255,254,250,.85);padding:2px 8px;border-radius:6px}
+.view-hint{position:absolute;left:12px;bottom:9px;max-width:50%;font-size:10.5px;color:var(--muted);background:rgba(255,254,250,.88);padding:2px 8px;border-radius:6px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s,color .15s}
+.view-hint.active{background:var(--brand);color:#fff}
 .assembly-badge{position:absolute;left:12px;top:10px;background:var(--brand);color:#fff;padding:5px 10px;border-radius:8px;font-size:11px;font-weight:600}
-.hardware-legend{position:absolute;right:10px;bottom:9px;max-width:78%;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:10px;color:#4d5b54;background:rgba(255,254,250,.9);border:1px solid rgba(120,132,122,.18);padding:3px 8px;border-radius:6px}
+.hardware-legend{position:absolute;right:10px;bottom:9px;max-width:46%;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:10px;color:#4d5b54;background:rgba(255,254,250,.9);border:1px solid rgba(120,132,122,.18);padding:3px 8px;border-radius:6px;pointer-events:none}
 .hardware-legend b{color:var(--brand);font-weight:700}
 .hardware-legend span{white-space:nowrap}
 .view-footer{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted);margin-top:9px;flex-wrap:wrap}
@@ -299,8 +304,8 @@ body.classic #itemSection{opacity:.55}
         <div class="view-tools">
           <div class="segmented compact" id="viewMode">
             <button type="button" data-view="iso" class="active">轴测</button>
-            <button type="button" data-view="front">正视</button>
-            <button type="button" data-view="explode">爆炸图</button>
+            <button type="button" data-view="front" title="正视立面（柜门与抽屉复位闭合）">正视</button>
+            <button type="button" data-view="explode" title="爆炸图（板件分层展开）">爆炸图</button>
           </div>
           <div class="segmented compact" id="finishMode">
             <button type="button" data-finish="原木" class="active">原木</button>
@@ -311,13 +316,13 @@ body.classic #itemSection{opacity:.55}
           <label class="tool-check"><input type="checkbox" id="showHardware" checked> 五金螺丝</label>
           <label class="tool-check"><input type="checkbox" id="showHuman" checked> 人体尺度</label>
           <label class="tool-check"><input type="checkbox" id="showDims" checked> 尺寸标注</label>
-          <label class="tool-range">柜门开合 <input type="range" id="doorOpen" min="0" max="1.15" step="0.05" value="0.58"></label>
-          <label class="tool-range">抽屉拉出 <input type="range" id="drawerOpen" min="0" max="1" step="0.05" value="0"></label>
+          <label class="tool-range">柜门开合 <input type="range" id="doorOpen" min="0" max="1.75" step="0.01" value="0.58" aria-label="柜门开合角度"><output id="doorOpenOut" for="doorOpen">33°</output></label>
+          <label class="tool-range">抽屉拉出 <input type="range" id="drawerOpen" min="0" max="1" step="0.01" value="0" aria-label="抽屉拉出比例"><output id="drawerOpenOut" for="drawerOpen">0%</output></label>
         </div>
         <div class="view-body">
-          <canvas id="model" tabindex="0" aria-label="家具三维模型，拖动旋转，滚轮缩放"></canvas>
+          <canvas id="model" tabindex="0" aria-label="家具三维模型：拖动空白处旋转视角，直接拖动柜门或抽屉可开合，滚轮缩放，方向键旋转，O 键切换柜门，D 键切换抽屉"></canvas>
           <div class="view-zoom"><button id="zoomIn" title="放大">＋</button><button id="zoomOut" title="缩小">−</button></div>
-          <span class="view-hint">拖动旋转 · 滚轮缩放 · 装配动画可逐步高亮板件</span>
+          <span class="view-hint" id="viewHint">拖动空白旋转 · 拖动柜门/抽屉开合 · 滚轮缩放</span>
           <div id="hardwareLegend" class="hardware-legend"></div>
           <div id="assemblyBadge" class="assembly-badge" hidden></div>
         </div>
@@ -2979,8 +2984,30 @@ function rotatePoint(x, y, z, rotY) {
   return [rotY.px + dx * ca - dz * sa, y, rotY.pz + dx * sa + dz * ca];
 }
 
+const MAX_DOOR_ANGLE = 1.75; // 约 100°，对应 110° 液压铰链的可用开度
+const hingeOf = p => p.hingeSide || (hash(p.id) % 2 === 0 ? 'left' : 'right');
+
+/** 屏幕坐标凸包（单调链），用于把三维门板/抽屉面板变成可拾取的二维多边形。 */
+function convexHull(pts) {
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower = [];
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  const upper = [];
+  for (let i = p.length - 1; i >= 0; i--) {
+    const q = p[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  lower.pop(); upper.pop();
+  return lower.concat(upper);
+}
+
 function drawViewport(canvas, state, cur, req, pal) {
-  if (!canvas || !cur || !req) return;
+  if (!canvas || !cur || !req) return { hits: [] };
   const W = req.width, H = req.height, D = req.depth;
   const design = cur.design;
   const bays = Math.max(1, design?.bays || 1);
@@ -2992,8 +3019,12 @@ function drawViewport(canvas, state, cur, req, pal) {
   const deskY = deskPart ? deskPart.y + deskPart.h / 2 : null;
   const sceneActive = state.showScene && state.assemblyStep < 0 && state.view !== 'explode';
   const hwActive = state.showHardware && state.assemblyStep < 0 && state.view !== 'explode';
-  const doorAngle = (state.view === 'front' || state.assemblyStep >= 0 || state.view === 'explode') ? 0 : (state.doorOpen ?? 0.45);
-  const drawerPull = sceneActive ? (state.drawerOpen ?? 0) * Math.min(280, D * 0.62) : 0;
+  // 轴测与正视都允许开合（爆炸图与装配演示时保持闭合，便于识别板件）
+  const openActive = state.assemblyStep < 0 && state.view !== 'explode';
+  const doorAngle = openActive ? Math.max(0, Math.min(MAX_DOOR_ANGLE, state.doorOpen ?? 0.58)) : 0;
+  const drawerMax = Math.min(280, D * 0.62);
+  const drawerPull = openActive ? Math.max(0, Math.min(1, state.drawerOpen ?? 0)) * drawerMax : 0;
+  const hitSeeds = [];
 
   let allowed = null, highlight = null;
   const asm = cur.assembly;
@@ -3022,7 +3053,7 @@ function drawViewport(canvas, state, cur, req, pal) {
     const isDrawerBox = /^drawer-/.test(p.id);
     let rotY = null;
     if (isDoor && doorAngle > 0.001) {
-      const hingeSide = p.hingeSide || (hash(p.id) % 2 === 0 ? 'left' : 'right');
+      const hingeSide = hingeOf(p);
       const angle = hingeSide === 'left' ? doorAngle : -doorAngle;
       rotY = { angle, px: hingeSide === 'left' ? x - p.w / 2 : x + p.w / 2, pz: D / 2 };
     }
@@ -3046,6 +3077,11 @@ function drawViewport(canvas, state, cur, req, pal) {
     });
     add(prim);
     transformed.set(p.id, { p, x, y, z, rotY, prim });
+    if (openActive && (isDoor || isDrawer)) {
+      hitSeeds.push(isDoor
+        ? { type: 'door', id: p.id, p, x, y, z, rotY, hingeSide: hingeOf(p) }
+        : { type: 'drawer', id: p.id, p, x, y, z, rotY: null });
+    }
 
     // 门板/抽屉面板的铣型凹框：用细木线在面板正面造成真实的凹凸层次
     if ((isDoor || isDrawer) && p.w > 180 && p.h > 180 && state.view !== 'explode') {
@@ -3129,23 +3165,32 @@ function drawViewport(canvas, state, cur, req, pal) {
       const hingeSide = p.hingeSide || (hash(p.id) % 2 === 0 ? 'left' : 'right');
       if (isDoor) {
         const offset = Math.min(115, p.h * 0.24);
+        const dir = hingeSide === 'left' ? 1 : -1;
+        // 侧板内侧面：左铰链时门板左缘压住左立板一半，内侧面在门缘向内 t/2 处
+        const innerX = hingeSide === 'left' ? x - p.w / 2 + t / 2 : x + p.w / 2 - t / 2;
+        const plateX = innerX + dir * 2.2;
+        const pivotX = hingeSide === 'left' ? x - p.w / 2 : x + p.w / 2;
         for (const hy of [y - p.h / 2 + offset, y + p.h / 2 - offset]) {
           const hx = x + (hingeSide === 'left' ? -p.w / 2 + 22 : p.w / 2 - 22);
           const cupZ = z - p.d / 2 - 2;
+          // 35mm 铰链杯（嵌入门板背面，随门转动）
           add(makeDisc(hx, hy, cupZ, 35, 3.2, 'z', {
             rgb: STEEL, kind: 'metal', ao: 0.98, rotY, label: '35mm 铰链杯'
           }));
-          // 铰链臂与柜体固定座（固定在侧板内面，不随门旋转）
-          const mountX = hingeSide === 'left' ? x - p.w / 2 - t / 2 + 3 : x + p.w / 2 + t / 2 - 3;
-          add(makeBox(mountX, hy, frontZ - 36, 4, 46, 16, {
+          // 固定座：贴在侧板内侧面上，距柜体前缘 36mm（不随门转动）
+          add(makeBox(plateX, hy, frontZ - 36, 4.4, 46, 16, {
             rgb: DARK, kind: 'metal', ao: 0.95, bevel: 0.4, label: '铰链固定座'
           }));
-          const hxWorld = rotatePoint(hx, hy, cupZ, rotY)[0];
-          add(makeBox((mountX + hxWorld) / 2, hy, frontZ - 22, Math.abs(mountX - hxWorld) + 8, 12, 18, {
-            rgb: STEEL, kind: 'metal', ao: 0.98, bevel: 0.4, label: '液压铰链臂'
+          add(makeBox(plateX, hy, frontZ - 12, 4.4, 20, 42, {
+            rgb: STEEL, kind: 'metal', ao: 0.96, bevel: 0.4, label: '铰链底座臂'
           }));
+          // 活动铰链臂：从铰链杯伸到门缘铰链轴，随门一起绕铰链旋转
+          add(makeBox((hx + pivotX) / 2, hy, frontZ - 2, Math.abs(hx - pivotX) + 8, 12, 10, {
+            rgb: STEEL, kind: 'metal', ao: 1.0, bevel: 0.4, rotY, label: '液压铰链臂'
+          }));
+          // 固定座两枚安装螺丝（朝向柜内，钉在侧板内侧面）
           for (const dy of [-14, 14]) {
-            add(makeDisc(mountX + (hingeSide === 'left' ? 2.4 : -2.4), hy + dy, frontZ - 36, 4.5, 1, 'x', {
+            add(makeDisc(innerX + dir * 4.9, hy + dy, frontZ - 36, 4.5, 1.2, 'x', {
               rgb: CHROME, kind: 'metal', ao: 0.95, label: '铰链座螺丝'
             }));
           }
@@ -3273,13 +3318,33 @@ function drawViewport(canvas, state, cur, req, pal) {
 
   if (state.showHuman) {
     const hh = state.mode === 'v3' ? (req.userHeight || 170) * 10 : 1700;
-    extraBounds.push([-W / 2 - 300, 0, D / 2 + 120], [-W / 2 - 220, hh, D / 2 + 120]);
+    extraBounds.push([-W / 2 - 440, 0, D / 2 + 140], [-W / 2 - 360, hh, D / 2 + 140]);
   }
   if (state.showDims) {
     extraBounds.push([-W / 2, H + 120, 0], [W / 2, H + 120, 0], [-W / 2 - 160, 0, 0], [-W / 2 - 160, H, 0]);
   }
   if (sceneActive && deskPart && deskBay >= 0) {
     extraBounds.push([W / 2 + 380, deskY + 140, D / 2 + 60]);
+  }
+  // 取景包络始终包含柜门/抽屉的「全开」位置：拖动开合时相机不跟着缩放跳动
+  if (openActive) {
+    for (const s of hitSeeds) {
+      const p = s.p;
+      if (s.type === 'door') {
+        const pivotX = s.hingeSide === 'left' ? s.x - p.w / 2 : s.x + p.w / 2;
+        const sign = s.hingeSide === 'left' ? 1 : -1;
+        for (const a of [0, 0.45, 0.9, 1.35, MAX_DOOR_ANGLE]) {
+          for (const u of [-p.w / 2, p.w / 2]) for (const dz of [-p.d / 2, p.d / 2]) {
+            extraBounds.push(rotatePoint(s.x + u, s.y + p.h / 2, s.z + dz,
+              { angle: sign * a, px: pivotX, pz: D / 2 }));
+          }
+        }
+      } else {
+        for (const u of [-p.w / 2, p.w / 2]) {
+          extraBounds.push([s.x + u, s.y + p.h / 2, s.z + p.d / 2 + drawerMax]);
+        }
+      }
+    }
   }
 
   // 微小五金与造型线不参与阴影贴图，避免细长金属件出现阴影条纹
@@ -3297,17 +3362,62 @@ function drawViewport(canvas, state, cur, req, pal) {
   const P = (x, y, z) => { const q = project([x, y, z]); return [q[0] / rdpr, q[1] / rdpr, q[2]]; };
   ctx.lineJoin = 'round';
 
+  // ---------------- 三维直接操作拾取信息：柜门 / 抽屉面板 ----------------
+  // 每块门板/抽屉面板投影为屏幕凸包（取前后 8 角点的凸包，门开大时仍可抓住），
+  // 并记录单位开合量对应的屏幕拖动方向与像素灵敏度，用于 1:1 跟手拖动。
+  const hits = [];
+  for (const s of hitSeeds) {
+    const p = s.p, corners = [];
+    for (const u of [-p.w / 2, p.w / 2]) for (const v of [-p.h / 2, p.h / 2]) for (const dz of [-p.d / 2, p.d / 2]) {
+      const q = P(...rotatePoint(s.x + u, s.y + v, s.z + dz, s.rotY));
+      corners.push(q);
+    }
+    const poly = convexHull(corners.map(c => [c[0], c[1]]));
+    if (poly.length < 3) continue;
+    let depth = 0;
+    for (const c of corners) depth += c[2];
+    depth /= corners.length;
+    if (s.type === 'door') {
+      const hSide = p.handleSide || (s.hingeSide === 'left' ? 'right' : 'left');
+      const pivotX = s.hingeSide === 'left' ? s.x - p.w / 2 : s.x + p.w / 2;
+      const sign = s.hingeSide === 'left' ? 1 : -1;
+      const hx = s.x + (hSide === 'left' ? -p.w / 2 + 42 : p.w / 2 - 42);
+      const hy = s.y + Math.min(p.h * 0.24, 210);
+      const handleAt = a => P(...rotatePoint(hx, hy, s.z + p.d / 2 + 10, { angle: sign * a, px: pivotX, pz: D / 2 }));
+      const q0 = handleAt(doorAngle), q1 = handleAt(doorAngle + 0.08);
+      const dx = q1[0] - q0[0], dy = q1[1] - q0[1], len = Math.hypot(dx, dy);
+      hits.push({
+        type: 'door', id: p.id, label: p.name, poly, depth,
+        dir: len > 0.3 ? [dx / len, dy / len] : [s.hingeSide === 'left' ? -1 : 1, 0],
+        // 灵敏度下限 90px/rad：门把手朝相机方向摆动时屏幕位移很小，避免轻点就甩到全开
+        pxPerUnit: Math.max(90, len > 0.3 ? len / 0.08 : 0),
+        max: MAX_DOOR_ANGLE
+      });
+    } else {
+      const h0 = P(s.x, s.y, s.z + p.d / 2 + 10);
+      const h1 = P(s.x, s.y, s.z + p.d / 2 + 10 + 0.08 * drawerMax);
+      const dx = h1[0] - h0[0], dy = h1[1] - h0[1], len = Math.hypot(dx, dy);
+      hits.push({
+        type: 'drawer', id: p.id, label: p.name, poly, depth,
+        dir: len > 0.3 ? [dx / len, dy / len] : [0, 1],
+        pxPerUnit: Math.max(110, len > 0.3 ? len / 0.08 : 0),
+        max: 1
+      });
+    }
+  }
+
   // ---------------- 2D 工程标注 ----------------
   if (state.showHuman) {
     const hh = state.mode === 'v3' ? (req.userHeight || 170) * 10 : 1700;
-    const hx = -W / 2 - 220, hz = D / 2 + 120;
+    // 人体标尺放在垂直尺寸线外侧，避免身高与 2400mm 标注文字互相压盖
+    const hx = -W / 2 - 360, hz = D / 2 + 140;
     const base = P(hx, 0, hz), head = P(hx, hh, hz), shoulder = P(hx, hh * 0.82, hz), hip = P(hx, hh * 0.53, hz);
     const sc = view.scale / rdpr;
     ctx.strokeStyle = '#90a39a'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
     ctx.beginPath(); ctx.moveTo(base[0], base[1]); ctx.lineTo(head[0], head[1]); ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(head[0], head[1] + 52 * sc, 52 * sc, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#70887d'; ctx.font = '10px sans-serif';
-    ctx.fillText(`${hh / 10} cm`, head[0] - 22, head[1] - 4);
+    ctx.fillStyle = '#70887d'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`${hh / 10} cm`, head[0], head[1] - 5); ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(150,175,162,.20)'; ctx.strokeStyle = 'rgba(105,135,120,.50)'; ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(shoulder[0] - 105 * sc, shoulder[1]); ctx.lineTo(shoulder[0] + 105 * sc, shoulder[1]);
@@ -3318,8 +3428,10 @@ function drawViewport(canvas, state, cur, req, pal) {
       const hi = P(hx - 60, req.ergonomics.comfortableShelfMax, hz);
       ctx.strokeStyle = '#5c9d7b'; ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.moveTo(lo[0], lo[1]); ctx.lineTo(hi[0], hi[1]); ctx.stroke();
-      ctx.fillStyle = '#3f7a5c'; ctx.font = '9.5px sans-serif';
-      ctx.fillText('舒适取物区', Math.min(lo[0], hi[0]) - 54, (lo[1] + hi[1]) / 2);
+      // 文字右对齐贴在标尺外侧，不再压到柜体或尺寸线上
+      ctx.fillStyle = '#3f7a5c'; ctx.font = '9.5px sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText('舒适取物区', Math.min(lo[0], hi[0]) - 9, (lo[1] + hi[1]) / 2 + 3);
+      ctx.textAlign = 'left';
     }
   }
 
@@ -3332,8 +3444,11 @@ function drawViewport(canvas, state, cur, req, pal) {
     ctx.beginPath(); knee.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
     ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
     const kp = P(bx, Math.min(300, deskY * .42), -D / 2 + 10);
-    ctx.fillStyle = '#3e7d5f'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('腿部活动空间', kp[0], kp[1]); ctx.textAlign = 'left';
+    ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+    const kw = ctx.measureText('腿部活动空间').width + 12;
+    ctx.fillStyle = 'rgba(255,254,250,.78)';
+    ctx.beginPath(); ctx.roundRect(kp[0] - kw / 2, kp[1] - 11, kw, 16, 8); ctx.fill();
+    ctx.fillStyle = '#3e7d5f'; ctx.fillText('腿部活动空间', kp[0], kp[1] + 1); ctx.textAlign = 'left';
 
     const anchor = P(right, deskY, D / 2);
     const tag = P(W / 2 + 160, deskY + 90, D / 2 + 40);
@@ -3351,22 +3466,33 @@ function drawViewport(canvas, state, cur, req, pal) {
   if (state.showDims) {
     const d1 = P(-W / 2, H + 90, 0), d2 = P(W / 2, H + 90, 0);
     const d3 = P(-W / 2 - 140, 0, 0), d4 = P(-W / 2 - 140, H, 0);
-    const line = (a, b, text) => {
+    const line = (a, b, text, vertical) => {
       ctx.strokeStyle = '#6f8578'; ctx.fillStyle = '#466052'; ctx.lineWidth = 1; ctx.font = '11px sans-serif';
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-      ctx.fillText(text, (a[0] + b[0]) / 2 - 22, (a[1] + b[1]) / 2 - 5);
+      if (vertical) {
+        // 高度数字右对齐贴在尺寸线外侧，避让人体标尺
+        ctx.textAlign = 'right';
+        ctx.fillText(text, Math.min(a[0], b[0]) - 7, (a[1] + b[1]) / 2 + 4);
+        ctx.textAlign = 'left';
+      } else {
+        ctx.textAlign = 'center';
+        ctx.fillText(text, (a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 6);
+        ctx.textAlign = 'left';
+      }
     };
-    line(d1, d2, W + ' mm'); line(d3, d4, H + ' mm');
+    line(d1, d2, W + ' mm'); line(d3, d4, H + ' mm', true);
     const desk = cur.parts.find(p => p.name === '桌板');
     if (desk) {
-      const dd = P(-W / 2 - 65, desk.y + desk.h / 2, 0);
-      ctx.fillStyle = '#2d6a50'; ctx.font = 'bold 10.5px sans-serif';
-      ctx.fillText(`桌面 ${Math.round(desk.y + desk.h / 2)}mm`, dd[0] - 65, dd[1]);
+      const dd = P(-W / 2 - 140, desk.y + desk.h / 2, 0);
+      ctx.fillStyle = '#2d6a50'; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText(`桌面 ${Math.round(desk.y + desk.h / 2)}mm`, dd[0] - 7, dd[1] + 3);
+      ctx.textAlign = 'left';
     }
   }
+  return { hits };
 }
 
-Object.assign(NS, { drawViewport });
+Object.assign(NS, { MAX_DOOR_ANGLE, drawViewport });
 }
 
 /* ===== src/app.js ===== */
@@ -3382,7 +3508,7 @@ const {nestPanels, planConnectors, planAssembly, manufacturingCost,
   exportNestingSVG, exportConnectorCSV, exportAssemblyJSON, exportManufacturingReportHTML,
   exportCutList, exportHardware, exportDrillingSVG} = NS;
 const {parseIntent, evaluate, optimize} = NS;
-const {drawViewport} = NS;
+const {drawViewport, MAX_DOOR_ANGLE} = NS;
 const $ = id => document.getElementById(id);
 const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html !== undefined) n.innerHTML = html; return n; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3406,7 +3532,7 @@ const state = {
   mode: 'v3', req: null, plans: [], selected: 0, current: null,
   classic: { req: null, outcome: null, selected: 0 },
   view: 'iso', finish: '原木', showScene: true, showHardware: true, doorOpen: 0.58, drawerOpen: 0, showHuman: true, showDims: true,
-  yaw: -0.52, pitch: 0.28, zoom: 1,
+  yaw: -0.52, pitch: 0.28, zoom: 1, hits: [],
   deliverTab: 'nesting', assemblyStep: -1, assemblyTimer: null,
   logs: []
 };
@@ -3734,27 +3860,198 @@ function stopAnimation() {
   const b = $('playAsm'); if (b) b.textContent = '▶ 播放装配动画';
 }
 
-/* ---------- 三维渲染 ---------- */
+/* ---------- 三维渲染与直接操作 ---------- */
+const HINT_DEFAULT = '拖动空白旋转 · 拖动柜门/抽屉开合 · 滚轮缩放';
+const HINT_TEXT = { door: '按住柜门拖动开合 · 单击切换全开/关闭', drawer: '按住抽屉拖动拉出/推回 · 单击切换' };
+
+function setViewHint(text) {
+  const h = $('viewHint'); if (!h) return;
+  h.textContent = text || HINT_DEFAULT;
+  h.classList.toggle('active', !!text);
+}
+
+/** 点是否落在拾取凸包内（含 3px 边缘容差）。 */
+function hitContains(hit, x, y) {
+  const poly = hit.poly;
+  let sign = 0, inside = true;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const cr = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+    if (Math.abs(cr) < 1e-6) continue;
+    if (!sign) sign = Math.sign(cr);
+    else if (Math.sign(cr) !== sign) { inside = false; break; }
+  }
+  if (inside) return true;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const dx = b[0] - a[0], dy = b[1] - a[1], len2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / len2));
+    if (Math.hypot(x - (a[0] + dx * t), y - (a[1] + dy * t)) <= 3) return true;
+  }
+  return false;
+}
+
+/** 命中检测：同屏重叠时取离相机最近（深度最大）的门板/抽屉面板。 */
+function pickInteractive(x, y) {
+  let best = null, bestDepth = -Infinity;
+  for (const h of state.hits || []) {
+    if (!hitContains(h, x, y)) continue;
+    if (h.depth > bestDepth) { best = h; bestDepth = h.depth; }
+  }
+  return best;
+}
+
+let openAnim = 0;
+/** 单击切换开合：用缓动动画过渡，滑块与三维状态同步。 */
+function animateOpen(kind, target, ms = 320) {
+  cancelAnimationFrame(openAnim);
+  const key = kind === 'door' ? 'doorOpen' : 'drawerOpen';
+  const from = state[key] ?? 0, t0 = performance.now();
+  const tick = now => {
+    const t = Math.min(1, Math.max(0, (now - t0) / ms));
+    const e = 1 - Math.pow(1 - t, 3);
+    state[key] = from + (target - from) * e;
+    draw();
+    if (t < 1) openAnim = requestAnimationFrame(tick);
+  };
+  openAnim = requestAnimationFrame(tick);
+}
+
+function syncOpenControls() {
+  const open = state.assemblyStep < 0 && state.view !== 'explode';
+  const parts = state.current?.parts || [];
+  const hasDoor = parts.some(p => p.name === '柜门' || p.name === '衣柜门');
+  const hasDrawer = parts.some(p => p.name === '抽屉面板');
+  const d = $('doorOpen'), dr = $('drawerOpen');
+  if (d) {
+    d.disabled = !open || !hasDoor;
+    d.value = (state.doorOpen ?? 0).toFixed(2);
+    d.title = !hasDoor ? '当前方案不含柜门' : !open ? '爆炸图/装配演示中不演示开合' : '拖动滑块，或直接在三维视图中拖动柜门';
+    const out = $('doorOpenOut');
+    if (out) out.textContent = hasDoor ? Math.round((state.doorOpen ?? 0) * 180 / Math.PI) + '°' : '—';
+  }
+  if (dr) {
+    dr.disabled = !open || !hasDrawer;
+    dr.value = (state.drawerOpen ?? 0).toFixed(2);
+    dr.title = !hasDrawer ? '当前方案不含抽屉' : !open ? '爆炸图/装配演示中不演示开合' : '拖动滑块，或直接在三维视图中拖动抽屉';
+    const out = $('drawerOpenOut');
+    if (out) out.textContent = hasDrawer ? Math.round((state.drawerOpen ?? 0) * 100) + '%' : '—';
+  }
+}
+
 function initCanvas() {
   const c = $('model');
-  let drag = false, lx = 0, ly = 0;
-  c.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; c.setPointerCapture(e.pointerId); });
-  c.addEventListener('pointermove', e => {
-    if (!drag) return;
-    state.yaw += (e.clientX - lx) * 0.008;
-    state.pitch = Math.max(-0.25, Math.min(1.15, state.pitch + (e.clientY - ly) * 0.006));
-    lx = e.clientX; ly = e.clientY; draw();
+  if (!c) return;
+  let drag = null, lx = 0, ly = 0, hover = '';
+  const local = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const moveTo = (kind, value) => {
+    if (kind === 'door') state.doorOpen = Math.max(0, Math.min(MAX_DOOR_ANGLE, value));
+    else state.drawerOpen = Math.max(0, Math.min(1, value));
+  };
+  const setHover = hit => {
+    const key = hit ? hit.type : '';
+    if (key === hover) return;
+    hover = key;
+    c.style.cursor = hit ? (hit.type === 'door' ? 'ew-resize' : 'ns-resize') : '';
+    setViewHint(hit ? HINT_TEXT[hit.type] : '');
+  };
+
+  c.addEventListener('pointerdown', e => {
+    if (e.button !== undefined && e.button !== 0) return;
+    const [x, y] = local(e);
+    const hit = pickInteractive(x, y);
+    lx = e.clientX; ly = e.clientY;
+    if (hit) {
+      drag = { mode: hit.type, hit, sx: e.clientX, sy: e.clientY, start: hit.type === 'door' ? state.doorOpen : state.drawerOpen, moved: false };
+    } else {
+      drag = { mode: 'orbit', sx: e.clientX, sy: e.clientY, moved: false };
+    }
+    cancelAnimationFrame(openAnim);
+    c.classList.add('dragging');
+    c.classList.toggle('orbiting', drag.mode === 'orbit');
+    try { c.setPointerCapture(e.pointerId); } catch {}
+    try { c.focus({ preventScroll: true }); } catch {}
+    e.preventDefault();
   });
-  c.addEventListener('pointerup', () => drag = false);
+
+  c.addEventListener('pointermove', e => {
+    if (!drag) { const [x, y] = local(e); setHover(pickInteractive(x, y)); return; }
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+    if (drag.mode === 'orbit') {
+      state.yaw += (e.clientX - lx) * 0.008;
+      state.pitch = Math.max(-0.2, Math.min(1.1, state.pitch + (e.clientY - ly) * 0.006));
+      lx = e.clientX; ly = e.clientY; draw();
+      return;
+    }
+    // 柜门/抽屉：把指针位移投影到该部件的开合方向，按 1:1 屏幕灵敏度换算开合量
+    const along = dx * drag.hit.dir[0] + dy * drag.hit.dir[1];
+    moveTo(drag.mode, drag.start + along / Math.max(8, drag.hit.pxPerUnit));
+    draw();
+  });
+
+  const endDrag = e => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    c.classList.remove('dragging', 'orbiting');
+    try { if (e?.pointerId !== undefined) c.releasePointerCapture(e.pointerId); } catch {}
+    if (d.mode === 'orbit') { c.style.cursor = ''; hover = ''; setHover(pickInteractive(...local(e))); return; }
+    if (!d.moved) {
+      // 单击（未拖动）：切换全开/关闭
+      if (d.mode === 'door') animateOpen('door', (state.doorOpen ?? 0) < 0.35 ? 1.15 : 0);
+      else animateOpen('drawer', (state.drawerOpen ?? 0) < 0.3 ? 0.85 : 0);
+    }
+    setHover(null);
+  };
+  c.addEventListener('pointerup', endDrag);
+  c.addEventListener('pointercancel', endDrag);
+  c.addEventListener('pointerleave', () => { if (!drag) setHover(null); });
   c.addEventListener('wheel', e => { e.preventDefault(); state.zoom = Math.max(0.55, Math.min(2.2, state.zoom * (e.deltaY > 0 ? 0.92 : 1.08))); draw(); }, { passive: false });
+
+  // 键盘：方向键旋转、+/- 缩放、O 开合柜门、D 拉出抽屉
+  c.addEventListener('keydown', e => {
+    const k = e.key;
+    if (k === 'ArrowLeft') state.yaw -= 0.08;
+    else if (k === 'ArrowRight') state.yaw += 0.08;
+    else if (k === 'ArrowUp') state.pitch = Math.min(1.1, state.pitch + 0.06);
+    else if (k === 'ArrowDown') state.pitch = Math.max(-0.2, state.pitch - 0.06);
+    else if (k === '+' || k === '=') state.zoom = Math.min(2.2, state.zoom * 1.08);
+    else if (k === '-' || k === '_') state.zoom = Math.max(0.55, state.zoom / 1.08);
+    else if (k === 'o' || k === 'O') { animateOpen('door', (state.doorOpen ?? 0) < 0.35 ? 1.15 : 0); return; }
+    else if (k === 'd' || k === 'D') { animateOpen('drawer', (state.drawerOpen ?? 0) < 0.3 ? 0.85 : 0); return; }
+    else return;
+    e.preventDefault(); draw();
+  });
   window.addEventListener('resize', draw);
 }
 
+function syncViewFooter() {
+  const ds = $('dimensionsSummary'), ps = $('partSummary');
+  if (!ds || !ps) return;
+  const cur = state.current, req = state.mode === 'v3' ? state.req : state.classic?.req;
+  if (!cur || !req) { ds.textContent = '—'; ps.textContent = '—'; return; }
+  const parts = cur.parts || [];
+  const doors = parts.filter(p => p.name === '柜门' || p.name === '衣柜门').length;
+  const drawers = parts.filter(p => p.name === '抽屉面板').length;
+  const mods = [doors ? `柜门 ${doors} 扇` : '', drawers ? `抽屉 ${drawers} 个` : ''].filter(Boolean).join(' · ');
+  const dText = `空间 ${req.width}×${req.height}×${req.depth} mm · ${mods || '开放格体'}`;
+  const util = cur.nesting ? `（利用率 ${(cur.nesting.utilization * 100).toFixed(1)}%）` : '';
+  const pText = `板件 ${parts.length} 块 · 连接件 ${cur.connectors?.total ?? 0} 个 · 标准板 ${cur.nesting?.sheetCount ?? '—'} 张${util}`;
+  if (ds.textContent !== dText) ds.textContent = dText;
+  if (ps.textContent !== pText) ps.textContent = pText;
+}
+
 function draw() {
-  drawViewport($('model'), state, state.current,
+  const result = drawViewport($('model'), state, state.current,
     state.mode === 'v3' ? state.req : state.classic.req,
     FINISHES[state.finish] || FINISHES['原木']);
+  state.hits = result?.hits || [];
+  syncOpenControls();
+  syncViewFooter();
 }
+
+// 诊断与自动化测试钩子：查询当前可交互门/抽屉的屏幕拾取信息
+window.__furnimind = { state, hits: () => state.hits || [], pick: (x, y) => pickInteractive(x, y) };
 /* ---------- 运行与事件 ---------- */
 function run() {
   state.logs = [];
@@ -3822,6 +4119,8 @@ function bind() {
   };
   $('viewMode').querySelectorAll('button').forEach(b => b.onclick = () => {
     state.view = b.dataset.view;
+    // 进入正视图时柜门/抽屉复位闭合，保证立面尺寸图干净；之后仍可拖动或调滑块重新打开
+    if (state.view === 'front') { state.doorOpen = 0; state.drawerOpen = 0; }
     $('viewMode').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
     draw();
   });
@@ -3834,8 +4133,8 @@ function bind() {
   $('showHardware').onchange = e => { state.showHardware = e.target.checked; renderHardwareLegend(); draw(); };
   $('showHuman').onchange = e => { state.showHuman = e.target.checked; draw(); };
   $('showDims').onchange = e => { state.showDims = e.target.checked; draw(); };
-  $('doorOpen').oninput = e => { state.doorOpen = Number(e.target.value); draw(); };
-  $('drawerOpen').oninput = e => { state.drawerOpen = Number(e.target.value); draw(); };
+  $('doorOpen').oninput = e => { cancelAnimationFrame(openAnim); state.doorOpen = Number(e.target.value); draw(); };
+  $('drawerOpen').oninput = e => { cancelAnimationFrame(openAnim); state.drawerOpen = Number(e.target.value); draw(); };
   $('zoomIn').onclick = () => { state.zoom = Math.min(2.2, state.zoom * 1.15); draw(); };
   $('zoomOut').onclick = () => { state.zoom = Math.max(0.55, state.zoom / 1.15); draw(); };
   $('deliverTabs').querySelectorAll('button').forEach(b => b.onclick = () => {

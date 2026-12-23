@@ -23,8 +23,30 @@ function rotatePoint(x, y, z, rotY) {
   return [rotY.px + dx * ca - dz * sa, y, rotY.pz + dx * sa + dz * ca];
 }
 
+export const MAX_DOOR_ANGLE = 1.75; // 约 100°，对应 110° 液压铰链的可用开度
+const hingeOf = p => p.hingeSide || (hash(p.id) % 2 === 0 ? 'left' : 'right');
+
+/** 屏幕坐标凸包（单调链），用于把三维门板/抽屉面板变成可拾取的二维多边形。 */
+function convexHull(pts) {
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower = [];
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  const upper = [];
+  for (let i = p.length - 1; i >= 0; i--) {
+    const q = p[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  lower.pop(); upper.pop();
+  return lower.concat(upper);
+}
+
 export function drawViewport(canvas, state, cur, req, pal) {
-  if (!canvas || !cur || !req) return;
+  if (!canvas || !cur || !req) return { hits: [] };
   const W = req.width, H = req.height, D = req.depth;
   const design = cur.design;
   const bays = Math.max(1, design?.bays || 1);
@@ -36,8 +58,12 @@ export function drawViewport(canvas, state, cur, req, pal) {
   const deskY = deskPart ? deskPart.y + deskPart.h / 2 : null;
   const sceneActive = state.showScene && state.assemblyStep < 0 && state.view !== 'explode';
   const hwActive = state.showHardware && state.assemblyStep < 0 && state.view !== 'explode';
-  const doorAngle = (state.view === 'front' || state.assemblyStep >= 0 || state.view === 'explode') ? 0 : (state.doorOpen ?? 0.45);
-  const drawerPull = sceneActive ? (state.drawerOpen ?? 0) * Math.min(280, D * 0.62) : 0;
+  // 轴测与正视都允许开合（爆炸图与装配演示时保持闭合，便于识别板件）
+  const openActive = state.assemblyStep < 0 && state.view !== 'explode';
+  const doorAngle = openActive ? Math.max(0, Math.min(MAX_DOOR_ANGLE, state.doorOpen ?? 0.58)) : 0;
+  const drawerMax = Math.min(280, D * 0.62);
+  const drawerPull = openActive ? Math.max(0, Math.min(1, state.drawerOpen ?? 0)) * drawerMax : 0;
+  const hitSeeds = [];
 
   let allowed = null, highlight = null;
   const asm = cur.assembly;
@@ -66,7 +92,7 @@ export function drawViewport(canvas, state, cur, req, pal) {
     const isDrawerBox = /^drawer-/.test(p.id);
     let rotY = null;
     if (isDoor && doorAngle > 0.001) {
-      const hingeSide = p.hingeSide || (hash(p.id) % 2 === 0 ? 'left' : 'right');
+      const hingeSide = hingeOf(p);
       const angle = hingeSide === 'left' ? doorAngle : -doorAngle;
       rotY = { angle, px: hingeSide === 'left' ? x - p.w / 2 : x + p.w / 2, pz: D / 2 };
     }
@@ -90,6 +116,11 @@ export function drawViewport(canvas, state, cur, req, pal) {
     });
     add(prim);
     transformed.set(p.id, { p, x, y, z, rotY, prim });
+    if (openActive && (isDoor || isDrawer)) {
+      hitSeeds.push(isDoor
+        ? { type: 'door', id: p.id, p, x, y, z, rotY, hingeSide: hingeOf(p) }
+        : { type: 'drawer', id: p.id, p, x, y, z, rotY: null });
+    }
 
     // 门板/抽屉面板的铣型凹框：用细木线在面板正面造成真实的凹凸层次
     if ((isDoor || isDrawer) && p.w > 180 && p.h > 180 && state.view !== 'explode') {
@@ -173,23 +204,32 @@ export function drawViewport(canvas, state, cur, req, pal) {
       const hingeSide = p.hingeSide || (hash(p.id) % 2 === 0 ? 'left' : 'right');
       if (isDoor) {
         const offset = Math.min(115, p.h * 0.24);
+        const dir = hingeSide === 'left' ? 1 : -1;
+        // 侧板内侧面：左铰链时门板左缘压住左立板一半，内侧面在门缘向内 t/2 处
+        const innerX = hingeSide === 'left' ? x - p.w / 2 + t / 2 : x + p.w / 2 - t / 2;
+        const plateX = innerX + dir * 2.2;
+        const pivotX = hingeSide === 'left' ? x - p.w / 2 : x + p.w / 2;
         for (const hy of [y - p.h / 2 + offset, y + p.h / 2 - offset]) {
           const hx = x + (hingeSide === 'left' ? -p.w / 2 + 22 : p.w / 2 - 22);
           const cupZ = z - p.d / 2 - 2;
+          // 35mm 铰链杯（嵌入门板背面，随门转动）
           add(makeDisc(hx, hy, cupZ, 35, 3.2, 'z', {
             rgb: STEEL, kind: 'metal', ao: 0.98, rotY, label: '35mm 铰链杯'
           }));
-          // 铰链臂与柜体固定座（固定在侧板内面，不随门旋转）
-          const mountX = hingeSide === 'left' ? x - p.w / 2 - t / 2 + 3 : x + p.w / 2 + t / 2 - 3;
-          add(makeBox(mountX, hy, frontZ - 36, 4, 46, 16, {
+          // 固定座：贴在侧板内侧面上，距柜体前缘 36mm（不随门转动）
+          add(makeBox(plateX, hy, frontZ - 36, 4.4, 46, 16, {
             rgb: DARK, kind: 'metal', ao: 0.95, bevel: 0.4, label: '铰链固定座'
           }));
-          const hxWorld = rotatePoint(hx, hy, cupZ, rotY)[0];
-          add(makeBox((mountX + hxWorld) / 2, hy, frontZ - 22, Math.abs(mountX - hxWorld) + 8, 12, 18, {
-            rgb: STEEL, kind: 'metal', ao: 0.98, bevel: 0.4, label: '液压铰链臂'
+          add(makeBox(plateX, hy, frontZ - 12, 4.4, 20, 42, {
+            rgb: STEEL, kind: 'metal', ao: 0.96, bevel: 0.4, label: '铰链底座臂'
           }));
+          // 活动铰链臂：从铰链杯伸到门缘铰链轴，随门一起绕铰链旋转
+          add(makeBox((hx + pivotX) / 2, hy, frontZ - 2, Math.abs(hx - pivotX) + 8, 12, 10, {
+            rgb: STEEL, kind: 'metal', ao: 1.0, bevel: 0.4, rotY, label: '液压铰链臂'
+          }));
+          // 固定座两枚安装螺丝（朝向柜内，钉在侧板内侧面）
           for (const dy of [-14, 14]) {
-            add(makeDisc(mountX + (hingeSide === 'left' ? 2.4 : -2.4), hy + dy, frontZ - 36, 4.5, 1, 'x', {
+            add(makeDisc(innerX + dir * 4.9, hy + dy, frontZ - 36, 4.5, 1.2, 'x', {
               rgb: CHROME, kind: 'metal', ao: 0.95, label: '铰链座螺丝'
             }));
           }
@@ -317,13 +357,33 @@ export function drawViewport(canvas, state, cur, req, pal) {
 
   if (state.showHuman) {
     const hh = state.mode === 'v3' ? (req.userHeight || 170) * 10 : 1700;
-    extraBounds.push([-W / 2 - 300, 0, D / 2 + 120], [-W / 2 - 220, hh, D / 2 + 120]);
+    extraBounds.push([-W / 2 - 440, 0, D / 2 + 140], [-W / 2 - 360, hh, D / 2 + 140]);
   }
   if (state.showDims) {
     extraBounds.push([-W / 2, H + 120, 0], [W / 2, H + 120, 0], [-W / 2 - 160, 0, 0], [-W / 2 - 160, H, 0]);
   }
   if (sceneActive && deskPart && deskBay >= 0) {
     extraBounds.push([W / 2 + 380, deskY + 140, D / 2 + 60]);
+  }
+  // 取景包络始终包含柜门/抽屉的「全开」位置：拖动开合时相机不跟着缩放跳动
+  if (openActive) {
+    for (const s of hitSeeds) {
+      const p = s.p;
+      if (s.type === 'door') {
+        const pivotX = s.hingeSide === 'left' ? s.x - p.w / 2 : s.x + p.w / 2;
+        const sign = s.hingeSide === 'left' ? 1 : -1;
+        for (const a of [0, 0.45, 0.9, 1.35, MAX_DOOR_ANGLE]) {
+          for (const u of [-p.w / 2, p.w / 2]) for (const dz of [-p.d / 2, p.d / 2]) {
+            extraBounds.push(rotatePoint(s.x + u, s.y + p.h / 2, s.z + dz,
+              { angle: sign * a, px: pivotX, pz: D / 2 }));
+          }
+        }
+      } else {
+        for (const u of [-p.w / 2, p.w / 2]) {
+          extraBounds.push([s.x + u, s.y + p.h / 2, s.z + p.d / 2 + drawerMax]);
+        }
+      }
+    }
   }
 
   // 微小五金与造型线不参与阴影贴图，避免细长金属件出现阴影条纹
@@ -341,17 +401,62 @@ export function drawViewport(canvas, state, cur, req, pal) {
   const P = (x, y, z) => { const q = project([x, y, z]); return [q[0] / rdpr, q[1] / rdpr, q[2]]; };
   ctx.lineJoin = 'round';
 
+  // ---------------- 三维直接操作拾取信息：柜门 / 抽屉面板 ----------------
+  // 每块门板/抽屉面板投影为屏幕凸包（取前后 8 角点的凸包，门开大时仍可抓住），
+  // 并记录单位开合量对应的屏幕拖动方向与像素灵敏度，用于 1:1 跟手拖动。
+  const hits = [];
+  for (const s of hitSeeds) {
+    const p = s.p, corners = [];
+    for (const u of [-p.w / 2, p.w / 2]) for (const v of [-p.h / 2, p.h / 2]) for (const dz of [-p.d / 2, p.d / 2]) {
+      const q = P(...rotatePoint(s.x + u, s.y + v, s.z + dz, s.rotY));
+      corners.push(q);
+    }
+    const poly = convexHull(corners.map(c => [c[0], c[1]]));
+    if (poly.length < 3) continue;
+    let depth = 0;
+    for (const c of corners) depth += c[2];
+    depth /= corners.length;
+    if (s.type === 'door') {
+      const hSide = p.handleSide || (s.hingeSide === 'left' ? 'right' : 'left');
+      const pivotX = s.hingeSide === 'left' ? s.x - p.w / 2 : s.x + p.w / 2;
+      const sign = s.hingeSide === 'left' ? 1 : -1;
+      const hx = s.x + (hSide === 'left' ? -p.w / 2 + 42 : p.w / 2 - 42);
+      const hy = s.y + Math.min(p.h * 0.24, 210);
+      const handleAt = a => P(...rotatePoint(hx, hy, s.z + p.d / 2 + 10, { angle: sign * a, px: pivotX, pz: D / 2 }));
+      const q0 = handleAt(doorAngle), q1 = handleAt(doorAngle + 0.08);
+      const dx = q1[0] - q0[0], dy = q1[1] - q0[1], len = Math.hypot(dx, dy);
+      hits.push({
+        type: 'door', id: p.id, label: p.name, poly, depth,
+        dir: len > 0.3 ? [dx / len, dy / len] : [s.hingeSide === 'left' ? -1 : 1, 0],
+        // 灵敏度下限 90px/rad：门把手朝相机方向摆动时屏幕位移很小，避免轻点就甩到全开
+        pxPerUnit: Math.max(90, len > 0.3 ? len / 0.08 : 0),
+        max: MAX_DOOR_ANGLE
+      });
+    } else {
+      const h0 = P(s.x, s.y, s.z + p.d / 2 + 10);
+      const h1 = P(s.x, s.y, s.z + p.d / 2 + 10 + 0.08 * drawerMax);
+      const dx = h1[0] - h0[0], dy = h1[1] - h0[1], len = Math.hypot(dx, dy);
+      hits.push({
+        type: 'drawer', id: p.id, label: p.name, poly, depth,
+        dir: len > 0.3 ? [dx / len, dy / len] : [0, 1],
+        pxPerUnit: Math.max(110, len > 0.3 ? len / 0.08 : 0),
+        max: 1
+      });
+    }
+  }
+
   // ---------------- 2D 工程标注 ----------------
   if (state.showHuman) {
     const hh = state.mode === 'v3' ? (req.userHeight || 170) * 10 : 1700;
-    const hx = -W / 2 - 220, hz = D / 2 + 120;
+    // 人体标尺放在垂直尺寸线外侧，避免身高与 2400mm 标注文字互相压盖
+    const hx = -W / 2 - 360, hz = D / 2 + 140;
     const base = P(hx, 0, hz), head = P(hx, hh, hz), shoulder = P(hx, hh * 0.82, hz), hip = P(hx, hh * 0.53, hz);
     const sc = view.scale / rdpr;
     ctx.strokeStyle = '#90a39a'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
     ctx.beginPath(); ctx.moveTo(base[0], base[1]); ctx.lineTo(head[0], head[1]); ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(head[0], head[1] + 52 * sc, 52 * sc, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#70887d'; ctx.font = '10px sans-serif';
-    ctx.fillText(`${hh / 10} cm`, head[0] - 22, head[1] - 4);
+    ctx.fillStyle = '#70887d'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`${hh / 10} cm`, head[0], head[1] - 5); ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(150,175,162,.20)'; ctx.strokeStyle = 'rgba(105,135,120,.50)'; ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(shoulder[0] - 105 * sc, shoulder[1]); ctx.lineTo(shoulder[0] + 105 * sc, shoulder[1]);
@@ -362,8 +467,10 @@ export function drawViewport(canvas, state, cur, req, pal) {
       const hi = P(hx - 60, req.ergonomics.comfortableShelfMax, hz);
       ctx.strokeStyle = '#5c9d7b'; ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.moveTo(lo[0], lo[1]); ctx.lineTo(hi[0], hi[1]); ctx.stroke();
-      ctx.fillStyle = '#3f7a5c'; ctx.font = '9.5px sans-serif';
-      ctx.fillText('舒适取物区', Math.min(lo[0], hi[0]) - 54, (lo[1] + hi[1]) / 2);
+      // 文字右对齐贴在标尺外侧，不再压到柜体或尺寸线上
+      ctx.fillStyle = '#3f7a5c'; ctx.font = '9.5px sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText('舒适取物区', Math.min(lo[0], hi[0]) - 9, (lo[1] + hi[1]) / 2 + 3);
+      ctx.textAlign = 'left';
     }
   }
 
@@ -376,8 +483,11 @@ export function drawViewport(canvas, state, cur, req, pal) {
     ctx.beginPath(); knee.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
     ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
     const kp = P(bx, Math.min(300, deskY * .42), -D / 2 + 10);
-    ctx.fillStyle = '#3e7d5f'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('腿部活动空间', kp[0], kp[1]); ctx.textAlign = 'left';
+    ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+    const kw = ctx.measureText('腿部活动空间').width + 12;
+    ctx.fillStyle = 'rgba(255,254,250,.78)';
+    ctx.beginPath(); ctx.roundRect(kp[0] - kw / 2, kp[1] - 11, kw, 16, 8); ctx.fill();
+    ctx.fillStyle = '#3e7d5f'; ctx.fillText('腿部活动空间', kp[0], kp[1] + 1); ctx.textAlign = 'left';
 
     const anchor = P(right, deskY, D / 2);
     const tag = P(W / 2 + 160, deskY + 90, D / 2 + 40);
@@ -395,17 +505,28 @@ export function drawViewport(canvas, state, cur, req, pal) {
   if (state.showDims) {
     const d1 = P(-W / 2, H + 90, 0), d2 = P(W / 2, H + 90, 0);
     const d3 = P(-W / 2 - 140, 0, 0), d4 = P(-W / 2 - 140, H, 0);
-    const line = (a, b, text) => {
+    const line = (a, b, text, vertical) => {
       ctx.strokeStyle = '#6f8578'; ctx.fillStyle = '#466052'; ctx.lineWidth = 1; ctx.font = '11px sans-serif';
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-      ctx.fillText(text, (a[0] + b[0]) / 2 - 22, (a[1] + b[1]) / 2 - 5);
+      if (vertical) {
+        // 高度数字右对齐贴在尺寸线外侧，避让人体标尺
+        ctx.textAlign = 'right';
+        ctx.fillText(text, Math.min(a[0], b[0]) - 7, (a[1] + b[1]) / 2 + 4);
+        ctx.textAlign = 'left';
+      } else {
+        ctx.textAlign = 'center';
+        ctx.fillText(text, (a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 6);
+        ctx.textAlign = 'left';
+      }
     };
-    line(d1, d2, W + ' mm'); line(d3, d4, H + ' mm');
+    line(d1, d2, W + ' mm'); line(d3, d4, H + ' mm', true);
     const desk = cur.parts.find(p => p.name === '桌板');
     if (desk) {
-      const dd = P(-W / 2 - 65, desk.y + desk.h / 2, 0);
-      ctx.fillStyle = '#2d6a50'; ctx.font = 'bold 10.5px sans-serif';
-      ctx.fillText(`桌面 ${Math.round(desk.y + desk.h / 2)}mm`, dd[0] - 65, dd[1]);
+      const dd = P(-W / 2 - 140, desk.y + desk.h / 2, 0);
+      ctx.fillStyle = '#2d6a50'; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText(`桌面 ${Math.round(desk.y + desk.h / 2)}mm`, dd[0] - 7, dd[1] + 3);
+      ctx.textAlign = 'left';
     }
   }
+  return { hits };
 }

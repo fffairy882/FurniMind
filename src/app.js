@@ -11,7 +11,7 @@ import {
   exportCutList, exportHardware, exportDrillingSVG
 } from './manufacturing.js';
 import { parseIntent, evaluate, optimize } from './optimizer.js';
-import { drawViewport } from './viewport.js';
+import { drawViewport, MAX_DOOR_ANGLE } from './viewport.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html !== undefined) n.innerHTML = html; return n; };
@@ -36,7 +36,7 @@ const state = {
   mode: 'v3', req: null, plans: [], selected: 0, current: null,
   classic: { req: null, outcome: null, selected: 0 },
   view: 'iso', finish: '原木', showScene: true, showHardware: true, doorOpen: 0.58, drawerOpen: 0, showHuman: true, showDims: true,
-  yaw: -0.52, pitch: 0.28, zoom: 1,
+  yaw: -0.52, pitch: 0.28, zoom: 1, hits: [],
   deliverTab: 'nesting', assemblyStep: -1, assemblyTimer: null,
   logs: []
 };
@@ -364,27 +364,198 @@ function stopAnimation() {
   const b = $('playAsm'); if (b) b.textContent = '▶ 播放装配动画';
 }
 
-/* ---------- 三维渲染 ---------- */
+/* ---------- 三维渲染与直接操作 ---------- */
+const HINT_DEFAULT = '拖动空白旋转 · 拖动柜门/抽屉开合 · 滚轮缩放';
+const HINT_TEXT = { door: '按住柜门拖动开合 · 单击切换全开/关闭', drawer: '按住抽屉拖动拉出/推回 · 单击切换' };
+
+function setViewHint(text) {
+  const h = $('viewHint'); if (!h) return;
+  h.textContent = text || HINT_DEFAULT;
+  h.classList.toggle('active', !!text);
+}
+
+/** 点是否落在拾取凸包内（含 3px 边缘容差）。 */
+function hitContains(hit, x, y) {
+  const poly = hit.poly;
+  let sign = 0, inside = true;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const cr = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+    if (Math.abs(cr) < 1e-6) continue;
+    if (!sign) sign = Math.sign(cr);
+    else if (Math.sign(cr) !== sign) { inside = false; break; }
+  }
+  if (inside) return true;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const dx = b[0] - a[0], dy = b[1] - a[1], len2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / len2));
+    if (Math.hypot(x - (a[0] + dx * t), y - (a[1] + dy * t)) <= 3) return true;
+  }
+  return false;
+}
+
+/** 命中检测：同屏重叠时取离相机最近（深度最大）的门板/抽屉面板。 */
+function pickInteractive(x, y) {
+  let best = null, bestDepth = -Infinity;
+  for (const h of state.hits || []) {
+    if (!hitContains(h, x, y)) continue;
+    if (h.depth > bestDepth) { best = h; bestDepth = h.depth; }
+  }
+  return best;
+}
+
+let openAnim = 0;
+/** 单击切换开合：用缓动动画过渡，滑块与三维状态同步。 */
+function animateOpen(kind, target, ms = 320) {
+  cancelAnimationFrame(openAnim);
+  const key = kind === 'door' ? 'doorOpen' : 'drawerOpen';
+  const from = state[key] ?? 0, t0 = performance.now();
+  const tick = now => {
+    const t = Math.min(1, Math.max(0, (now - t0) / ms));
+    const e = 1 - Math.pow(1 - t, 3);
+    state[key] = from + (target - from) * e;
+    draw();
+    if (t < 1) openAnim = requestAnimationFrame(tick);
+  };
+  openAnim = requestAnimationFrame(tick);
+}
+
+function syncOpenControls() {
+  const open = state.assemblyStep < 0 && state.view !== 'explode';
+  const parts = state.current?.parts || [];
+  const hasDoor = parts.some(p => p.name === '柜门' || p.name === '衣柜门');
+  const hasDrawer = parts.some(p => p.name === '抽屉面板');
+  const d = $('doorOpen'), dr = $('drawerOpen');
+  if (d) {
+    d.disabled = !open || !hasDoor;
+    d.value = (state.doorOpen ?? 0).toFixed(2);
+    d.title = !hasDoor ? '当前方案不含柜门' : !open ? '爆炸图/装配演示中不演示开合' : '拖动滑块，或直接在三维视图中拖动柜门';
+    const out = $('doorOpenOut');
+    if (out) out.textContent = hasDoor ? Math.round((state.doorOpen ?? 0) * 180 / Math.PI) + '°' : '—';
+  }
+  if (dr) {
+    dr.disabled = !open || !hasDrawer;
+    dr.value = (state.drawerOpen ?? 0).toFixed(2);
+    dr.title = !hasDrawer ? '当前方案不含抽屉' : !open ? '爆炸图/装配演示中不演示开合' : '拖动滑块，或直接在三维视图中拖动抽屉';
+    const out = $('drawerOpenOut');
+    if (out) out.textContent = hasDrawer ? Math.round((state.drawerOpen ?? 0) * 100) + '%' : '—';
+  }
+}
+
 function initCanvas() {
   const c = $('model');
-  let drag = false, lx = 0, ly = 0;
-  c.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; c.setPointerCapture(e.pointerId); });
-  c.addEventListener('pointermove', e => {
-    if (!drag) return;
-    state.yaw += (e.clientX - lx) * 0.008;
-    state.pitch = Math.max(-0.25, Math.min(1.15, state.pitch + (e.clientY - ly) * 0.006));
-    lx = e.clientX; ly = e.clientY; draw();
+  if (!c) return;
+  let drag = null, lx = 0, ly = 0, hover = '';
+  const local = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const moveTo = (kind, value) => {
+    if (kind === 'door') state.doorOpen = Math.max(0, Math.min(MAX_DOOR_ANGLE, value));
+    else state.drawerOpen = Math.max(0, Math.min(1, value));
+  };
+  const setHover = hit => {
+    const key = hit ? hit.type : '';
+    if (key === hover) return;
+    hover = key;
+    c.style.cursor = hit ? (hit.type === 'door' ? 'ew-resize' : 'ns-resize') : '';
+    setViewHint(hit ? HINT_TEXT[hit.type] : '');
+  };
+
+  c.addEventListener('pointerdown', e => {
+    if (e.button !== undefined && e.button !== 0) return;
+    const [x, y] = local(e);
+    const hit = pickInteractive(x, y);
+    lx = e.clientX; ly = e.clientY;
+    if (hit) {
+      drag = { mode: hit.type, hit, sx: e.clientX, sy: e.clientY, start: hit.type === 'door' ? state.doorOpen : state.drawerOpen, moved: false };
+    } else {
+      drag = { mode: 'orbit', sx: e.clientX, sy: e.clientY, moved: false };
+    }
+    cancelAnimationFrame(openAnim);
+    c.classList.add('dragging');
+    c.classList.toggle('orbiting', drag.mode === 'orbit');
+    try { c.setPointerCapture(e.pointerId); } catch {}
+    try { c.focus({ preventScroll: true }); } catch {}
+    e.preventDefault();
   });
-  c.addEventListener('pointerup', () => drag = false);
+
+  c.addEventListener('pointermove', e => {
+    if (!drag) { const [x, y] = local(e); setHover(pickInteractive(x, y)); return; }
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+    if (drag.mode === 'orbit') {
+      state.yaw += (e.clientX - lx) * 0.008;
+      state.pitch = Math.max(-0.2, Math.min(1.1, state.pitch + (e.clientY - ly) * 0.006));
+      lx = e.clientX; ly = e.clientY; draw();
+      return;
+    }
+    // 柜门/抽屉：把指针位移投影到该部件的开合方向，按 1:1 屏幕灵敏度换算开合量
+    const along = dx * drag.hit.dir[0] + dy * drag.hit.dir[1];
+    moveTo(drag.mode, drag.start + along / Math.max(8, drag.hit.pxPerUnit));
+    draw();
+  });
+
+  const endDrag = e => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    c.classList.remove('dragging', 'orbiting');
+    try { if (e?.pointerId !== undefined) c.releasePointerCapture(e.pointerId); } catch {}
+    if (d.mode === 'orbit') { c.style.cursor = ''; hover = ''; setHover(pickInteractive(...local(e))); return; }
+    if (!d.moved) {
+      // 单击（未拖动）：切换全开/关闭
+      if (d.mode === 'door') animateOpen('door', (state.doorOpen ?? 0) < 0.35 ? 1.15 : 0);
+      else animateOpen('drawer', (state.drawerOpen ?? 0) < 0.3 ? 0.85 : 0);
+    }
+    setHover(null);
+  };
+  c.addEventListener('pointerup', endDrag);
+  c.addEventListener('pointercancel', endDrag);
+  c.addEventListener('pointerleave', () => { if (!drag) setHover(null); });
   c.addEventListener('wheel', e => { e.preventDefault(); state.zoom = Math.max(0.55, Math.min(2.2, state.zoom * (e.deltaY > 0 ? 0.92 : 1.08))); draw(); }, { passive: false });
+
+  // 键盘：方向键旋转、+/- 缩放、O 开合柜门、D 拉出抽屉
+  c.addEventListener('keydown', e => {
+    const k = e.key;
+    if (k === 'ArrowLeft') state.yaw -= 0.08;
+    else if (k === 'ArrowRight') state.yaw += 0.08;
+    else if (k === 'ArrowUp') state.pitch = Math.min(1.1, state.pitch + 0.06);
+    else if (k === 'ArrowDown') state.pitch = Math.max(-0.2, state.pitch - 0.06);
+    else if (k === '+' || k === '=') state.zoom = Math.min(2.2, state.zoom * 1.08);
+    else if (k === '-' || k === '_') state.zoom = Math.max(0.55, state.zoom / 1.08);
+    else if (k === 'o' || k === 'O') { animateOpen('door', (state.doorOpen ?? 0) < 0.35 ? 1.15 : 0); return; }
+    else if (k === 'd' || k === 'D') { animateOpen('drawer', (state.drawerOpen ?? 0) < 0.3 ? 0.85 : 0); return; }
+    else return;
+    e.preventDefault(); draw();
+  });
   window.addEventListener('resize', draw);
 }
 
+function syncViewFooter() {
+  const ds = $('dimensionsSummary'), ps = $('partSummary');
+  if (!ds || !ps) return;
+  const cur = state.current, req = state.mode === 'v3' ? state.req : state.classic?.req;
+  if (!cur || !req) { ds.textContent = '—'; ps.textContent = '—'; return; }
+  const parts = cur.parts || [];
+  const doors = parts.filter(p => p.name === '柜门' || p.name === '衣柜门').length;
+  const drawers = parts.filter(p => p.name === '抽屉面板').length;
+  const mods = [doors ? `柜门 ${doors} 扇` : '', drawers ? `抽屉 ${drawers} 个` : ''].filter(Boolean).join(' · ');
+  const dText = `空间 ${req.width}×${req.height}×${req.depth} mm · ${mods || '开放格体'}`;
+  const util = cur.nesting ? `（利用率 ${(cur.nesting.utilization * 100).toFixed(1)}%）` : '';
+  const pText = `板件 ${parts.length} 块 · 连接件 ${cur.connectors?.total ?? 0} 个 · 标准板 ${cur.nesting?.sheetCount ?? '—'} 张${util}`;
+  if (ds.textContent !== dText) ds.textContent = dText;
+  if (ps.textContent !== pText) ps.textContent = pText;
+}
+
 function draw() {
-  drawViewport($('model'), state, state.current,
+  const result = drawViewport($('model'), state, state.current,
     state.mode === 'v3' ? state.req : state.classic.req,
     FINISHES[state.finish] || FINISHES['原木']);
+  state.hits = result?.hits || [];
+  syncOpenControls();
+  syncViewFooter();
 }
+
+// 诊断与自动化测试钩子：查询当前可交互门/抽屉的屏幕拾取信息
+window.__furnimind = { state, hits: () => state.hits || [], pick: (x, y) => pickInteractive(x, y) };
 /* ---------- 运行与事件 ---------- */
 function run() {
   state.logs = [];
@@ -452,6 +623,8 @@ function bind() {
   };
   $('viewMode').querySelectorAll('button').forEach(b => b.onclick = () => {
     state.view = b.dataset.view;
+    // 进入正视图时柜门/抽屉复位闭合，保证立面尺寸图干净；之后仍可拖动或调滑块重新打开
+    if (state.view === 'front') { state.doorOpen = 0; state.drawerOpen = 0; }
     $('viewMode').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
     draw();
   });
@@ -464,8 +637,8 @@ function bind() {
   $('showHardware').onchange = e => { state.showHardware = e.target.checked; renderHardwareLegend(); draw(); };
   $('showHuman').onchange = e => { state.showHuman = e.target.checked; draw(); };
   $('showDims').onchange = e => { state.showDims = e.target.checked; draw(); };
-  $('doorOpen').oninput = e => { state.doorOpen = Number(e.target.value); draw(); };
-  $('drawerOpen').oninput = e => { state.drawerOpen = Number(e.target.value); draw(); };
+  $('doorOpen').oninput = e => { cancelAnimationFrame(openAnim); state.doorOpen = Number(e.target.value); draw(); };
+  $('drawerOpen').oninput = e => { cancelAnimationFrame(openAnim); state.drawerOpen = Number(e.target.value); draw(); };
   $('zoomIn').onclick = () => { state.zoom = Math.min(2.2, state.zoom * 1.15); draw(); };
   $('zoomOut').onclick = () => { state.zoom = Math.max(0.55, state.zoom / 1.15); draw(); };
   $('deliverTabs').querySelectorAll('button').forEach(b => b.onclick = () => {

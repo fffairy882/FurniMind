@@ -116,8 +116,8 @@
         <div class="view-tools">
           <div class="segmented compact" id="viewMode">
             <button type="button" data-view="iso" class="active">轴测</button>
-            <button type="button" data-view="front">正视</button>
-            <button type="button" data-view="explode">爆炸图</button>
+            <button type="button" data-view="front" title="正视立面（柜门与抽屉复位闭合）">正视</button>
+            <button type="button" data-view="explode" title="爆炸图（板件分层展开）">爆炸图</button>
           </div>
           <div class="segmented compact" id="finishMode">
             <button type="button" data-finish="原木" class="active">原木</button>
@@ -128,13 +128,13 @@
           <label class="tool-check"><input type="checkbox" id="showHardware" checked> 五金螺丝</label>
           <label class="tool-check"><input type="checkbox" id="showHuman" checked> 人体尺度</label>
           <label class="tool-check"><input type="checkbox" id="showDims" checked> 尺寸标注</label>
-          <label class="tool-range">柜门开合 <input type="range" id="doorOpen" min="0" max="1.15" step="0.05" value="0.58"></label>
-          <label class="tool-range">抽屉拉出 <input type="range" id="drawerOpen" min="0" max="1" step="0.05" value="0"></label>
+          <label class="tool-range">柜门开合 <input type="range" id="doorOpen" min="0" max="1.75" step="0.01" value="0.58" aria-label="柜门开合角度"><output id="doorOpenOut" for="doorOpen">33°</output></label>
+          <label class="tool-range">抽屉拉出 <input type="range" id="drawerOpen" min="0" max="1" step="0.01" value="0" aria-label="抽屉拉出比例"><output id="drawerOpenOut" for="drawerOpen">0%</output></label>
         </div>
         <div class="view-body">
-          <canvas id="model" tabindex="0" aria-label="家具三维模型，拖动旋转，滚轮缩放"></canvas>
+          <canvas id="model" tabindex="0" aria-label="家具三维模型：拖动空白处旋转视角，直接拖动柜门或抽屉可开合，滚轮缩放，方向键旋转，O 键切换柜门，D 键切换抽屉"></canvas>
           <div class="view-zoom"><button id="zoomIn" title="放大">＋</button><button id="zoomOut" title="缩小">−</button></div>
-          <span class="view-hint">拖动旋转 · 滚轮缩放 · 装配动画可逐步高亮板件</span>
+          <span class="view-hint" id="viewHint">拖动空白旋转 · 拖动柜门/抽屉开合 · 滚轮缩放</span>
           <div id="hardwareLegend" class="hardware-legend"></div>
           <div id="assemblyBadge" class="assembly-badge" hidden></div>
         </div>
