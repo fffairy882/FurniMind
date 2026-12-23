@@ -47,7 +47,19 @@ V3 在 1.0 冻结契约之上启动三个独立开发 Agent，各自使用独立
 | T08 制造闭环与工程导出 | `p3/T08-manufacturing` | `src/manufacturing.js`、`src/geometry.js`：MaxRects 排料、真实相邻连接件与 32mm 孔位、装配拓扑、制造成本与工程导出 | `296856c` | [T08](handoffs/T08-manufacturing.md) |
 | P0 集成与评审 | `p3/V3.0-custom-fullflow` | 冻结契约、合并三分支、跨模块评审修复、工作台界面、离线打包与浏览器回归 | `ca9f27a`、`f0ab54c` 及后续提交 | [跨模块评审](review/V3-cross-review.md) |
 
-跨模块评审发现并修复 4 项真实问题（几何双实现漂移、制造成本估算与真实排料不一致、180cm 身高桌高 790mm 超出几何上限 780mm、局部变量遮蔽导入函数），详见 [V3 跨模块评审记录](review/V3-cross-review.md)。合并后运行 `node --test`（22/22）、`node examples/generate.mjs`（1.0 五份样例零差异）、`node examples/generate-v3.mjs`（13 份 V3 样例）与 `node tests/browser-check.mjs`（20 项浏览器交互与导出检查，无 JS 异常），截图与检查报告保存在 `evidence/v3/`。
+跨模块评审发现并修复 4 项真实问题（几何双实现漂移、制造成本估算与真实排料不一致、180cm 身高桌高 790mm 超出几何上限 780mm、局部变量遮蔽导入函数），详见 [V3 跨模块评审记录](review/V3-cross-review.md)。合并后运行 `node --test`（23/23）、`node examples/generate.mjs`（1.0 五份样例零差异）、`node examples/generate-v3.mjs`（13 份 V3 样例）与 `node tests/browser-check.mjs`（35 项浏览器交互与导出检查，无 JS 异常），截图与检查报告保存在 `evidence/v3/`。
+
+## 上线后的迭代与回归（P0 集成）
+
+V3 上线后根据用户反馈持续迭代，均由 P0 在同一 `main` 分支完成，未改动三个 Agent 的冻结接口契约：
+
+| 提交 | 内容 | 回归证据 |
+|---|---|---|
+| `92b603b` | V3 三布局真实启用柜门/抽屉模块、修复排料锯缝误判、三维五金与物品场景 | 23/23 单元、20/20 浏览器 |
+| `d7b89ae` | 新增 `src/renderer3d.js` z-buffer + 阴影贴图渲染器、`src/viewport.js` 真实五金 3D 图元、修复超长柜门与门缝 | 23/23 单元、20/20 浏览器 |
+| `df9c237` | 三维视图中直接拖动柜门/抽屉、悬停光标与提示、单击缓动切换、滑块与角度/百分比双向同步、正视/爆炸图状态约束；`tests/browser-check.mjs` 改用 CDP 真实鼠标事件并严格判定断言 | 23/23 单元、35/35 浏览器（离线与在线） |
+
+在 `df9c237` 的回归中发现并修复两处测试自身缺陷：断言值用 `!!value` 判定，导致失败诊断字符串被误记为通过；Chrome headless 视口高度仅 924px，画布上门板中心 y≈974 落在视口外，真实鼠标事件根本未送达画布。分别改为严格 `value === true` 判定与 1500px 窗口高度后，真实鼠标拖动门/抽屉、悬停光标、单击动画与滑块同步全部通过。
 
 ## 飞书协作镜像
 

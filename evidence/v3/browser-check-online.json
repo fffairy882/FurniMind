@@ -37,7 +37,57 @@
       "value": true
     },
     {
+      "name": "viewport footer shows real dimensions and part summary",
+      "ok": true,
+      "value": true
+    },
+    {
       "name": "scene toggle renders desk + items",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "door slider drags with real mouse and updates angle",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "slider drag moves 3D door state",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "front view resets doors/drawers for clean elevation",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "real mouse drag opens cabinet door in front view",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "hovering a cabinet door shows resize cursor and hint",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "real mouse drag on 3D cabinet door swings it open",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "open controls show live angle after door drag",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "real click on cabinet door toggles it closed with animation",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "real mouse orbit drag on empty canvas rotates view",
       "ok": true,
       "value": true
     },
@@ -92,6 +142,11 @@
       "value": true
     },
     {
+      "name": "classic mode disables door/drawer controls (no modules)",
+      "ok": true,
+      "value": true
+    },
+    {
       "name": "return to v3 mode",
       "ok": true,
       "value": true
@@ -100,8 +155,28 @@
       "name": "drawer module with slides in hardware legend",
       "ok": true,
       "value": true
+    },
+    {
+      "name": "real mouse drag pulls drawer fully out in 3D",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "drawer pull visibly moves geometry in canvas",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "real click on drawer toggles it open with animation",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "open controls show live angle/percent output",
+      "ok": true,
+      "value": true
     }
   ],
   "exceptions": [],
-  "at": "2026-12-22T18:30:11.126Z"
+  "at": "2026-12-23T05:18:16.549Z"
 }

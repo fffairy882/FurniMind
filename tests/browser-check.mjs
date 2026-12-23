@@ -44,13 +44,23 @@ ws.addEventListener('message', ev => {
 const send = (method, params = {}) => new Promise((res, rej) => { const id = seq++; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
 await send('Runtime.enable');
 await send('Page.enable');
-await new Promise(r => setTimeout(r, 1800));
 
 const evalJS = async expr => {
   const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
   return r.result?.value;
 };
+// 在线版本要通过网络加载整条 ES module 链，固定延时不够；轮询到应用真正就绪再断言
+let ready = false;
+for (let i = 0; i < 40; i++) {
+  try {
+    ready = !!(await evalJS(`(()=>{const f=window.__furnimind;return !!f&&!!f.state&&document.querySelectorAll('.layout-card').length===3&&document.getElementById('model').width>100})()`));
+  } catch {}
+  if (ready) break;
+  await new Promise(r => setTimeout(r, 300));
+}
+if (!ready) { ws.close(); proc.kill(); throw new Error('App not ready after 12s (url=' + url + ')'); }
+await new Promise(r => setTimeout(r, 400));
 const shot = async name => {
   const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
   writeFileSync(join(evidence, name), Buffer.from(r.data, 'base64'));
