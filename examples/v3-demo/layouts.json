@@ -19,7 +19,26 @@
       "modules": [
         {
           "type": "door",
-          "shelves": 4
+          "shelves": 4,
+          "stack": [
+            {
+              "type": "door",
+              "zone": [
+                0.6,
+                1
+              ],
+              "doorStyle": "glass"
+            },
+            {
+              "type": "drawer",
+              "zone": [
+                0,
+                0.34
+              ],
+              "shelves": 2,
+              "doorStyle": "frame"
+            }
+          ]
         },
         {
           "type": "desk",
@@ -28,19 +47,20 @@
       ]
     },
     "metrics": {
-      "cost": 1865.68,
-      "storage": 100,
+      "cost": 1989.39,
+      "storage": 95.34,
       "stability": 81.11,
-      "ergonomics": 80.56,
-      "comfort": 57.22,
-      "materialUtilization": 64.5,
-      "manufacturingCost": 3545.28,
+      "ergonomics": 81.25,
+      "comfort": 58.75,
+      "materialUtilization": 67.6,
+      "manufacturingCost": 3824.08,
       "structuralScore": 100,
-      "materialArea": 15.371,
+      "materialArea": 16.105,
       "violations": [],
       "warnings": [
         "2 层高于站立最大取物高 1900mm，建议放置低频物品",
-        "全流程制造成本 ¥3545.28 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）"
+        "全流程制造成本 ¥3824.08 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）",
+        "成本接近预算上限，未含运输与安装费用"
       ]
     },
     "verification": {
@@ -106,7 +126,7 @@
           "stage": "geometry",
           "name": "板件零重叠",
           "ok": true,
-          "detail": "19 块板件无体积重叠",
+          "detail": "29 块板件无体积重叠",
           "severity": "info"
         },
         {
@@ -134,27 +154,27 @@
           "stage": "ergonomics",
           "name": "舒适取物区覆盖",
           "ok": false,
-          "detail": "2/9 层位于 660–1350mm",
+          "detail": "2/8 层位于 660–1350mm",
           "severity": "warning"
         },
         {
           "stage": "budget",
           "name": "预算控制（板件净料+基础五金）",
           "ok": true,
-          "detail": "真实板件成本 ¥1865.68，预算 ¥2000",
+          "detail": "真实板件成本 ¥1989.39，预算 ¥2000",
           "severity": "info"
         },
         {
           "stage": "manufacturing",
           "name": "全流程制造成本（整板+封边+五金+装配）",
           "ok": false,
-          "detail": "¥3545.28（8 张标准板，利用率 64.5%），预算 ¥2000",
+          "detail": "¥3824.08（8 张标准板，利用率 67.6%），预算 ¥2000",
           "severity": "warning"
         }
       ],
-      "score": 73.6
+      "score": 73.15
     },
-    "description": "2 格均衡布局（柜门+书桌位），书桌位于第 2 格，层板分布 4/4，plywood 21mm 含背板；兼顾工作、展示与封闭收纳，物品 2/2 类全部落位。"
+    "description": "2 格均衡布局（玻璃门上柜/2层抽屉 + 书桌位），书桌位于第 2 格，层板分布 4/4，plywood 21mm 含背板；兼顾工作、展示与封闭收纳，物品 2/2 类全部落位。"
   },
   {
     "id": "v3-studio",
@@ -179,25 +199,35 @@
           "shelves": 1
         },
         {
-          "type": "open",
-          "shelves": 5
+          "type": "door",
+          "shelves": 5,
+          "stack": [
+            {
+              "type": "door",
+              "zone": [
+                0,
+                0.27
+              ],
+              "doorStyle": "frame"
+            }
+          ]
         }
       ]
     },
     "metrics": {
-      "cost": 1355.22,
+      "cost": 1510.15,
       "storage": 86.22,
       "stability": 64.81,
       "ergonomics": 82.14,
       "comfort": 60.71,
-      "materialUtilization": 70.6,
-      "manufacturingCost": 2074.1,
+      "materialUtilization": 75.2,
+      "manufacturingCost": 2243.86,
       "structuralScore": 100,
-      "materialArea": 8.401,
+      "materialArea": 8.954,
       "violations": [],
       "warnings": [
         "1 层高于站立最大取物高 1900mm，建议放置低频物品",
-        "全流程制造成本 ¥2074.1 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）",
+        "全流程制造成本 ¥2243.86 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）",
         "无背板，重物靠墙摆放时建议加装防倾固定点"
       ]
     },
@@ -264,7 +294,7 @@
           "stage": "geometry",
           "name": "板件零重叠",
           "ok": true,
-          "detail": "14 块板件无体积重叠",
+          "detail": "16 块板件无体积重叠",
           "severity": "info"
         },
         {
@@ -299,20 +329,20 @@
           "stage": "budget",
           "name": "预算控制（板件净料+基础五金）",
           "ok": true,
-          "detail": "真实板件成本 ¥1355.22，预算 ¥2000",
+          "detail": "真实板件成本 ¥1510.15，预算 ¥2000",
           "severity": "info"
         },
         {
           "stage": "manufacturing",
           "name": "全流程制造成本（整板+封边+五金+装配）",
           "ok": false,
-          "detail": "¥2074.1（4 张标准板，利用率 70.6%），预算 ¥2000",
+          "detail": "¥2243.86（4 张标准板，利用率 75.2%），预算 ¥2000",
           "severity": "warning"
         }
       ],
-      "score": 78.43
+      "score": 77.73
     },
-    "description": "2 格开放展示布局（书桌位+开放格），书桌置于左侧第 1 格形成宽工作区，其余格层板密集用于陈列（1/5），18mm bamboo 无背板通透设计，便于展示与拿取；材料利用率 70.6%，成本 ¥1355.22。"
+    "description": "2 格开放展示布局（书桌位 + 柜门地柜），书桌置于左侧第 1 格形成宽工作区，其余格层板密集用于陈列（1/5），18mm bamboo 无背板通透设计，便于展示与拿取；材料利用率 75.2%，成本 ¥1510.15。"
   },
   {
     "id": "v3-storage-wall",
@@ -322,40 +352,58 @@
       "bays": 2,
       "deskBay": 1,
       "shelves": [
-        2,
-        5
+        4,
+        2
       ],
       "thickness": 21,
       "material": "plywood",
       "backPanel": true,
       "layout": "storage-wall",
-      "finish": "#B98C55",
       "deskHeight": 730,
+      "finish": "#B98C55",
       "modules": [
         {
-          "type": "door",
-          "shelves": 2
+          "type": "drawer",
+          "shelves": 2,
+          "stack": [
+            {
+              "type": "drawer",
+              "zone": [
+                0,
+                0.6
+              ],
+              "shelves": 2,
+              "doorStyle": "frame"
+            },
+            {
+              "type": "door",
+              "zone": [
+                0.63,
+                1
+              ],
+              "doorStyle": "frame"
+            }
+          ]
         },
         {
           "type": "desk",
-          "shelves": 5
+          "shelves": 2
         }
       ]
     },
     "metrics": {
-      "cost": 1803.12,
-      "storage": 95.34,
+      "cost": 1889.07,
+      "storage": 52.97,
       "stability": 81.11,
-      "ergonomics": 84.38,
-      "comfort": 65.63,
-      "materialUtilization": 71.7,
-      "manufacturingCost": 3026.08,
+      "ergonomics": 81.25,
+      "comfort": 58.75,
+      "materialUtilization": 76,
+      "manufacturingCost": 3523.56,
       "structuralScore": 100,
-      "materialArea": 14.942,
+      "materialArea": 15.845,
       "violations": [],
       "warnings": [
-        "1 层高于站立最大取物高 1900mm，建议放置低频物品",
-        "全流程制造成本 ¥3026.08 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）"
+        "全流程制造成本 ¥3523.56 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）"
       ]
     },
     "verification": {
@@ -407,7 +455,7 @@
           "stage": "structural",
           "name": "层间净高",
           "ok": true,
-          "detail": "253.83mm，限值 220mm；各格层间净高满足取放要求",
+          "detail": "528.67mm，限值 220mm；各格层间净高满足取放要求",
           "severity": "info"
         },
         {
@@ -421,7 +469,7 @@
           "stage": "geometry",
           "name": "板件零重叠",
           "ok": true,
-          "detail": "18 块板件无体积重叠",
+          "detail": "25 块板件无体积重叠",
           "severity": "info"
         },
         {
@@ -448,27 +496,27 @@
         {
           "stage": "ergonomics",
           "name": "舒适取物区覆盖",
-          "ok": true,
-          "detail": "3/8 层位于 660–1350mm",
-          "severity": "info"
+          "ok": false,
+          "detail": "1/4 层位于 660–1350mm",
+          "severity": "warning"
         },
         {
           "stage": "budget",
           "name": "预算控制（板件净料+基础五金）",
           "ok": true,
-          "detail": "真实板件成本 ¥1803.12，预算 ¥2000",
+          "detail": "真实板件成本 ¥1889.07，预算 ¥2000",
           "severity": "info"
         },
         {
           "stage": "manufacturing",
           "name": "全流程制造成本（整板+封边+五金+装配）",
           "ok": false,
-          "detail": "¥3026.08（7 张标准板，利用率 71.7%），预算 ¥2000",
+          "detail": "¥3523.56（7 张标准板，利用率 76%），预算 ¥2000",
           "severity": "warning"
         }
       ],
-      "score": 77.74
+      "score": 74.74
     },
-    "description": "2 格收纳强化布局（柜门+书桌位），书桌靠右第 2 格，其余格以高密度层板与全背板构成封闭储物墙（2/5），21mm plywood 承载更强，结构评分 100；柜门/抽屉按真实相邻板件生成铰链与滑轨连接。"
+    "description": "2 格收纳强化布局（2层抽屉/柜门上柜 + 书桌位），书桌靠右第 2 格，其余格以高密度层板与全背板构成封闭储物墙（4/2），21mm plywood 承载更强，结构评分 100；柜门/抽屉按真实相邻板件生成铰链与滑轨连接。"
   }
 ]

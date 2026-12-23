@@ -61,11 +61,12 @@ test('示例需求生成 3 个布局与外观明显不同的方案，真实板�
   }
   assert.equal(genes.size, 3, '三个方案的设计基因必须不同');
   assert.equal(partSets.size, 3, '三个方案的真实板件必须不同');
-  // 成本按真实板件展开面积 × 材料单价（厚度系数、背板 0.45）+ 1.0 同口径五金
+  // 成本按真实板件展开面积 × 材料单价（厚度系数、背板 0.45、抽屉内板 12mm 薄板 0.65）+ 1.0 同口径五金
   const p = plans[0];
   const t = p.design.thickness;
+  const thin = part => /^抽屉(侧板|底板|背板)$/.test(part.name) ? 0.65 : 1;
   const materialCost = p.parts.reduce((sum, part) => sum + panelArea(part) *
-    MATERIALS[part.material].price * (part.name === '背板' ? 0.45 : t / 18), 0);
+    MATERIALS[part.material].price * (part.name === '背板' ? 0.45 : t / 18) * thin(part), 0);
   const horizontals = p.parts.filter(x => ['底板', '顶板', '层板', '桌板'].includes(x.name)).length;
   const doorLeaves = p.parts.filter(x => x.name === '柜门' || x.name === '衣柜门').length;
   const drawerFronts = p.parts.filter(x => x.name === '抽屉面板').length;

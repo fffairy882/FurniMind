@@ -196,6 +196,60 @@ await new Promise(r => setTimeout(r, 560));
 await check('real click on drawer toggles it open with animation', `(()=>{const f=window.__furnimind.state;return f.drawerOpen>0.7||('drawerOpen='+f.drawerOpen.toFixed(2))})()`);
 await check('open controls show live angle/percent output', `(()=>{const d=document.getElementById('drawerOpen'),p=document.getElementById('doorOpen');return !d.disabled&&!p.disabled&&document.getElementById('drawerOpenOut').textContent.endsWith('%')&&document.getElementById('doorOpenOut').textContent.endsWith('°')})()`);
 
+// —— 需求驱动款式、逐件独立开合、人体工学尺寸链 ——
+const readDoorHits = () => evalJS(`(()=>{
+  const f=window.__furnimind,c=document.getElementById('model'),r=c.getBoundingClientRect();
+  return f.hits().filter(h=>h.type==='door').map(h=>{
+    const cx=h.poly.reduce((s,p)=>s+p[0],0)/h.poly.length, cy=h.poly.reduce((s,p)=>s+p[1],0)/h.poly.length;
+    return { id:h.id, key:h.key, style:h.style, label:h.label, x:r.left+cx, y:r.top+cy,
+      dx:h.dir[0], dy:h.dir[1], picked:f.pick(cx,cy)?.key||null };
+  });
+})()`);
+const readOpenMap = async () => JSON.parse(await evalJS(`JSON.stringify(window.__furnimind.state.openMap)`));
+
+await evalJS(`document.querySelector('[data-example="glasswall"]').click(); document.getElementById('run').click()`);
+await check('glasswall parses 现代风格与玻璃门/抽屉/书桌信号', `(()=>{const r=window.__furnimind.state.req;return r.style==='现代'&&r.features.includes('glass')&&r.features.includes('drawer')&&r.features.includes('desk')})()`);
+await check('玻璃门板件与拾取面真实存在', `(()=>{const s=window.__furnimind.state;return s.current.parts.some(p=>p.doorStyle==='glass')&&window.__furnimind.hits().some(h=>h.style==='glass')})()`);
+await check('三层抽屉按需求生成抽屉面板', `window.__furnimind.state.current.parts.filter(p=>p.name==='抽屉面板').length>=3`);
+await check('人体工学面板显示完整坐姿尺寸链', `(()=>{const t=document.getElementById('ergoPanel').textContent;return ['坐姿肘高','坐姿眼高','显示器中心','膝部净空','坐站交替桌面','臂展取物'].every(k=>t.includes(k))})()`);
+await check('人体工学面板显示四级取物分区', `document.querySelectorAll('#ergoPanel .ergo-zone').length===4`);
+await check('三种布局具有不同的模块形状', `(()=>{const a=window.__furnimind.state.plans.map(p=>JSON.stringify(p.design.modules));return a.length===3&&new Set(a).size===3})()`);
+writeFileSync(join(evidence, '10-scene-glasswall.png'), Buffer.from((await evalJS(`document.getElementById('model').toDataURL('image/png').split(',')[1]`)), 'base64'));
+
+// 切到「开放展示型」（同一方案里同时有下柜门与上柜玻璃门），全部闭合后再逐件拖动
+await evalJS(`document.querySelectorAll('.layout-card')[1].click()`);
+await check('开放展示型含上下两个不同高度带的柜门', `(()=>{const p=window.__furnimind.state.current.parts.filter(x=>/柜门/.test(x.name));return new Set(p.map(x=>Math.round(x.y/100))).size>=2})()`);
+await evalJS(`(()=>{const s=window.__furnimind.state;for(const k of Object.keys(s.openMap))s.openMap[k]=0;s.doorOpen=0;s.drawerOpen=0;window.dispatchEvent(new Event('resize'));})()`);
+const closedHits = await readDoorHits();
+const pickable = closedHits.filter(h => h.picked === h.key);
+const distinctDoors = [...new Map(pickable.map(h => [h.key, h])).values()];
+await check('上下柜门是多个可独立拾取的部件', `${distinctDoors.length} >= 2`);
+const byY = [...distinctDoors].sort((a, b) => a.y - b.y);
+const upperDoor = byY[0], lowerDoor = byY[byY.length - 1];
+await check('上下柜门在屏幕上明显分离', `${Math.round(Math.hypot(upperDoor.x - lowerDoor.x, upperDoor.y - lowerDoor.y))} > 60`);
+if (upperDoor) await mouseDrag(upperDoor.x, upperDoor.y, upperDoor.x + upperDoor.dx * 110, upperDoor.y + upperDoor.dy * 110, 9);
+const mapAfterUpper = await readOpenMap();
+const otherKeys = Object.keys(mapAfterUpper).filter(k => k !== upperDoor?.key);
+await check('拖动上柜门只打开这一件，其余柜门与抽屉保持闭合',
+  `(()=>{const s=window.__furnimind.state,m=${JSON.stringify(mapAfterUpper)};return (m['${upperDoor?.key}']>0.3&&${JSON.stringify(otherKeys)}.every(k=>m[k]===0)&&s.activeDoorKey==='${upperDoor?.key}')||('map='+JSON.stringify(m))})()`);
+await check('当前部件标签指向被拖动的那扇门', `(()=>{const t=document.getElementById('activePartLabel').textContent;return t.includes('当前部件')&&t.includes('门')&&!t.includes('当前部件：—')})()`);
+writeFileSync(join(evidence, '11-scene-independent-doors.png'), Buffer.from((await evalJS(`document.getElementById('model').toDataURL('image/png').split(',')[1]`)), 'base64'));
+const lowerHit = (await readDoorHits()).find(h => h.key === lowerDoor?.key && h.picked === h.key) || lowerDoor;
+if (lowerHit) await mouseDrag(lowerHit.x, lowerHit.y, lowerHit.x + lowerHit.dx * 110, lowerHit.y + lowerHit.dy * 110, 9);
+const mapAfterLower = await readOpenMap();
+await check('再打开下柜门时上柜门保持原角度，不一起开',
+  `(()=>{const m=${JSON.stringify(mapAfterLower)};return (m['${lowerDoor?.key}']>0.3&&Math.abs(m['${upperDoor?.key}']-${mapAfterUpper[upperDoor?.key] ?? 0})<0.02)||('before='+${mapAfterUpper[upperDoor?.key] ?? 0}+' after='+JSON.stringify(m))})()`);
+
+await evalJS(`document.querySelector('[data-example="wardrobe"]').click(); document.getElementById('run').click()`);
+await check('wardrobe parses 工业风格与百叶门/衣柜/电视位信号', `(()=>{const r=window.__furnimind.state.req;return r.style==='工业'&&r.features.includes('louver')&&r.features.includes('wardrobe')&&r.features.includes('tv')})()`);
+await check('百叶门与挂衣杆按需求生成', `(()=>{const p=window.__furnimind.state.current.parts;return p.some(x=>x.doorStyle==='louver')&&p.some(x=>x.name==='挂衣杆')})()`);
+await check('衣柜方案同样生成抽屉', `window.__furnimind.state.current.parts.filter(p=>p.name==='抽屉面板').length>=3`);
+await check('需求摘要写出款式信号', `document.getElementById('parsed').textContent.includes('百叶')`);
+writeFileSync(join(evidence, '12-scene-wardrobe.png'), Buffer.from((await evalJS(`document.getElementById('model').toDataURL('image/png').split(',')[1]`)), 'base64'));
+await check('切换布局生成电视背板（形状随布局变化）', `(()=>{document.querySelectorAll('.layout-card')[1].click();return window.__furnimind.state.current.parts.some(x=>x.name==='电视背板')})()`);
+await evalJS(`document.querySelectorAll('.layout-card')[0].click()`);
+await shot('13-wardrobe-fullflow.png');
+
 console.log('JS_EXCEPTIONS:', exceptions.length ? exceptions.join(' | ') : 'none');
 const failed = checks.filter(c => !c.ok);
 writeFileSync(join(evidence, 'browser-check.json'), JSON.stringify({ url, checks, exceptions, at: new Date().toISOString() }, null, 2));

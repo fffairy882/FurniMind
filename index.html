@@ -37,6 +37,8 @@
         <button type="button" class="chip" data-example="tall">高个用户 · 180cm</button>
         <button type="button" class="chip" data-example="heavy">大量藏书 · 80本书</button>
         <button type="button" class="chip" data-example="conflict">低预算冲突 · 300元</button>
+        <button type="button" class="chip" data-example="glasswall">玻璃展示柜 · 现代</button>
+        <button type="button" class="chip" data-example="wardrobe">百叶衣柜 · 工业</button>
       </div>
       <button type="button" class="secondary full" id="parse">解析需求 <span>↗</span></button>
       <div id="parsed" class="parsed" aria-live="polite"></div>
@@ -138,7 +140,7 @@
           <div id="hardwareLegend" class="hardware-legend"></div>
           <div id="assemblyBadge" class="assembly-badge" hidden></div>
         </div>
-        <div class="view-footer"><span id="dimensionsSummary">—</span><span id="partSummary">—</span></div>
+        <div class="view-footer"><span id="dimensionsSummary">—</span><span id="activePartLabel">当前部件：—</span><span id="partSummary">—</span></div>
       </section>
 
       <section class="card verify-card" id="verify">
@@ -149,6 +151,8 @@
         <div id="metrics" class="metrics"></div>
         <div class="mini-title">物品空间分配（真实尺寸装箱）</div>
         <div id="storagePlan" class="storage-plan"></div>
+        <div class="mini-title">人体工学尺寸链与取物分区</div>
+        <div id="ergoPanel" class="ergo-panel"></div>
         <div class="mini-title">结构 / 人体工学 / 预算校验</div>
         <div id="checks" class="checks-list"></div>
       </section>

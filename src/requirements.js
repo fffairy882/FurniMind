@@ -101,7 +101,10 @@ function parseChineseNumber(text) {
   return section + number;
 }
 
-/** 身高 cm（140–200），越界抛 RangeError；返回单位 mm 且取整到 10mm。 */
+/**
+ * 身高 cm（140–200），越界抛 RangeError；返回单位 mm 且取整到 10mm。
+ * 比例系数为教学用人体测量代理模型（ anthropometric proxy ），制造前需按实际人群复核。
+ */
 export function computeErgonomics(userHeight) {
   const h = Number(userHeight);
   if (!Number.isFinite(h) || h < 140 || h > 200)
@@ -114,7 +117,35 @@ export function computeErgonomics(userHeight) {
   const comfortableShelfMax = round10(cm * 0.82);
   const reachMin = comfortableShelfMin;
   const reachMax = round10(cm * 1.15);
-  return { deskHeight, seatHeight, reachMax, reachMin, eyeHeight, comfortableShelfMin, comfortableShelfMax };
+  // 坐姿尺寸链：肘高略低于桌面、眼高由座面加躯干高度、显示器中心在视线下约 12°
+  const elbowHeight = round10(deskHeight - 25);
+  const sittingEyeHeight = round10(seatHeight + cm * 0.42);
+  const monitorCenter = round10(sittingEyeHeight - 120);
+  const viewDistance = round10(cm * 0.34);
+  const armReach = round10(cm * 0.36);
+  const shoulderHeight = round10(seatHeight + cm * 0.29);
+  const kneeClearHeight = deskHeight - seatHeight - 40;
+  const kneeClearDepth = round10(cm * 0.24);
+  const standingDeskHeight = round10(cm * 0.63);
+  // 取物分区（相对地面，mm）：常用区在腰肩之间，偶用区需要抬手/踮脚，囤积区需借助凳梯
+  const zones = [
+    { id: 'low', label: '低位囤积区', min: 0, max: comfortableShelfMin, advice: '重物、不常用物品、抽屉底层' },
+    { id: 'frequent', label: '常用取物区', min: comfortableShelfMin, max: comfortableShelfMax, advice: '书籍、电脑、每日取用物品' },
+    { id: 'occasional', label: '偶用抬高区', min: comfortableShelfMax, max: reachMax, advice: '换季物品、收纳盒，需抬手取放' },
+    { id: 'archive', label: '高位储备区', min: reachMax, max: round10(cm * 1.6), advice: '轻物与长期储备，建议借助梯凳' }
+  ];
+  const posture = {
+    sittingDesk: deskHeight,
+    standingDesk: standingDeskHeight,
+    deskToElbow: deskHeight - elbowHeight,
+    monitorTilt: '视线水平下倾 10°–15°，屏幕上沿约与坐姿视线齐平',
+    breakInterval: '每 45–50 分钟起身活动，坐站交替时桌面升至 ' + standingDeskHeight + 'mm'
+  };
+  return {
+    deskHeight, seatHeight, reachMax, reachMin, eyeHeight, comfortableShelfMin, comfortableShelfMax,
+    elbowHeight, sittingEyeHeight, monitorCenter, viewDistance, armReach, shoulderHeight,
+    kneeClearHeight, kneeClearDepth, standingDeskHeight, zones, posture
+  };
 }
 
 function parseUserHeight(input) {
@@ -259,6 +290,37 @@ function extractDimensions(input) {
 }
 
 /**
+ * 款式与功能信号：从自然语言里抽出要生成的柜体形态特征，供设计模块按需求拼装。
+ * 顺序即优先级，命中多个时全部保留（可叠加，例如「带玻璃门和抽屉的书桌柜」）。
+ */
+const FEATURE_RULES = [
+  ['glass', /玻璃门|玻璃柜|玻璃|展示柜|酒柜/i],
+  ['louver', /百叶|透气|通风门|栅格门/i],
+  ['drawer', /抽屉|斗柜|抽拉|拉篮/i],
+  ['wardrobe', /衣柜|挂衣|衣物|大衣|衣帽|挂杆/i],
+  ['tv', /电视|影音|机顶盒|电视柜|显示屏位/i],
+  ['desk', /书桌|学习桌|工作台|办公桌|电脑桌|写字台/i],
+  ['open', /书架|开放|展示|陈列|格子|书墙/i],
+  ['closed', /储物柜|柜门|封闭|带门|防尘|隐藏|收纳墙|杂物/i],
+  ['corner', /转角|拐角|L\s*形|L型/i],
+  ['wall', /吊柜|壁挂|悬挂|上柜/i],
+  ['child', /儿童|小孩|孩子|成长/i],
+  ['minimal', /极简|简约|清爽|留白/i]
+];
+export const FEATURE_LABELS = {
+  glass: '玻璃门', louver: '百叶门', drawer: '抽屉', wardrobe: '衣柜', tv: '电视位',
+  desk: '书桌', open: '开放格', closed: '封闭储物', corner: '转角', wall: '吊柜',
+  child: '儿童友好', minimal: '极简造型'
+};
+
+export function parseFeatures(text = '') {
+  const input = String(text ?? '');
+  const hits = [];
+  for (const [key, re] of FEATURE_RULES) if (re.test(input)) hits.push(key);
+  return hits;
+}
+
+/**
  * 解析自然语言需求。无身高/风格/物品信息时不设置 custom，与 parseIntent 等价。
  */
 const PERSONAL_HEIGHT_PHRASE = /身高\s*(?:约|为|是|:|：|=)?\s*(?:\d+(?:\.\d+)?|[一二两三四五六七八九十百]+)\s*(?:米|m|厘米|cm|公分)?\s*(?:\d{1,2})?\s*(?:厘米|cm|公分)?/gi;
@@ -274,7 +336,8 @@ export function parseRequirements(text = '', defaults = {}) {
   const userHeight = parseUserHeight(input);
   const style = parseStyle(input);
   const items = parseItems(input);
-  if (userHeight === undefined && !style && items.length === 0) return req;
+  const features = parseFeatures(input);
+  if (userHeight === undefined && !style && items.length === 0 && features.length === 0) return req;
 
   req.custom = true;
   req.userHeight = userHeight ?? defaults.userHeight ?? 170;
@@ -282,10 +345,12 @@ export function parseRequirements(text = '', defaults = {}) {
     throw new RangeError('身高必须介于 140 和 200 cm 之间');
   req.style = style ?? defaults.style ?? '原木';
   req.items = items.length ? items : (Array.isArray(defaults.items) ? [...defaults.items] : []);
+  req.features = features;
   req.ergonomics = computeErgonomics(req.userHeight);
   req.parsedFacts = [];
-  if (userHeight !== undefined) req.parsedFacts.push(`身高 ${userHeight} cm → 推荐桌面高 ${req.ergonomics.deskHeight} mm`);
+  if (userHeight !== undefined) req.parsedFacts.push(`身高 ${userHeight} cm → 推荐桌面高 ${req.ergonomics.deskHeight} mm、座高 ${req.ergonomics.seatHeight} mm、常用取物区 ${req.ergonomics.comfortableShelfMin}–${req.ergonomics.comfortableShelfMax} mm`);
   if (style) req.parsedFacts.push(`风格偏好：${style}`);
+  if (features.length) req.parsedFacts.push(`款式信号：${features.map(f => FEATURE_LABELS[f] || f).join('、')}`);
   for (const item of items) req.parsedFacts.push(`需要摆放：${item.label} ×${item.count} ${item.unit}（${item.w}×${item.h}×${item.d} mm，${item.orientation.split('，')[0]}）`);
   return req;
 }
@@ -443,8 +508,14 @@ export function describeRequirements(req = {}) {
   if (hasErgonomics) {
     lines.push(`身高 ${height} cm → 推荐桌面高 ${e.deskHeight} mm、座椅高 ${e.seatHeight} mm、坐姿眼高 ${e.eyeHeight} mm`);
     lines.push(`舒适取物区 ${e.comfortableShelfMin}–${e.comfortableShelfMax} mm；站立最大取物高 ${e.reachMax} mm（最低 ${e.reachMin} mm）`);
+    lines.push(`坐姿链：肘高 ${e.elbowHeight} mm、显示器中心 ${e.monitorCenter} mm、推荐视距 ${e.viewDistance} mm、臂展 ${e.armReach} mm；桌下膝部净空 ${e.kneeClearHeight}×${e.kneeClearDepth} mm`);
+    lines.push(`坐站交替桌面 ${e.posture?.standingDesk ?? e.standingDeskHeight} mm；${e.posture?.breakInterval ?? ''}`);
+    lines.push('取物分区：' + (e.zones || []).map(z => `${z.label} ${z.min}–${z.max}mm（${z.advice}）`).join('；'));
   } else {
     lines.push('身高未指定：按默认 170 cm 基准（桌面高 750 mm、舒适取物 680–1390 mm）');
+  }
+  if (Array.isArray(req.features) && req.features.length) {
+    lines.push('款式信号：' + req.features.map(f => FEATURE_LABELS[f] || f).join('、') + '（用于生成对应柜体形态）');
   }
 
   const preset = STYLE_PRESETS[req.style];

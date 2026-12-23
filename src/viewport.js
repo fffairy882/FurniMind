@@ -60,9 +60,21 @@ export function drawViewport(canvas, state, cur, req, pal) {
   const hwActive = state.showHardware && state.assemblyStep < 0 && state.view !== 'explode';
   // 轴测与正视都允许开合（爆炸图与装配演示时保持闭合，便于识别板件）
   const openActive = state.assemblyStep < 0 && state.view !== 'explode';
-  const doorAngle = openActive ? Math.max(0, Math.min(MAX_DOOR_ANGLE, state.doorOpen ?? 0.58)) : 0;
+  // 每块柜门 / 每组抽屉独立记录开合量：state.openMap 的键为门板 id 或 'drawer:<bay>-<seq>'
+  const openMap = state.openMap || {};
+  const clamp01 = v => Math.max(0, Math.min(1, Number(v) || 0));
+  const drawerGroup = id => {
+    const m = /^drawer-(?:front|side|bottom|back)-(\d+)-(\d+)/.exec(id || '');
+    return m ? m[1] + '-' + m[2] : null;
+  };
+  const drawerKey = id => { const g = drawerGroup(id); return g ? 'drawer:' + g : null; };
+  const doorAngleOf = id => openActive
+    ? Math.max(0, Math.min(MAX_DOOR_ANGLE, Number(openMap[id]) || 0)) : 0;
   const drawerMax = Math.min(280, D * 0.62);
-  const drawerPull = openActive ? Math.max(0, Math.min(1, state.drawerOpen ?? 0)) * drawerMax : 0;
+  const drawerPullOf = id => {
+    const key = drawerKey(id);
+    return openActive && key ? clamp01(openMap[key]) * drawerMax : 0;
+  };
   const hitSeeds = [];
 
   let allowed = null, highlight = null;
@@ -90,20 +102,22 @@ export function drawViewport(canvas, state, cur, req, pal) {
     const isDoor = p.name === '柜门' || p.name === '衣柜门';
     const isDrawer = p.name === '抽屉面板';
     const isDrawerBox = /^drawer-/.test(p.id);
+    const style = p.doorStyle || (isDoor || isDrawer ? 'frame' : 'plain');
+    const isGlass = isDoor && style === 'glass';
     let rotY = null;
-    if (isDoor && doorAngle > 0.001) {
+    const thisDoorAngle = isDoor ? doorAngleOf(p.id) : 0;
+    if (isDoor && thisDoorAngle > 0.001) {
       const hingeSide = hingeOf(p);
-      const angle = hingeSide === 'left' ? doorAngle : -doorAngle;
+      const angle = hingeSide === 'left' ? thisDoorAngle : -thisDoorAngle;
       rotY = { angle, px: hingeSide === 'left' ? x - p.w / 2 : x + p.w / 2, pz: D / 2 };
     }
-    if (isDrawerBox && drawerPull > 0) {
-      const m = /^drawer-(?:front|side|bottom|back)-(\d+)-(\d+)/.exec(p.id);
-      if (m) z += drawerPull;
-    }
+    const thisDrawerPull = isDrawerBox ? drawerPullOf(p.id) : 0;
+    if (thisDrawerPull > 0) z += thisDrawerPull;
     const hl = highlight?.has(p.id);
     let rgb, ao = 0.95, grain = 'auto';
     if (hl) { rgb = [232, 186, 110]; ao = 1.06; }
     else if (isDesk) { rgb = [pal.dark[0] * 0.80, pal.dark[1] * 0.75, pal.dark[2] * 0.70]; ao = 0.98; grain = 'h'; }
+    else if (isGlass) { rgb = [168, 197, 206]; ao = 0.88; grain = 'none'; }
     else if (isDoor || isDrawer) { rgb = [pal.face[0] * 0.97, pal.face[1] * 0.96, pal.face[2] * 0.94]; ao = 1.03; grain = 'v'; }
     else if (p.name === '背板') { rgb = [pal.dark[0] * 0.92, pal.dark[1] * 0.92, pal.dark[2] * 0.92]; ao = 0.82; grain = 'v'; }
     else if (p.name === '挂衣杆') { rgb = STEEL; ao = 0.96; grain = 'none'; }
@@ -112,7 +126,8 @@ export function drawViewport(canvas, state, cur, req, pal) {
     else { rgb = pal.face; ao = 0.97; grain = 'v'; }
     const prim = makeBox(x, y, z, p.w, p.h, p.d, {
       rgb, ao, grain, rotY, id: p.id, label: p.name, highlight: hl,
-      kind: p.name === '挂衣杆' ? 'metal' : 'wood', bevel: isDoor || isDrawer ? 2.2 : 1.6
+      kind: p.name === '挂衣杆' ? 'metal' : isGlass ? 'glass' : 'wood',
+      bevel: isDoor || isDrawer ? 2.2 : 1.6
     });
     add(prim);
     transformed.set(p.id, { p, x, y, z, rotY, prim });
@@ -122,22 +137,41 @@ export function drawViewport(canvas, state, cur, req, pal) {
         : { type: 'drawer', id: p.id, p, x, y, z, rotY: null });
     }
 
-    // 门板/抽屉面板的铣型凹框：用细木线在面板正面造成真实的凹凸层次
-    if ((isDoor || isDrawer) && p.w > 180 && p.h > 180 && state.view !== 'explode') {
-      const inset = 42, frameT = 3.2, fz = p.d / 2 + 0.9;
-      const lx = -p.w / 2 + inset, rx = p.w / 2 - inset;
-      const by = -p.h / 2 + inset, ty = p.h / 2 - inset;
-      const bars = [
-        [lx, by, rx, by], [lx, ty, rx, ty], [lx, by, lx, ty], [rx, by, rx, ty]
-      ];
-      for (const [u1, v1, u2, v2] of bars) {
-        const pt = rotatePoint(x + (u1 + u2) / 2, y + (v1 + v2) / 2, z + fz, rotY);
-        add(makeBox(pt[0], pt[1], pt[2],
-          Math.abs(u2 - u1) + frameT, Math.abs(v2 - v1) + frameT, 1.2, {
-            rgb: [pal.dark[0] * 0.88, pal.dark[1] * 0.86, pal.dark[2] * 0.83],
-            ao: 1.04, grain: 'none', id: p.id + '-frame', label: '门板造型线',
-            kind: 'wood', bevel: 0
-          }));
+    // 门板 / 抽屉面板造型：框线门、平板门、玻璃门（木框 + 横梃）、百叶门（叠层斜百叶）
+    if ((isDoor || isDrawer) && p.w > 150 && p.h > 130 && state.view !== 'explode') {
+      const fz = p.d / 2 + 0.9;
+      const dark = [pal.dark[0] * 0.88, pal.dark[1] * 0.86, pal.dark[2] * 0.83];
+      const lighter = [pal.face[0] * 0.88, pal.face[1] * 0.86, pal.face[2] * 0.82];
+      const trimPrim = (cx, cy, cw, ch, rgb, lift = 0) => {
+        const pt = rotatePoint(x + cx, y + cy, z + fz + lift, rotY);
+        return makeBox(pt[0], pt[1], pt[2], cw, ch, 1.2, {
+          rgb, ao: 1.04, grain: 'none', rotY, id: p.id + '-trim', label: '门板造型线',
+          kind: 'wood', bevel: 0
+        });
+      };
+      const frame = inset => {
+        const lx = -p.w / 2 + inset, rx = p.w / 2 - inset;
+        const by = -p.h / 2 + inset, ty = p.h / 2 - inset;
+        add(trimPrim(0, by, rx - lx + 3.2, 3.2, dark));
+        add(trimPrim(0, ty, rx - lx + 3.2, 3.2, dark));
+        add(trimPrim(lx, 0, 3.2, ty - by + 3.2, dark));
+        add(trimPrim(rx, 0, 3.2, ty - by + 3.2, dark));
+      };
+      if (style === 'frame') frame(42);
+      else if (style === 'glass') {
+        frame(26);
+        add(trimPrim(0, 0, p.w - 60, 13, dark));
+        add(trimPrim(0, p.h * 0.25, p.w - 60, 6, dark, 0.4));
+      } else if (style === 'louver') {
+        frame(28);
+        const innerH = p.h - 76, count = Math.max(3, Math.min(12, Math.floor(innerH / 44)));
+        for (let j = 0; j < count; j++) {
+          const cy = -innerH / 2 + (j + 0.5) * innerH / count;
+          add(trimPrim(0, cy, p.w - 68, 16, lighter, j * 0.55));
+        }
+      } else {
+        add(trimPrim(0, p.h / 2 - 20, p.w - 60, 2.6, dark));
+        add(trimPrim(0, -p.h / 2 + 20, p.w - 60, 2.6, dark));
       }
     }
   }
@@ -268,7 +302,7 @@ export function drawViewport(canvas, state, cur, req, pal) {
       const d = /^drawer-side-(\d+)-(\d+)/.exec(p.id);
       const drawerCenter = d ? bayCenter(Number(d[1])) : p.x;
       const dir = p.x < drawerCenter ? -1 : 1;
-      const z = p.z + drawerPull;
+      const z = p.z + drawerPullOf(p.id);
       add(makeBox(p.x + dir * (p.w / 2 + 1.6), p.y + p.h / 2 - 15, z, 3, 14, p.d * 0.86, {
         rgb: CHROME, kind: 'metal', ao: 1.02, bevel: 0, label: '三节缓冲滑轨'
       }));
@@ -282,6 +316,28 @@ export function drawViewport(canvas, state, cur, req, pal) {
           rgb: BRASS, kind: 'metal', ao: 0.92, label: '挂衣杆法兰托'
         }));
       }
+    }
+  }
+
+  // ---------------- 柜体精细构件（渲染层表现，不改变 BOM / 排料 / 连接件） ----------------
+  if (state.assemblyStep < 0 && state.view !== 'explode') {
+    const trim = [pal.dark[0] * 0.74, pal.dark[1] * 0.70, pal.dark[2] * 0.64];
+    add(makeBox(0, 46, D / 2 - 7, W - 2 * t, 68, 15, {
+      rgb: trim, kind: 'wood', ao: 0.88, grain: 'h', bevel: 1.2, label: '踢脚板'
+    }));
+    add(makeBox(0, H + 6, D / 2 - 3, W - 2 * t + 24, 20, 32, {
+      rgb: trim, kind: 'wood', ao: 0.95, grain: 'h', bevel: 1.4, label: '顶板檐口'
+    }));
+    if (deskPart) add(makeBox(deskPart.x, deskY - 7, D / 2 + 6, deskPart.w - 6, 26, 20, {
+      rgb: trim, kind: 'wood', ao: 1.0, grain: 'h', bevel: 1.6, label: '桌面加厚前缘'
+    }));
+    // 开放格层板前缘封边高光：让板材厚度与倒角在光影中可辨
+    for (const p of cur.parts) {
+      if (p.name !== '层板') continue;
+      add(makeBox(p.x, p.y, p.z + p.d / 2 + 1.2, p.w - 4, 5, 3.5, {
+        rgb: [pal.face[0] * 1.04, pal.face[1] * 1.03, pal.face[2] * 1.0],
+        kind: 'wood', ao: 1.06, grain: 'h', bevel: 0.5, label: '层板封边'
+      }));
     }
   }
 
@@ -355,6 +411,8 @@ export function drawViewport(canvas, state, cur, req, pal) {
     add(makeBox(bayCenter(deskBay), deskY + 125, zFront - 280, 360, 230, 12, { rgb: [68, 78, 90], kind: 'metal', ao: 0.96, label: 'item' }));
   }
 
+  // 顶板檐口略高于柜体，始终纳入取景包络
+  extraBounds.push([0, H + 30, D / 2 + 20]);
   if (state.showHuman) {
     const hh = state.mode === 'v3' ? (req.userHeight || 170) * 10 : 1700;
     extraBounds.push([-W / 2 - 440, 0, D / 2 + 140], [-W / 2 - 360, hh, D / 2 + 140]);
@@ -423,10 +481,12 @@ export function drawViewport(canvas, state, cur, req, pal) {
       const hx = s.x + (hSide === 'left' ? -p.w / 2 + 42 : p.w / 2 - 42);
       const hy = s.y + Math.min(p.h * 0.24, 210);
       const handleAt = a => P(...rotatePoint(hx, hy, s.z + p.d / 2 + 10, { angle: sign * a, px: pivotX, pz: D / 2 }));
-      const q0 = handleAt(doorAngle), q1 = handleAt(doorAngle + 0.08);
+      const angle = doorAngleOf(s.id);
+      const q0 = handleAt(angle), q1 = handleAt(angle + 0.08);
       const dx = q1[0] - q0[0], dy = q1[1] - q0[1], len = Math.hypot(dx, dy);
       hits.push({
-        type: 'door', id: p.id, label: p.name, poly, depth,
+        type: 'door', id: p.id, key: p.id, label: p.name, style: p.doorStyle || 'frame',
+        value: angle, poly, depth,
         dir: len > 0.3 ? [dx / len, dy / len] : [s.hingeSide === 'left' ? -1 : 1, 0],
         // 灵敏度下限 90px/rad：门把手朝相机方向摆动时屏幕位移很小，避免轻点就甩到全开
         pxPerUnit: Math.max(90, len > 0.3 ? len / 0.08 : 0),
@@ -436,8 +496,10 @@ export function drawViewport(canvas, state, cur, req, pal) {
       const h0 = P(s.x, s.y, s.z + p.d / 2 + 10);
       const h1 = P(s.x, s.y, s.z + p.d / 2 + 10 + 0.08 * drawerMax);
       const dx = h1[0] - h0[0], dy = h1[1] - h0[1], len = Math.hypot(dx, dy);
+      const key = drawerKey(s.p.id);
       hits.push({
-        type: 'drawer', id: p.id, label: p.name, poly, depth,
+        type: 'drawer', id: p.id, key, label: p.name, style: p.doorStyle || 'panel',
+        value: key ? clamp01(openMap[key]) : 0, group: drawerGroup(p.id), poly, depth,
         dir: len > 0.3 ? [dx / len, dy / len] : [0, 1],
         pxPerUnit: Math.max(110, len > 0.3 ? len / 0.08 : 0),
         max: 1
@@ -463,14 +525,51 @@ export function drawViewport(canvas, state, cur, req, pal) {
     ctx.lineTo(hip[0] + 72 * sc, hip[1]); ctx.lineTo(hip[0] - 72 * sc, hip[1]);
     ctx.closePath(); ctx.fill(); ctx.stroke();
     if (state.mode === 'v3' && req.ergonomics) {
-      const lo = P(hx - 60, req.ergonomics.comfortableShelfMin, hz);
-      const hi = P(hx - 60, req.ergonomics.comfortableShelfMax, hz);
+      const e = req.ergonomics;
+      const lo = P(hx - 60, e.comfortableShelfMin, hz);
+      const hi = P(hx - 60, e.comfortableShelfMax, hz);
       ctx.strokeStyle = '#5c9d7b'; ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.moveTo(lo[0], lo[1]); ctx.lineTo(hi[0], hi[1]); ctx.stroke();
       // 文字右对齐贴在标尺外侧，不再压到柜体或尺寸线上
       ctx.fillStyle = '#3f7a5c'; ctx.font = '9.5px sans-serif'; ctx.textAlign = 'right';
       ctx.fillText('舒适取物区', Math.min(lo[0], hi[0]) - 9, (lo[1] + hi[1]) / 2 + 3);
       ctx.textAlign = 'left';
+
+      // 坐姿尺寸链刻度（数值在右侧「人体工学尺寸链」面板完整列出，画布内不再堆叠文字）
+      const chainX = hx + 105;
+      const marks = [
+        { y: e.seatHeight, color: '#7b8f86' },
+        { y: e.deskHeight, color: '#2d6a50' },
+        { y: e.monitorCenter, color: '#8a6f3c' },
+        { y: e.sittingEyeHeight, color: '#4d7d99' }
+      ];
+      ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(120,140,130,.60)';
+      const cBottom = P(chainX, 0, hz), cTop = P(chainX, e.sittingEyeHeight + 60, hz);
+      ctx.beginPath(); ctx.moveTo(cBottom[0], cBottom[1]); ctx.lineTo(cTop[0], cTop[1]); ctx.stroke();
+      ctx.setLineDash([]);
+      for (const m of marks) {
+        const q = P(chainX, m.y, hz);
+        ctx.strokeStyle = m.color; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(q[0] - 9, q[1]); ctx.lineTo(q[0] + 9, q[1]); ctx.stroke();
+      }
+
+      // 四级取物分区边界：常用区重点着色，其余以淡虚线区分
+      const zoneColors = ['#9aa6a0', '#4f9d76', '#c9a24a', '#b98080'];
+      (e.zones || []).forEach((z, i) => {
+        if (z.max <= 0) return;
+        const a = P(-W / 2, z.max, D / 2 + 12), b = P(W / 2, z.max, D / 2 + 12);
+        ctx.strokeStyle = zoneColors[i] || '#9aa6a0';
+        ctx.lineWidth = i === 1 ? 1.8 : 1;
+        ctx.setLineDash(i === 1 ? [7, 4] : [3, 5]);
+        ctx.globalAlpha = i === 1 ? 0.9 : 0.55;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha = 1;
+        if (i === 1) {
+          ctx.fillStyle = '#3f7a5c'; ctx.font = '9px sans-serif';
+          ctx.fillText('常用取物区上界', b[0] + 6, b[1] + 3);
+        }
+      });
     }
   }
 

@@ -13,15 +13,26 @@ export function buildGeometry(req, design) {
     throw new RangeError('桌面高度 deskHeight 必须介于 700 和 800 mm 之间');
   }
   const MODULE_TYPES = new Set(['open','desk','door','drawer','wardrobe','tv']);
+  const DOOR_STYLES = new Set(['panel','frame','glass','louver']);
+  const validZone = z => Array.isArray(z) && z.length === 2 &&
+    Number.isFinite(z[0]) && Number.isFinite(z[1]) && z[0] >= 0 && z[1] <= 1 && z[1] - z[0] >= 0.12;
   const modules = design.modules === undefined || design.modules === null ? null : design.modules;
   if (modules && (!Array.isArray(modules) || modules.length !== bays ||
       !modules.every(m => m && typeof m === 'object' && MODULE_TYPES.has(m.type) &&
-        (m.shelves === undefined || (Number.isInteger(m.shelves) && m.shelves >= 0))))) {
+        (m.shelves === undefined || (Number.isInteger(m.shelves) && m.shelves >= 0)) &&
+        (m.doorStyle === undefined || DOOR_STYLES.has(m.doorStyle)) &&
+        (m.zone === undefined || validZone(m.zone)) &&
+        (m.stack === undefined || (Array.isArray(m.stack) && m.stack.length > 0 &&
+          m.stack.every(s => s && MODULE_TYPES.has(s.type) &&
+            (s.doorStyle === undefined || DOOR_STYLES.has(s.doorStyle)) &&
+            (s.shelves === undefined || Number.isInteger(s.shelves)) &&
+            (s.zone === undefined || validZone(s.zone)))))))) {
     throw new RangeError('模块配置无效：需为长度等于 bays 的合法模块数组');
   }
   const shelfCount = i => {
     if (!modules) return shelves[i];
     const m = modules[i];
+    if (m.stack) return m.shelves ?? shelves[i];
     if (m.type === 'drawer') return 0; // 抽屉模块的 shelves 表示抽屉个数
     if (m.type === 'wardrobe' || m.type === 'tv') return m.shelves ?? 0;
     return m.shelves ?? shelves[i];
@@ -70,8 +81,15 @@ export function buildGeometry(req, design) {
     if (isDesk) panel('worktop', '桌板', dh-t/2);
     const shelfStart = isDesk ? dh : t;
     const nShelves = shelfCount(i);
+    // 抽屉分区内不布层板，让「上柜 + 开放格 + 下抽屉」的分段形状真实成立
+    const modI = modules?.[i];
+    const drawerZones = modI
+      ? (modI.stack ?? [modI]).filter(s => s.type === 'drawer')
+        .map(s => s.zone ?? modI.zone ?? [t/H, (H-t)/H])
+      : [];
     for (let j = 1; j <= nShelves; j++) {
       const center = shelfStart + (H-t-shelfStart)*j/(nShelves+1);
+      if (drawerZones.some(([lo, hi]) => center/H > lo - 0.012 && center/H < hi + 0.012)) continue;
       panel('shelf-'+j, '层板', center);
     }
     if (backPanel) add('back-'+i, '背板', x,H/2,-D/2+3,clear,H-2*t,6);
@@ -80,8 +98,7 @@ export function buildGeometry(req, design) {
   // 模块附加板件：柜门、抽屉盒、挂衣杆、电视背板，均位于柜体外侧或空腔内，零体积重叠。
   if (modules) {
     for (let i = 0; i < bays; i++) {
-      const type = modules[i].type;
-      if (type !== 'door' && type !== 'drawer' && type !== 'wardrobe' && type !== 'tv') continue;
+      const mod = modules[i];
       const left = -W/2 + t + i*(clear+t), right = left + clear, cx = left + clear/2;
       const frontZ = D/2, backZ = backPanel ? -D/2 + 6 : -D/2;
       const horizontalY = parts.filter(p =>
@@ -96,15 +113,18 @@ export function buildGeometry(req, design) {
       }
       if (H - t > cursor) gaps.push([cursor, H - t]);
       const widestGap = gaps.sort((a,b) => (b[1]-b[0]) - (a[1]-a[0]))[0] ?? [t, H-t];
+      // 一个开间可由多个竖直分段模块叠加（上柜 / 开放格 / 下柜抽屉），形成真实形态差异
+      const segments = Array.isArray(mod.stack) && mod.stack.length ? mod.stack : [mod];
+      let drawerSeq = 0, doorSeq = 0;
 
       // 真实柜门按高度分段（单扇不超过约 1250mm）并保留 2.5mm 门缝，
       // 铰链侧由开间位置与对开关系确定，避免门板跨格重叠或随机换向。
-      const addDoors = (prefix, yBottom, yTop) => {
+      const addDoors = (prefix, yBottom, yTop, style) => {
         const gap = 2.5;
         const shelfTops = horizontalY.map(([, hi]) => hi)
           .filter(y => y > yBottom + 220 && y < yTop - 220);
         let split = null;
-        if (shelfTops.length) {
+        if (shelfTops.length && yTop - yBottom > 950) {
           split = shelfTops.reduce((best, y) =>
             Math.abs(y - 980) < Math.abs(best - 980) ? y : best, shelfTops[0]);
         } else if (yTop - yBottom > 1250) {
@@ -120,45 +140,59 @@ export function buildGeometry(req, design) {
             const x0 = left - t/2 + 2 + k*(leafW + gap);
             const hingeSide = leaves === 2 ? (k === 0 ? 'left' : 'right')
               : (i === 0 ? 'left' : 'right');
-            const door = add(prefix+'-'+i+'-'+(++seq), '柜门',
+            const door = add(prefix+'-'+i+'-'+(++doorSeq), '柜门',
               x0 + leafW/2, (s0+s1)/2, frontZ + t/2,
               leafW, s1 - s0 - 2*gap, t);
             door.hingeSide = hingeSide;
             door.handleSide = hingeSide === 'left' ? 'right' : 'left';
+            door.doorStyle = style;
           }
         }
       };
 
-      if (type === 'door') addDoors('door', t, H - t);
-      if (type === 'wardrobe') {
-        const [g0,g1] = widestGap;
-        if (g1 - g0 >= 60) add('rod-'+i, '挂衣杆', cx, (g0+g1)/2, 0, clear, 25, 25);
-        addDoors('wardrobe-door', t, H - t);
-      }
-      if (type === 'drawer') {
-        const n = Math.max(1, Math.min(4, modules[i].shelves ?? 2));
-        const slotH = (H - 2*t) / n;
-        const zBack = backZ + 6, zFront = frontZ - 2;
-        const boxD = zFront - zBack;
-        for (let k = 0; k < n; k++) {
-          const slotBottom = t + k*slotH, slotTop = slotBottom + slotH;
-          const panelH = slotH - 6, py = (slotBottom + slotTop) / 2;
-          add('drawer-front-'+i+'-'+(k+1), '抽屉面板', cx, py, frontZ + t/2, clear + t - 4, panelH, t);
-          const sideX = [left + 4 + t/2, right - 4 - t/2];
-          sideX.forEach((sx, si) => add('drawer-side-'+i+'-'+(k+1)+'-'+si, '抽屉侧板',
-            sx, py, (zBack + zFront)/2, t, panelH, boxD));
-          const innerW = clear - 8 - 2*t;
-          if (innerW > 20 && boxD > 2*t + 20) {
-            add('drawer-bottom-'+i+'-'+(k+1), '抽屉底板', cx, slotBottom + 3 + t/2,
-              (zBack + zFront)/2, innerW, t, boxD - 2*t);
-            add('drawer-back-'+i+'-'+(k+1), '抽屉背板', cx, py, zBack + t/2, innerW, panelH, t);
+      for (const seg of segments) {
+        const type = seg.type;
+        if (type !== 'door' && type !== 'drawer' && type !== 'wardrobe' && type !== 'tv') continue;
+        // 模块只覆盖指定高度带，其余高度露出层板/开放格，形成上柜、下柜、中柜等真实形态差异
+        const [zLo, zHi] = seg.zone ?? mod.zone ?? [t/H, (H-t)/H];
+        const zoneBottom = Math.max(t, zLo * H), zoneTop = Math.min(H - t, zHi * H);
+        const doorStyle = seg.doorStyle ?? mod.doorStyle ?? 'frame';
+
+        if (type === 'door') addDoors('door', zoneBottom, zoneTop, doorStyle);
+        if (type === 'wardrobe') {
+          const [g0,g1] = widestGap;
+          if (g1 - g0 >= 60) add('rod-'+i, '挂衣杆', cx, (g0+g1)/2, 0, clear, 25, 25);
+          addDoors('wardrobe-door', zoneBottom, zoneTop, doorStyle);
+        }
+        if (type === 'drawer') {
+          const n = Math.max(1, Math.min(4, seg.shelves ?? mod.shelves ?? 2));
+          const slotH = (zoneTop - zoneBottom) / n;
+          const zFront = frontZ - 2;
+          // 真实抽屉不占满柜深，后部预留滑轨与走线空间，同时降低用材
+          const boxD = Math.max(120, Math.min(zFront - (backZ + 6), (D - 6) * 0.74));
+          const zBack = zFront - boxD;
+          for (let k = 0; k < n; k++) {
+            const seq = ++drawerSeq;
+            const slotBottom = zoneBottom + k*slotH, slotTop = slotBottom + slotH;
+            const panelH = slotH - 6, py = (slotBottom + slotTop) / 2;
+            const front = add('drawer-front-'+i+'-'+seq, '抽屉面板', cx, py, frontZ + t/2, clear + t - 4, panelH, t);
+            front.doorStyle = doorStyle;
+            const sideX = [left + 4 + t/2, right - 4 - t/2];
+            sideX.forEach((sx, si) => add('drawer-side-'+i+'-'+seq+'-'+si, '抽屉侧板',
+              sx, py, (zBack + zFront)/2, t, panelH, boxD));
+            const innerW = clear - 8 - 2*t;
+            if (innerW > 20 && boxD > 2*t + 20) {
+              add('drawer-bottom-'+i+'-'+seq, '抽屉底板', cx, slotBottom + 3 + t/2,
+                (zBack + zFront)/2, innerW, t, boxD - 2*t);
+              add('drawer-back-'+i+'-'+seq, '抽屉背板', cx, py, zBack + t/2, innerW, panelH, t);
+            }
           }
         }
-      }
-      if (type === 'tv') {
-        const [g0,g1] = widestGap;
-        const panelH = Math.min(900, g1 - g0 - 20);
-        if (panelH >= 200) add('tv-back-'+i, '电视背板', cx, (g0+g1)/2, backZ + t/2, clear, panelH, t);
+        if (type === 'tv') {
+          const [g0,g1] = widestGap;
+          const panelH = Math.min(900, g1 - g0 - 20);
+          if (panelH >= 200) add('tv-back-'+i, '电视背板', cx, (g0+g1)/2, backZ + t/2, clear, panelH, t);
+        }
       }
     }
   }

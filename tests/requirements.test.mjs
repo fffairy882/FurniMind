@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseIntent, optimize } from '../src/optimizer.js';
 import { buildGeometry } from '../src/geometry.js';
 import {
-  ITEM_CATALOG, STYLE_PRESETS, computeErgonomics,
+  ITEM_CATALOG, STYLE_PRESETS, computeErgonomics, parseFeatures,
   parseRequirements, planStorage, describeRequirements
 } from '../src/requirements.js';
 
@@ -37,18 +37,42 @@ test('目录与风格预设包含契约要求的全部条目及摆放方向', ()
   }
 });
 
-test('computeErgonomics 公式与越界异常', () => {
+test('computeErgonomics 公式、坐姿尺寸链与越界异常', () => {
   const e165 = computeErgonomics(165);
-  assert.deepEqual(e165, {
-    deskHeight: 730, seatHeight: 410, reachMax: 1900, reachMin: 660,
-    eyeHeight: 1300, comfortableShelfMin: 660, comfortableShelfMax: 1350
-  });
-  for (const value of Object.values(e165)) assert.equal(value % 10, 0);
+  // 1.0/V3 冻结的原始字段必须保持不变
+  assert.deepEqual(
+    (({ deskHeight, seatHeight, reachMax, reachMin, eyeHeight, comfortableShelfMin, comfortableShelfMax }) =>
+      ({ deskHeight, seatHeight, reachMax, reachMin, eyeHeight, comfortableShelfMin, comfortableShelfMax }))(e165),
+    { deskHeight: 730, seatHeight: 410, reachMax: 1900, reachMin: 660, eyeHeight: 1300, comfortableShelfMin: 660, comfortableShelfMax: 1350 }
+  );
+  for (const value of Object.values(e165)) if (typeof value === 'number') assert.equal(value % 10, 0);
+  // 新增坐姿链自洽：肘高略低于桌面、显示器中心低于坐姿眼高、膝部净空为正
+  assert.equal(e165.elbowHeight, e165.deskHeight - 20);
+  assert.ok(e165.monitorCenter < e165.sittingEyeHeight);
+  assert.ok(e165.kneeClearHeight > 200 && e165.kneeClearDepth > 300);
+  assert.ok(e165.standingDeskHeight > e165.deskHeight + 200);
+  assert.equal(e165.zones.length, 4);
+  assert.equal(e165.zones[1].id, 'frequent');
+  assert.equal(e165.zones[1].min, e165.comfortableShelfMin);
+  assert.equal(e165.zones[1].max, e165.comfortableShelfMax);
+  assert.ok(e165.zones.every((z, i) => i === 0 || z.min === e165.zones[i - 1].max));
   assert.equal(computeErgonomics(140).deskHeight, 620);
   assert.equal(computeErgonomics(200).deskHeight, 880);
+  // 身高越高，坐姿链各高度单调不减
+  assert.ok(computeErgonomics(180).monitorCenter > e165.monitorCenter);
   for (const bad of [139, 201, 0, NaN, Infinity, undefined, '高']) {
     assert.throws(() => computeErgonomics(bad), RangeError);
   }
+});
+
+test('款式信号按自然语言关键词解析并可叠加', () => {
+  assert.deepEqual(parseFeatures('想做带玻璃门和抽屉的书桌柜'), ['glass', 'drawer', 'desk']);
+  assert.deepEqual(parseFeatures('现代极简开放书架，带百叶透气门'), ['louver', 'open', 'minimal']);
+  assert.deepEqual(parseFeatures(''), []);
+  const req = parseRequirements('我身高170厘米，想做一个带玻璃门和抽屉的转角书桌柜，预算3000元');
+  assert.ok(req.features.includes('glass') && req.features.includes('drawer') && req.features.includes('corner'));
+  assert.ok(req.parsedFacts.some(f => f.includes('款式信号')));
+  assert.ok(describeRequirements(req).some(l => l.includes('坐姿链')));
 });
 
 test('示例完整输入正确解析，且身高不被误当作家具高度', () => {

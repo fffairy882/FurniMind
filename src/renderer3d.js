@@ -295,8 +295,8 @@ export function render3D(canvas, primitives, camera = {}, extraBounds = null) {
     // 半球环境光（天空冷白 / 地面暖灰）+ 方向光 + 镜面高光
     const hemi = 0.43 + 0.15 * (n[1] * 0.5 + 0.5);
     const diffuse = 0.58 * ndl * (0.34 + 0.66 * sh);
-    const specK = prim.kind === 'metal' ? 0.45 : prim.kind === 'screen' ? 0.18 : prim.kind === 'fabric' ? 0.02 : 0.07;
-    const shin = prim.kind === 'metal' ? 62 : prim.kind === 'screen' ? 45 : 22;
+    const specK = prim.kind === 'metal' ? 0.45 : prim.kind === 'glass' ? 0.52 : prim.kind === 'screen' ? 0.18 : prim.kind === 'fabric' ? 0.02 : 0.07;
+    const shin = prim.kind === 'metal' ? 62 : prim.kind === 'glass' ? 88 : prim.kind === 'screen' ? 45 : 22;
     const spec = specK * Math.pow(Math.max(0, dot(n, Hv)), shin) * sh;
     // 垂直环境遮蔽：越靠近地面与柜体深处越暗
     const heightAO = 0.93 + 0.07 * Math.min(1, Math.max(0, wy / 2400));

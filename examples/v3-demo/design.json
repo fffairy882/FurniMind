@@ -42,6 +42,11 @@
         "zone": "shelf"
       }
     ],
+    "features": [
+      "desk",
+      "open",
+      "closed"
+    ],
     "ergonomics": {
       "deskHeight": 730,
       "seatHeight": 410,
@@ -49,11 +54,58 @@
       "reachMin": 660,
       "eyeHeight": 1300,
       "comfortableShelfMin": 660,
-      "comfortableShelfMax": 1350
+      "comfortableShelfMax": 1350,
+      "elbowHeight": 710,
+      "sittingEyeHeight": 1100,
+      "monitorCenter": 980,
+      "viewDistance": 560,
+      "armReach": 590,
+      "shoulderHeight": 890,
+      "kneeClearHeight": 280,
+      "kneeClearDepth": 400,
+      "standingDeskHeight": 1040,
+      "zones": [
+        {
+          "id": "low",
+          "label": "低位囤积区",
+          "min": 0,
+          "max": 660,
+          "advice": "重物、不常用物品、抽屉底层"
+        },
+        {
+          "id": "frequent",
+          "label": "常用取物区",
+          "min": 660,
+          "max": 1350,
+          "advice": "书籍、电脑、每日取用物品"
+        },
+        {
+          "id": "occasional",
+          "label": "偶用抬高区",
+          "min": 1350,
+          "max": 1900,
+          "advice": "换季物品、收纳盒，需抬手取放"
+        },
+        {
+          "id": "archive",
+          "label": "高位储备区",
+          "min": 1900,
+          "max": 2640,
+          "advice": "轻物与长期储备，建议借助梯凳"
+        }
+      ],
+      "posture": {
+        "sittingDesk": 730,
+        "standingDesk": 1040,
+        "deskToElbow": 20,
+        "monitorTilt": "视线水平下倾 10°–15°，屏幕上沿约与坐姿视线齐平",
+        "breakInterval": "每 45–50 分钟起身活动，坐站交替时桌面升至 1040mm"
+      }
     },
     "parsedFacts": [
-      "身高 165 cm → 推荐桌面高 730 mm",
+      "身高 165 cm → 推荐桌面高 730 mm、座高 410 mm、常用取物区 660–1350 mm",
       "风格偏好：原木",
+      "款式信号：书桌、开放格、封闭储物",
       "需要摆放：笔记本电脑 ×1 台（360×25×250 mm，平放闭合）",
       "需要摆放：书籍 ×30 本（25×210×150 mm，竖放且书脊朝外）"
     ]
@@ -78,25 +130,35 @@
         "shelves": 1
       },
       {
-        "type": "open",
-        "shelves": 5
+        "type": "door",
+        "shelves": 5,
+        "stack": [
+          {
+            "type": "door",
+            "zone": [
+              0,
+              0.27
+            ],
+            "doorStyle": "frame"
+          }
+        ]
       }
     ]
   },
   "metrics": {
-    "cost": 1355.22,
+    "cost": 1510.15,
     "storage": 86.22,
     "stability": 64.81,
     "ergonomics": 82.14,
     "comfort": 60.71,
-    "materialUtilization": 70.6,
-    "manufacturingCost": 2074.1,
+    "materialUtilization": 75.2,
+    "manufacturingCost": 2243.86,
     "structuralScore": 100,
-    "materialArea": 8.401,
+    "materialArea": 8.954,
     "violations": [],
     "warnings": [
       "1 层高于站立最大取物高 1900mm，建议放置低频物品",
-      "全流程制造成本 ¥2074.1 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）",
+      "全流程制造成本 ¥2243.86 高于预算 ¥2000（含整板采购、封边、五金与装配工时，非板件净料成本）",
       "无背板，重物靠墙摆放时建议加装防倾固定点"
     ]
   },
@@ -163,7 +225,7 @@
         "stage": "geometry",
         "name": "板件零重叠",
         "ok": true,
-        "detail": "14 块板件无体积重叠",
+        "detail": "16 块板件无体积重叠",
         "severity": "info"
       },
       {
@@ -198,18 +260,18 @@
         "stage": "budget",
         "name": "预算控制（板件净料+基础五金）",
         "ok": true,
-        "detail": "真实板件成本 ¥1355.22，预算 ¥2000",
+        "detail": "真实板件成本 ¥1510.15，预算 ¥2000",
         "severity": "info"
       },
       {
         "stage": "manufacturing",
         "name": "全流程制造成本（整板+封边+五金+装配）",
         "ok": false,
-        "detail": "¥2074.1（4 张标准板，利用率 70.6%），预算 ¥2000",
+        "detail": "¥2243.86（4 张标准板，利用率 75.2%），预算 ¥2000",
         "severity": "warning"
       }
     ],
-    "score": 78.43
+    "score": 77.73
   },
   "storagePlan": {
     "placements": [
@@ -500,6 +562,34 @@
       "h": 18,
       "d": 500,
       "material": "bamboo"
+    },
+    {
+      "id": "door-1-1",
+      "name": "柜门",
+      "x": 223.125,
+      "y": 333,
+      "z": 259,
+      "w": 442.25,
+      "h": 625,
+      "d": 18,
+      "material": "bamboo",
+      "hingeSide": "left",
+      "handleSide": "right",
+      "doorStyle": "frame"
+    },
+    {
+      "id": "door-1-2",
+      "name": "柜门",
+      "x": 667.875,
+      "y": 333,
+      "z": 259,
+      "w": 442.25,
+      "h": 625,
+      "d": 18,
+      "material": "bamboo",
+      "hingeSide": "right",
+      "handleSide": "left",
+      "doorStyle": "frame"
     }
   ],
   "bom": [
@@ -550,6 +640,14 @@
       "d": 500,
       "material": "bamboo",
       "quantity": 6
+    },
+    {
+      "name": "柜门",
+      "w": 442.25,
+      "h": 625,
+      "d": 18,
+      "material": "bamboo",
+      "quantity": 2
     }
   ]
 }

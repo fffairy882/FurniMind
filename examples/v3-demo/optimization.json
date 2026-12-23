@@ -3,28 +3,28 @@
     {
       "name": "均衡工作型",
       "layout": "balanced",
-      "score": 73.6,
+      "score": 73.15,
       "feasible": true
     },
     {
       "name": "开放展示型",
       "layout": "studio",
-      "score": 78.43,
+      "score": 77.73,
       "feasible": true
     },
     {
       "name": "收纳强化型",
       "layout": "storage-wall",
-      "score": 77.74,
+      "score": 74.74,
       "feasible": true
     }
   ],
   "manufacturing": {
     "sheetCost": 1786.08,
-    "edgeBandingCost": 119.02,
-    "connectorCost": 154,
-    "laborCost": 15,
-    "total": 2074.1,
+    "edgeBandingCost": 129.69,
+    "connectorCost": 310,
+    "laborCost": 18.09,
+    "total": 2243.86,
     "breakdown": {
       "sheetPricing": "整张 2440×1220mm × 材料单价(MDF80/plywood115/bamboo150 元/m²) × 厚度系数(t/18，背板6mm取0.45)",
       "sheets": [
@@ -61,10 +61,11 @@
           "cost": 446.52
         }
       ],
-      "edgeBandingMeters": 47.606,
+      "edgeBandingMeters": 51.875,
       "edgeBandingRate": 2.5,
       "connectorCounts": {
-        "三合一连接件": 44
+        "三合一连接件": 44,
+        "铰链": 13
       },
       "connectorUnitPrices": {
         "三合一连接件": 3.5,
@@ -74,7 +75,7 @@
         "滑轨": 28,
         "挂衣杆托": 5
       },
-      "laborMinutes": 25,
+      "laborMinutes": 30.15,
       "laborRate": 0.6
     }
   }

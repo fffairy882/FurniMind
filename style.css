@@ -134,6 +134,14 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:2px 0 6px}
 .metric.warn b{color:var(--warn)}
 .mini-title{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin:10px 0 6px}
 .storage-plan{display:flex;flex-direction:column;gap:6px;max-height:150px;overflow:auto}
+.ergo-panel{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ergo-item{background:var(--surface-2);border-radius:8px;padding:7px 8px}
+.ergo-item small{display:block;font-size:9.5px;color:var(--muted)}
+.ergo-item b{display:block;font-size:13px;font-variant-numeric:tabular-nums;margin-top:1px}
+.ergo-zones{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}
+.ergo-zone{font-size:9.5px;border-radius:6px;padding:4px 7px;background:var(--surface-2);color:var(--muted)}
+.ergo-zone.frequent{background:var(--brand-soft);color:var(--brand);font-weight:700}
+.ergo-note{grid-column:1/-1;font-size:10px;color:var(--muted);line-height:1.5}
 .plan-row{display:flex;align-items:center;gap:8px;font-size:11.5px;background:#faf9f4;border:1px solid var(--line);border-radius:8px;padding:6px 9px}
 .plan-row .bar{flex:1;height:6px;background:#e7e5dc;border-radius:99px;overflow:hidden}
 .plan-row .bar i{display:block;height:100%;background:var(--brand);border-radius:99px}

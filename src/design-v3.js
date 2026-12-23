@@ -208,7 +208,9 @@ export function evaluateCustom(req, design, context = {}) {
   for (const p of parts) {
     const area = panelArea(p);
     const price = (MATERIALS[p.material] ?? mat).price;
-    const factor = p.name === '背板' ? 0.45 : t / 18;
+    // 抽屉侧板/底板/背板按 12mm 薄板计价（工程惯例），面板与柜体仍用设计板厚
+    const thinFactor = /^抽屉(侧板|底板|背板)$/.test(p.name) ? 0.65 : 1;
+    const factor = (p.name === '背板' ? 0.45 : t / 18) * thinFactor;
     materialArea += area;
     materialCost += area * price * factor;
     const [a, b] = [p.w, p.h, p.d].sort((x, y) => y - x);
@@ -344,10 +346,22 @@ export function verifySolution(req, design, context = {}) {
 
 // ---------------- 形态模板与确定性局部搜索 ----------------
 
-const moduleSummary = d => (d.modules || []).map(m => ({
-  door: '柜门', drawer: `${m.shelves ?? 3}层抽屉`, wardrobe: '衣柜', tv: '电视位',
+const MODULE_NAMES = {
+  door: '柜门', drawer: '抽屉塔', wardrobe: '衣柜', tv: '电视位',
   desk: '书桌位', open: '开放格'
-}[m.type] || m.type)).join('+');
+};
+const moduleSummary = d => (d.modules || []).map(m => {
+  const segs = Array.isArray(m.stack) && m.stack.length ? m.stack : [m];
+  return segs.map(s => {
+    const base = MODULE_NAMES[s.type] || s.type;
+    if (s.type === 'drawer') return `${s.shelves ?? m.shelves ?? 2}层抽屉`;
+    if (s.doorStyle === 'glass') return '玻璃门' + (s.type === 'door' ? '上柜' : '');
+    if (s.doorStyle === 'louver') return '百叶门';
+    if (s.zone && s.zone[0] >= 0.5) return base + '上柜';
+    if (s.zone && s.zone[1] <= 0.4) return base + '地柜';
+    return base;
+  }).join('/');
+}).join(' + ');
 
 const LAYOUT_SPECS = [
   {
@@ -545,26 +559,90 @@ function diagnose(req, design, metrics, storagePlan, structural, ergo) {
 
 function geneKey(design) {
   return JSON.stringify([design.bays, design.deskBay, design.shelves, design.thickness, design.material, design.backPanel,
-    (design.modules || []).map(m => m.type).join(',')]);
+    design.layout, design.modules || []]);
 }
 
-/** 按布局形态把真实封闭柜模块（柜门/抽屉）装配到非桌位分格。 */
+const STYLE_DOOR_STYLE = { 原木: 'frame', 现代: 'panel', 工业: 'louver' };
+const seg = (type, lo, hi, extra = {}) => ({ type, zone: [lo, hi], ...extra });
+
+/**
+ * 按需求信号（风格、款式关键词、预算、物品、身高）与布局形态，把封闭柜/抽屉/玻璃门/百叶门
+ * 以「竖直分段」方式装配到非桌位开间，使三个方案长出不同形状而非同一排方格。
+ */
 function assignModules(layout, design, req) {
+  const f = new Set(Array.isArray(req.features) ? req.features : []);
+  const style = req.style ?? '原木';
+  const base = STYLE_DOOR_STYLE[style] ?? 'frame';
+  const budget = Number(req.budget) || 0;
   const mods = Array.from({ length: design.bays }, (_, i) => ({
     type: i === design.deskBay ? 'desk' : 'open',
     shelves: design.shelves[i]
   }));
-  if (layout === 'balanced' || layout === 'storage-wall') {
-    const first = mods.findIndex(m => m.type === 'open');
-    if (first >= 0) {
-      const useDrawer = layout === 'storage-wall' && (req.budget ?? 0) >= 2400;
-      mods[first] = useDrawer
-        ? { type: 'drawer', shelves: 3 }
-        : { type: 'door', shelves: mods[first].shelves };
+  const openBays = mods.map((m, i) => i).filter(i => mods[i].type === 'open');
+  const wantGlass = f.has('glass') || style === '现代';
+  const wantLouver = f.has('louver') || style === '工业';
+  const wantWardrobe = f.has('wardrobe');
+  const wantTv = f.has('tv');
+  const wantWall = f.has('wall');
+  // 均衡工作型的上柜默认做玻璃展示柜，与下柜实木抽屉、开放陈列格形成款式差异
+  const upperStyle = wantLouver ? 'louver'
+    : (wantGlass || style === '现代' || layout === 'balanced') ? 'glass' : base;
+  const lowerStyle = wantLouver ? 'louver' : base;
+  const drawerCount = f.has('drawer') || budget >= 2400 ? 3 : 2;
+
+  if (layout === 'balanced') {
+    // 玻璃/框线吊柜 + 中部开放陈列 + 下部抽屉地柜
+    if (openBays.length) {
+      const i = openBays[0];
+      mods[i] = {
+        type: 'door', shelves: mods[i].shelves,
+        stack: [seg('door', 0.60, 1, { doorStyle: upperStyle }),
+          seg('drawer', 0, 0.34, { shelves: drawerCount, doorStyle: lowerStyle })]
+      };
     }
-    if (layout === 'storage-wall') {
-      const second = mods.findIndex((m, i) => i !== first && m.type === 'open');
-      if (second >= 0) mods[second] = { type: 'door', shelves: mods[second].shelves };
+    if (openBays.length > 1 && (wantWardrobe || wantTv || wantGlass || budget >= 2600)) {
+      const i = openBays[1];
+      mods[i] = wantWardrobe
+        ? { type: 'wardrobe', shelves: 0, stack: [seg('wardrobe', 0.05, 1, { doorStyle: base })] }
+        : { type: 'door', shelves: mods[i].shelves, stack: [seg('door', 0.70, 1, { doorStyle: upperStyle })] };
+    }
+  } else if (layout === 'studio') {
+    // 宽书桌 + 高密度开放错层 + 低位地柜（可选玻璃吊柜），强调通透与展示
+    if (openBays.length) {
+      const i = openBays[0];
+      const stack = [seg('door', 0, 0.27, { doorStyle: wantLouver ? 'louver' : base })];
+      if (wantWall || wantGlass) stack.push(seg('door', 0.80, 1, { doorStyle: upperStyle }));
+      mods[i] = { type: 'door', shelves: mods[i].shelves, stack };
+    }
+    if (openBays.length > 1) {
+      const i = openBays[1];
+      mods[i] = wantTv
+        ? { type: 'tv', shelves: mods[i].shelves, stack: [seg('tv', 0.30, 0.95)] }
+        : { type: 'drawer', shelves: 2, stack: [seg('drawer', 0, 0.30, { shelves: 2, doorStyle: lowerStyle })] };
+    }
+  } else if (layout === 'storage-wall') {
+    // 抽屉塔 + 上柜，另一格衣柜/百叶门 + 底部抽屉，构成封闭储物墙
+    if (openBays.length) {
+      const i = openBays[0];
+      mods[i] = {
+        type: 'drawer', shelves: drawerCount,
+        stack: [seg('drawer', 0, 0.60, { shelves: drawerCount, doorStyle: lowerStyle }),
+          seg('door', 0.63, 1, { doorStyle: upperStyle })]
+      };
+    }
+    if (openBays.length > 1) {
+      const i = openBays[1];
+      mods[i] = wantWardrobe
+        ? { type: 'wardrobe', shelves: 0, stack: [seg('wardrobe', 0.05, 1, { doorStyle: base })] }
+        : {
+          type: 'door', shelves: 0,
+          stack: [seg('drawer', 0, 0.28, { shelves: 2, doorStyle: lowerStyle }),
+            seg('door', 0.31, 1, { doorStyle: wantLouver ? 'louver' : base })]
+        };
+    }
+    if (openBays.length > 2 && wantTv) {
+      const i = openBays[2];
+      mods[i] = { type: 'tv', shelves: mods[i].shelves, stack: [seg('tv', 0.30, 0.95)] };
     }
   }
   return mods;

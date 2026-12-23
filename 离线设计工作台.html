@@ -142,6 +142,14 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:2px 0 6px}
 .metric.warn b{color:var(--warn)}
 .mini-title{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin:10px 0 6px}
 .storage-plan{display:flex;flex-direction:column;gap:6px;max-height:150px;overflow:auto}
+.ergo-panel{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ergo-item{background:var(--surface-2);border-radius:8px;padding:7px 8px}
+.ergo-item small{display:block;font-size:9.5px;color:var(--muted)}
+.ergo-item b{display:block;font-size:13px;font-variant-numeric:tabular-nums;margin-top:1px}
+.ergo-zones{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}
+.ergo-zone{font-size:9.5px;border-radius:6px;padding:4px 7px;background:var(--surface-2);color:var(--muted)}
+.ergo-zone.frequent{background:var(--brand-soft);color:var(--brand);font-weight:700}
+.ergo-note{grid-column:1/-1;font-size:10px;color:var(--muted);line-height:1.5}
 .plan-row{display:flex;align-items:center;gap:8px;font-size:11.5px;background:#faf9f4;border:1px solid var(--line);border-radius:8px;padding:6px 9px}
 .plan-row .bar{flex:1;height:6px;background:#e7e5dc;border-radius:99px;overflow:hidden}
 .plan-row .bar i{display:block;height:100%;background:var(--brand);border-radius:99px}
@@ -225,6 +233,8 @@ body.classic #itemSection{opacity:.55}
         <button type="button" class="chip" data-example="tall">高个用户 · 180cm</button>
         <button type="button" class="chip" data-example="heavy">大量藏书 · 80本书</button>
         <button type="button" class="chip" data-example="conflict">低预算冲突 · 300元</button>
+        <button type="button" class="chip" data-example="glasswall">玻璃展示柜 · 现代</button>
+        <button type="button" class="chip" data-example="wardrobe">百叶衣柜 · 工业</button>
       </div>
       <button type="button" class="secondary full" id="parse">解析需求 <span>↗</span></button>
       <div id="parsed" class="parsed" aria-live="polite"></div>
@@ -326,7 +336,7 @@ body.classic #itemSection{opacity:.55}
           <div id="hardwareLegend" class="hardware-legend"></div>
           <div id="assemblyBadge" class="assembly-badge" hidden></div>
         </div>
-        <div class="view-footer"><span id="dimensionsSummary">—</span><span id="partSummary">—</span></div>
+        <div class="view-footer"><span id="dimensionsSummary">—</span><span id="activePartLabel">当前部件：—</span><span id="partSummary">—</span></div>
       </section>
 
       <section class="card verify-card" id="verify">
@@ -337,6 +347,8 @@ body.classic #itemSection{opacity:.55}
         <div id="metrics" class="metrics"></div>
         <div class="mini-title">物品空间分配（真实尺寸装箱）</div>
         <div id="storagePlan" class="storage-plan"></div>
+        <div class="mini-title">人体工学尺寸链与取物分区</div>
+        <div id="ergoPanel" class="ergo-panel"></div>
         <div class="mini-title">结构 / 人体工学 / 预算校验</div>
         <div id="checks" class="checks-list"></div>
       </section>
@@ -602,15 +614,26 @@ function buildGeometry(req, design) {
     throw new RangeError('桌面高度 deskHeight 必须介于 700 和 800 mm 之间');
   }
   const MODULE_TYPES = new Set(['open','desk','door','drawer','wardrobe','tv']);
+  const DOOR_STYLES = new Set(['panel','frame','glass','louver']);
+  const validZone = z => Array.isArray(z) && z.length === 2 &&
+    Number.isFinite(z[0]) && Number.isFinite(z[1]) && z[0] >= 0 && z[1] <= 1 && z[1] - z[0] >= 0.12;
   const modules = design.modules === undefined || design.modules === null ? null : design.modules;
   if (modules && (!Array.isArray(modules) || modules.length !== bays ||
       !modules.every(m => m && typeof m === 'object' && MODULE_TYPES.has(m.type) &&
-        (m.shelves === undefined || (Number.isInteger(m.shelves) && m.shelves >= 0))))) {
+        (m.shelves === undefined || (Number.isInteger(m.shelves) && m.shelves >= 0)) &&
+        (m.doorStyle === undefined || DOOR_STYLES.has(m.doorStyle)) &&
+        (m.zone === undefined || validZone(m.zone)) &&
+        (m.stack === undefined || (Array.isArray(m.stack) && m.stack.length > 0 &&
+          m.stack.every(s => s && MODULE_TYPES.has(s.type) &&
+            (s.doorStyle === undefined || DOOR_STYLES.has(s.doorStyle)) &&
+            (s.shelves === undefined || Number.isInteger(s.shelves)) &&
+            (s.zone === undefined || validZone(s.zone)))))))) {
     throw new RangeError('模块配置无效：需为长度等于 bays 的合法模块数组');
   }
   const shelfCount = i => {
     if (!modules) return shelves[i];
     const m = modules[i];
+    if (m.stack) return m.shelves ?? shelves[i];
     if (m.type === 'drawer') return 0; // 抽屉模块的 shelves 表示抽屉个数
     if (m.type === 'wardrobe' || m.type === 'tv') return m.shelves ?? 0;
     return m.shelves ?? shelves[i];
@@ -659,8 +682,15 @@ function buildGeometry(req, design) {
     if (isDesk) panel('worktop', '桌板', dh-t/2);
     const shelfStart = isDesk ? dh : t;
     const nShelves = shelfCount(i);
+    // 抽屉分区内不布层板，让「上柜 + 开放格 + 下抽屉」的分段形状真实成立
+    const modI = modules?.[i];
+    const drawerZones = modI
+      ? (modI.stack ?? [modI]).filter(s => s.type === 'drawer')
+        .map(s => s.zone ?? modI.zone ?? [t/H, (H-t)/H])
+      : [];
     for (let j = 1; j <= nShelves; j++) {
       const center = shelfStart + (H-t-shelfStart)*j/(nShelves+1);
+      if (drawerZones.some(([lo, hi]) => center/H > lo - 0.012 && center/H < hi + 0.012)) continue;
       panel('shelf-'+j, '层板', center);
     }
     if (backPanel) add('back-'+i, '背板', x,H/2,-D/2+3,clear,H-2*t,6);
@@ -669,8 +699,7 @@ function buildGeometry(req, design) {
   // 模块附加板件：柜门、抽屉盒、挂衣杆、电视背板，均位于柜体外侧或空腔内，零体积重叠。
   if (modules) {
     for (let i = 0; i < bays; i++) {
-      const type = modules[i].type;
-      if (type !== 'door' && type !== 'drawer' && type !== 'wardrobe' && type !== 'tv') continue;
+      const mod = modules[i];
       const left = -W/2 + t + i*(clear+t), right = left + clear, cx = left + clear/2;
       const frontZ = D/2, backZ = backPanel ? -D/2 + 6 : -D/2;
       const horizontalY = parts.filter(p =>
@@ -685,15 +714,18 @@ function buildGeometry(req, design) {
       }
       if (H - t > cursor) gaps.push([cursor, H - t]);
       const widestGap = gaps.sort((a,b) => (b[1]-b[0]) - (a[1]-a[0]))[0] ?? [t, H-t];
+      // 一个开间可由多个竖直分段模块叠加（上柜 / 开放格 / 下柜抽屉），形成真实形态差异
+      const segments = Array.isArray(mod.stack) && mod.stack.length ? mod.stack : [mod];
+      let drawerSeq = 0, doorSeq = 0;
 
       // 真实柜门按高度分段（单扇不超过约 1250mm）并保留 2.5mm 门缝，
       // 铰链侧由开间位置与对开关系确定，避免门板跨格重叠或随机换向。
-      const addDoors = (prefix, yBottom, yTop) => {
+      const addDoors = (prefix, yBottom, yTop, style) => {
         const gap = 2.5;
         const shelfTops = horizontalY.map(([, hi]) => hi)
           .filter(y => y > yBottom + 220 && y < yTop - 220);
         let split = null;
-        if (shelfTops.length) {
+        if (shelfTops.length && yTop - yBottom > 950) {
           split = shelfTops.reduce((best, y) =>
             Math.abs(y - 980) < Math.abs(best - 980) ? y : best, shelfTops[0]);
         } else if (yTop - yBottom > 1250) {
@@ -709,45 +741,59 @@ function buildGeometry(req, design) {
             const x0 = left - t/2 + 2 + k*(leafW + gap);
             const hingeSide = leaves === 2 ? (k === 0 ? 'left' : 'right')
               : (i === 0 ? 'left' : 'right');
-            const door = add(prefix+'-'+i+'-'+(++seq), '柜门',
+            const door = add(prefix+'-'+i+'-'+(++doorSeq), '柜门',
               x0 + leafW/2, (s0+s1)/2, frontZ + t/2,
               leafW, s1 - s0 - 2*gap, t);
             door.hingeSide = hingeSide;
             door.handleSide = hingeSide === 'left' ? 'right' : 'left';
+            door.doorStyle = style;
           }
         }
       };
 
-      if (type === 'door') addDoors('door', t, H - t);
-      if (type === 'wardrobe') {
-        const [g0,g1] = widestGap;
-        if (g1 - g0 >= 60) add('rod-'+i, '挂衣杆', cx, (g0+g1)/2, 0, clear, 25, 25);
-        addDoors('wardrobe-door', t, H - t);
-      }
-      if (type === 'drawer') {
-        const n = Math.max(1, Math.min(4, modules[i].shelves ?? 2));
-        const slotH = (H - 2*t) / n;
-        const zBack = backZ + 6, zFront = frontZ - 2;
-        const boxD = zFront - zBack;
-        for (let k = 0; k < n; k++) {
-          const slotBottom = t + k*slotH, slotTop = slotBottom + slotH;
-          const panelH = slotH - 6, py = (slotBottom + slotTop) / 2;
-          add('drawer-front-'+i+'-'+(k+1), '抽屉面板', cx, py, frontZ + t/2, clear + t - 4, panelH, t);
-          const sideX = [left + 4 + t/2, right - 4 - t/2];
-          sideX.forEach((sx, si) => add('drawer-side-'+i+'-'+(k+1)+'-'+si, '抽屉侧板',
-            sx, py, (zBack + zFront)/2, t, panelH, boxD));
-          const innerW = clear - 8 - 2*t;
-          if (innerW > 20 && boxD > 2*t + 20) {
-            add('drawer-bottom-'+i+'-'+(k+1), '抽屉底板', cx, slotBottom + 3 + t/2,
-              (zBack + zFront)/2, innerW, t, boxD - 2*t);
-            add('drawer-back-'+i+'-'+(k+1), '抽屉背板', cx, py, zBack + t/2, innerW, panelH, t);
+      for (const seg of segments) {
+        const type = seg.type;
+        if (type !== 'door' && type !== 'drawer' && type !== 'wardrobe' && type !== 'tv') continue;
+        // 模块只覆盖指定高度带，其余高度露出层板/开放格，形成上柜、下柜、中柜等真实形态差异
+        const [zLo, zHi] = seg.zone ?? mod.zone ?? [t/H, (H-t)/H];
+        const zoneBottom = Math.max(t, zLo * H), zoneTop = Math.min(H - t, zHi * H);
+        const doorStyle = seg.doorStyle ?? mod.doorStyle ?? 'frame';
+
+        if (type === 'door') addDoors('door', zoneBottom, zoneTop, doorStyle);
+        if (type === 'wardrobe') {
+          const [g0,g1] = widestGap;
+          if (g1 - g0 >= 60) add('rod-'+i, '挂衣杆', cx, (g0+g1)/2, 0, clear, 25, 25);
+          addDoors('wardrobe-door', zoneBottom, zoneTop, doorStyle);
+        }
+        if (type === 'drawer') {
+          const n = Math.max(1, Math.min(4, seg.shelves ?? mod.shelves ?? 2));
+          const slotH = (zoneTop - zoneBottom) / n;
+          const zFront = frontZ - 2;
+          // 真实抽屉不占满柜深，后部预留滑轨与走线空间，同时降低用材
+          const boxD = Math.max(120, Math.min(zFront - (backZ + 6), (D - 6) * 0.74));
+          const zBack = zFront - boxD;
+          for (let k = 0; k < n; k++) {
+            const seq = ++drawerSeq;
+            const slotBottom = zoneBottom + k*slotH, slotTop = slotBottom + slotH;
+            const panelH = slotH - 6, py = (slotBottom + slotTop) / 2;
+            const front = add('drawer-front-'+i+'-'+seq, '抽屉面板', cx, py, frontZ + t/2, clear + t - 4, panelH, t);
+            front.doorStyle = doorStyle;
+            const sideX = [left + 4 + t/2, right - 4 - t/2];
+            sideX.forEach((sx, si) => add('drawer-side-'+i+'-'+seq+'-'+si, '抽屉侧板',
+              sx, py, (zBack + zFront)/2, t, panelH, boxD));
+            const innerW = clear - 8 - 2*t;
+            if (innerW > 20 && boxD > 2*t + 20) {
+              add('drawer-bottom-'+i+'-'+seq, '抽屉底板', cx, slotBottom + 3 + t/2,
+                (zBack + zFront)/2, innerW, t, boxD - 2*t);
+              add('drawer-back-'+i+'-'+seq, '抽屉背板', cx, py, zBack + t/2, innerW, panelH, t);
+            }
           }
         }
-      }
-      if (type === 'tv') {
-        const [g0,g1] = widestGap;
-        const panelH = Math.min(900, g1 - g0 - 20);
-        if (panelH >= 200) add('tv-back-'+i, '电视背板', cx, (g0+g1)/2, backZ + t/2, clear, panelH, t);
+        if (type === 'tv') {
+          const [g0,g1] = widestGap;
+          const panelH = Math.min(900, g1 - g0 - 20);
+          if (panelH >= 200) add('tv-back-'+i, '电视背板', cx, (g0+g1)/2, backZ + t/2, clear, panelH, t);
+        }
       }
     }
   }
@@ -951,7 +997,10 @@ function parseChineseNumber(text) {
   return section + number;
 }
 
-/** 身高 cm（140–200），越界抛 RangeError；返回单位 mm 且取整到 10mm。 */
+/**
+ * 身高 cm（140–200），越界抛 RangeError；返回单位 mm 且取整到 10mm。
+ * 比例系数为教学用人体测量代理模型（ anthropometric proxy ），制造前需按实际人群复核。
+ */
 function computeErgonomics(userHeight) {
   const h = Number(userHeight);
   if (!Number.isFinite(h) || h < 140 || h > 200)
@@ -964,7 +1013,35 @@ function computeErgonomics(userHeight) {
   const comfortableShelfMax = round10(cm * 0.82);
   const reachMin = comfortableShelfMin;
   const reachMax = round10(cm * 1.15);
-  return { deskHeight, seatHeight, reachMax, reachMin, eyeHeight, comfortableShelfMin, comfortableShelfMax };
+  // 坐姿尺寸链：肘高略低于桌面、眼高由座面加躯干高度、显示器中心在视线下约 12°
+  const elbowHeight = round10(deskHeight - 25);
+  const sittingEyeHeight = round10(seatHeight + cm * 0.42);
+  const monitorCenter = round10(sittingEyeHeight - 120);
+  const viewDistance = round10(cm * 0.34);
+  const armReach = round10(cm * 0.36);
+  const shoulderHeight = round10(seatHeight + cm * 0.29);
+  const kneeClearHeight = deskHeight - seatHeight - 40;
+  const kneeClearDepth = round10(cm * 0.24);
+  const standingDeskHeight = round10(cm * 0.63);
+  // 取物分区（相对地面，mm）：常用区在腰肩之间，偶用区需要抬手/踮脚，囤积区需借助凳梯
+  const zones = [
+    { id: 'low', label: '低位囤积区', min: 0, max: comfortableShelfMin, advice: '重物、不常用物品、抽屉底层' },
+    { id: 'frequent', label: '常用取物区', min: comfortableShelfMin, max: comfortableShelfMax, advice: '书籍、电脑、每日取用物品' },
+    { id: 'occasional', label: '偶用抬高区', min: comfortableShelfMax, max: reachMax, advice: '换季物品、收纳盒，需抬手取放' },
+    { id: 'archive', label: '高位储备区', min: reachMax, max: round10(cm * 1.6), advice: '轻物与长期储备，建议借助梯凳' }
+  ];
+  const posture = {
+    sittingDesk: deskHeight,
+    standingDesk: standingDeskHeight,
+    deskToElbow: deskHeight - elbowHeight,
+    monitorTilt: '视线水平下倾 10°–15°，屏幕上沿约与坐姿视线齐平',
+    breakInterval: '每 45–50 分钟起身活动，坐站交替时桌面升至 ' + standingDeskHeight + 'mm'
+  };
+  return {
+    deskHeight, seatHeight, reachMax, reachMin, eyeHeight, comfortableShelfMin, comfortableShelfMax,
+    elbowHeight, sittingEyeHeight, monitorCenter, viewDistance, armReach, shoulderHeight,
+    kneeClearHeight, kneeClearDepth, standingDeskHeight, zones, posture
+  };
 }
 
 function parseUserHeight(input) {
@@ -1109,6 +1186,37 @@ function extractDimensions(input) {
 }
 
 /**
+ * 款式与功能信号：从自然语言里抽出要生成的柜体形态特征，供设计模块按需求拼装。
+ * 顺序即优先级，命中多个时全部保留（可叠加，例如「带玻璃门和抽屉的书桌柜」）。
+ */
+const FEATURE_RULES = [
+  ['glass', /玻璃门|玻璃柜|玻璃|展示柜|酒柜/i],
+  ['louver', /百叶|透气|通风门|栅格门/i],
+  ['drawer', /抽屉|斗柜|抽拉|拉篮/i],
+  ['wardrobe', /衣柜|挂衣|衣物|大衣|衣帽|挂杆/i],
+  ['tv', /电视|影音|机顶盒|电视柜|显示屏位/i],
+  ['desk', /书桌|学习桌|工作台|办公桌|电脑桌|写字台/i],
+  ['open', /书架|开放|展示|陈列|格子|书墙/i],
+  ['closed', /储物柜|柜门|封闭|带门|防尘|隐藏|收纳墙|杂物/i],
+  ['corner', /转角|拐角|L\s*形|L型/i],
+  ['wall', /吊柜|壁挂|悬挂|上柜/i],
+  ['child', /儿童|小孩|孩子|成长/i],
+  ['minimal', /极简|简约|清爽|留白/i]
+];
+const FEATURE_LABELS = {
+  glass: '玻璃门', louver: '百叶门', drawer: '抽屉', wardrobe: '衣柜', tv: '电视位',
+  desk: '书桌', open: '开放格', closed: '封闭储物', corner: '转角', wall: '吊柜',
+  child: '儿童友好', minimal: '极简造型'
+};
+
+function parseFeatures(text = '') {
+  const input = String(text ?? '');
+  const hits = [];
+  for (const [key, re] of FEATURE_RULES) if (re.test(input)) hits.push(key);
+  return hits;
+}
+
+/**
  * 解析自然语言需求。无身高/风格/物品信息时不设置 custom，与 parseIntent 等价。
  */
 const PERSONAL_HEIGHT_PHRASE = /身高\s*(?:约|为|是|:|：|=)?\s*(?:\d+(?:\.\d+)?|[一二两三四五六七八九十百]+)\s*(?:米|m|厘米|cm|公分)?\s*(?:\d{1,2})?\s*(?:厘米|cm|公分)?/gi;
@@ -1124,7 +1232,8 @@ function parseRequirements(text = '', defaults = {}) {
   const userHeight = parseUserHeight(input);
   const style = parseStyle(input);
   const items = parseItems(input);
-  if (userHeight === undefined && !style && items.length === 0) return req;
+  const features = parseFeatures(input);
+  if (userHeight === undefined && !style && items.length === 0 && features.length === 0) return req;
 
   req.custom = true;
   req.userHeight = userHeight ?? defaults.userHeight ?? 170;
@@ -1132,10 +1241,12 @@ function parseRequirements(text = '', defaults = {}) {
     throw new RangeError('身高必须介于 140 和 200 cm 之间');
   req.style = style ?? defaults.style ?? '原木';
   req.items = items.length ? items : (Array.isArray(defaults.items) ? [...defaults.items] : []);
+  req.features = features;
   req.ergonomics = computeErgonomics(req.userHeight);
   req.parsedFacts = [];
-  if (userHeight !== undefined) req.parsedFacts.push(`身高 ${userHeight} cm → 推荐桌面高 ${req.ergonomics.deskHeight} mm`);
+  if (userHeight !== undefined) req.parsedFacts.push(`身高 ${userHeight} cm → 推荐桌面高 ${req.ergonomics.deskHeight} mm、座高 ${req.ergonomics.seatHeight} mm、常用取物区 ${req.ergonomics.comfortableShelfMin}–${req.ergonomics.comfortableShelfMax} mm`);
   if (style) req.parsedFacts.push(`风格偏好：${style}`);
+  if (features.length) req.parsedFacts.push(`款式信号：${features.map(f => FEATURE_LABELS[f] || f).join('、')}`);
   for (const item of items) req.parsedFacts.push(`需要摆放：${item.label} ×${item.count} ${item.unit}（${item.w}×${item.h}×${item.d} mm，${item.orientation.split('，')[0]}）`);
   return req;
 }
@@ -1293,8 +1404,14 @@ function describeRequirements(req = {}) {
   if (hasErgonomics) {
     lines.push(`身高 ${height} cm → 推荐桌面高 ${e.deskHeight} mm、座椅高 ${e.seatHeight} mm、坐姿眼高 ${e.eyeHeight} mm`);
     lines.push(`舒适取物区 ${e.comfortableShelfMin}–${e.comfortableShelfMax} mm；站立最大取物高 ${e.reachMax} mm（最低 ${e.reachMin} mm）`);
+    lines.push(`坐姿链：肘高 ${e.elbowHeight} mm、显示器中心 ${e.monitorCenter} mm、推荐视距 ${e.viewDistance} mm、臂展 ${e.armReach} mm；桌下膝部净空 ${e.kneeClearHeight}×${e.kneeClearDepth} mm`);
+    lines.push(`坐站交替桌面 ${e.posture?.standingDesk ?? e.standingDeskHeight} mm；${e.posture?.breakInterval ?? ''}`);
+    lines.push('取物分区：' + (e.zones || []).map(z => `${z.label} ${z.min}–${z.max}mm（${z.advice}）`).join('；'));
   } else {
     lines.push('身高未指定：按默认 170 cm 基准（桌面高 750 mm、舒适取物 680–1390 mm）');
+  }
+  if (Array.isArray(req.features) && req.features.length) {
+    lines.push('款式信号：' + req.features.map(f => FEATURE_LABELS[f] || f).join('、') + '（用于生成对应柜体形态）');
   }
 
   const preset = STYLE_PRESETS[req.style];
@@ -1315,7 +1432,7 @@ function describeRequirements(req = {}) {
   return lines;
 }
 
-Object.assign(NS, { ITEM_CATALOG, STYLE_PRESETS, computeErgonomics, parseRequirements, planStorage, describeRequirements });
+Object.assign(NS, { ITEM_CATALOG, STYLE_PRESETS, computeErgonomics, FEATURE_LABELS, parseFeatures, parseRequirements, planStorage, describeRequirements });
 }
 
 /* ===== src/manufacturing.js ===== */
@@ -2079,7 +2196,9 @@ function evaluateCustom(req, design, context = {}) {
   for (const p of parts) {
     const area = panelArea(p);
     const price = (MATERIALS[p.material] ?? mat).price;
-    const factor = p.name === '背板' ? 0.45 : t / 18;
+    // 抽屉侧板/底板/背板按 12mm 薄板计价（工程惯例），面板与柜体仍用设计板厚
+    const thinFactor = /^抽屉(侧板|底板|背板)$/.test(p.name) ? 0.65 : 1;
+    const factor = (p.name === '背板' ? 0.45 : t / 18) * thinFactor;
     materialArea += area;
     materialCost += area * price * factor;
     const [a, b] = [p.w, p.h, p.d].sort((x, y) => y - x);
@@ -2215,10 +2334,22 @@ function verifySolution(req, design, context = {}) {
 
 // ---------------- 形态模板与确定性局部搜索 ----------------
 
-const moduleSummary = d => (d.modules || []).map(m => ({
-  door: '柜门', drawer: `${m.shelves ?? 3}层抽屉`, wardrobe: '衣柜', tv: '电视位',
+const MODULE_NAMES = {
+  door: '柜门', drawer: '抽屉塔', wardrobe: '衣柜', tv: '电视位',
   desk: '书桌位', open: '开放格'
-}[m.type] || m.type)).join('+');
+};
+const moduleSummary = d => (d.modules || []).map(m => {
+  const segs = Array.isArray(m.stack) && m.stack.length ? m.stack : [m];
+  return segs.map(s => {
+    const base = MODULE_NAMES[s.type] || s.type;
+    if (s.type === 'drawer') return `${s.shelves ?? m.shelves ?? 2}层抽屉`;
+    if (s.doorStyle === 'glass') return '玻璃门' + (s.type === 'door' ? '上柜' : '');
+    if (s.doorStyle === 'louver') return '百叶门';
+    if (s.zone && s.zone[0] >= 0.5) return base + '上柜';
+    if (s.zone && s.zone[1] <= 0.4) return base + '地柜';
+    return base;
+  }).join('/');
+}).join(' + ');
 
 const LAYOUT_SPECS = [
   {
@@ -2416,26 +2547,90 @@ function diagnose(req, design, metrics, storagePlan, structural, ergo) {
 
 function geneKey(design) {
   return JSON.stringify([design.bays, design.deskBay, design.shelves, design.thickness, design.material, design.backPanel,
-    (design.modules || []).map(m => m.type).join(',')]);
+    design.layout, design.modules || []]);
 }
 
-/** 按布局形态把真实封闭柜模块（柜门/抽屉）装配到非桌位分格。 */
+const STYLE_DOOR_STYLE = { 原木: 'frame', 现代: 'panel', 工业: 'louver' };
+const seg = (type, lo, hi, extra = {}) => ({ type, zone: [lo, hi], ...extra });
+
+/**
+ * 按需求信号（风格、款式关键词、预算、物品、身高）与布局形态，把封闭柜/抽屉/玻璃门/百叶门
+ * 以「竖直分段」方式装配到非桌位开间，使三个方案长出不同形状而非同一排方格。
+ */
 function assignModules(layout, design, req) {
+  const f = new Set(Array.isArray(req.features) ? req.features : []);
+  const style = req.style ?? '原木';
+  const base = STYLE_DOOR_STYLE[style] ?? 'frame';
+  const budget = Number(req.budget) || 0;
   const mods = Array.from({ length: design.bays }, (_, i) => ({
     type: i === design.deskBay ? 'desk' : 'open',
     shelves: design.shelves[i]
   }));
-  if (layout === 'balanced' || layout === 'storage-wall') {
-    const first = mods.findIndex(m => m.type === 'open');
-    if (first >= 0) {
-      const useDrawer = layout === 'storage-wall' && (req.budget ?? 0) >= 2400;
-      mods[first] = useDrawer
-        ? { type: 'drawer', shelves: 3 }
-        : { type: 'door', shelves: mods[first].shelves };
+  const openBays = mods.map((m, i) => i).filter(i => mods[i].type === 'open');
+  const wantGlass = f.has('glass') || style === '现代';
+  const wantLouver = f.has('louver') || style === '工业';
+  const wantWardrobe = f.has('wardrobe');
+  const wantTv = f.has('tv');
+  const wantWall = f.has('wall');
+  // 均衡工作型的上柜默认做玻璃展示柜，与下柜实木抽屉、开放陈列格形成款式差异
+  const upperStyle = wantLouver ? 'louver'
+    : (wantGlass || style === '现代' || layout === 'balanced') ? 'glass' : base;
+  const lowerStyle = wantLouver ? 'louver' : base;
+  const drawerCount = f.has('drawer') || budget >= 2400 ? 3 : 2;
+
+  if (layout === 'balanced') {
+    // 玻璃/框线吊柜 + 中部开放陈列 + 下部抽屉地柜
+    if (openBays.length) {
+      const i = openBays[0];
+      mods[i] = {
+        type: 'door', shelves: mods[i].shelves,
+        stack: [seg('door', 0.60, 1, { doorStyle: upperStyle }),
+          seg('drawer', 0, 0.34, { shelves: drawerCount, doorStyle: lowerStyle })]
+      };
     }
-    if (layout === 'storage-wall') {
-      const second = mods.findIndex((m, i) => i !== first && m.type === 'open');
-      if (second >= 0) mods[second] = { type: 'door', shelves: mods[second].shelves };
+    if (openBays.length > 1 && (wantWardrobe || wantTv || wantGlass || budget >= 2600)) {
+      const i = openBays[1];
+      mods[i] = wantWardrobe
+        ? { type: 'wardrobe', shelves: 0, stack: [seg('wardrobe', 0.05, 1, { doorStyle: base })] }
+        : { type: 'door', shelves: mods[i].shelves, stack: [seg('door', 0.70, 1, { doorStyle: upperStyle })] };
+    }
+  } else if (layout === 'studio') {
+    // 宽书桌 + 高密度开放错层 + 低位地柜（可选玻璃吊柜），强调通透与展示
+    if (openBays.length) {
+      const i = openBays[0];
+      const stack = [seg('door', 0, 0.27, { doorStyle: wantLouver ? 'louver' : base })];
+      if (wantWall || wantGlass) stack.push(seg('door', 0.80, 1, { doorStyle: upperStyle }));
+      mods[i] = { type: 'door', shelves: mods[i].shelves, stack };
+    }
+    if (openBays.length > 1) {
+      const i = openBays[1];
+      mods[i] = wantTv
+        ? { type: 'tv', shelves: mods[i].shelves, stack: [seg('tv', 0.30, 0.95)] }
+        : { type: 'drawer', shelves: 2, stack: [seg('drawer', 0, 0.30, { shelves: 2, doorStyle: lowerStyle })] };
+    }
+  } else if (layout === 'storage-wall') {
+    // 抽屉塔 + 上柜，另一格衣柜/百叶门 + 底部抽屉，构成封闭储物墙
+    if (openBays.length) {
+      const i = openBays[0];
+      mods[i] = {
+        type: 'drawer', shelves: drawerCount,
+        stack: [seg('drawer', 0, 0.60, { shelves: drawerCount, doorStyle: lowerStyle }),
+          seg('door', 0.63, 1, { doorStyle: upperStyle })]
+      };
+    }
+    if (openBays.length > 1) {
+      const i = openBays[1];
+      mods[i] = wantWardrobe
+        ? { type: 'wardrobe', shelves: 0, stack: [seg('wardrobe', 0.05, 1, { doorStyle: base })] }
+        : {
+          type: 'door', shelves: 0,
+          stack: [seg('drawer', 0, 0.28, { shelves: 2, doorStyle: lowerStyle }),
+            seg('door', 0.31, 1, { doorStyle: wantLouver ? 'louver' : base })]
+        };
+    }
+    if (openBays.length > 2 && wantTv) {
+      const i = openBays[2];
+      mods[i] = { type: 'tv', shelves: mods[i].shelves, stack: [seg('tv', 0.30, 0.95)] };
     }
   }
   return mods;
@@ -2849,8 +3044,8 @@ function render3D(canvas, primitives, camera = {}, extraBounds = null) {
     // 半球环境光（天空冷白 / 地面暖灰）+ 方向光 + 镜面高光
     const hemi = 0.43 + 0.15 * (n[1] * 0.5 + 0.5);
     const diffuse = 0.58 * ndl * (0.34 + 0.66 * sh);
-    const specK = prim.kind === 'metal' ? 0.45 : prim.kind === 'screen' ? 0.18 : prim.kind === 'fabric' ? 0.02 : 0.07;
-    const shin = prim.kind === 'metal' ? 62 : prim.kind === 'screen' ? 45 : 22;
+    const specK = prim.kind === 'metal' ? 0.45 : prim.kind === 'glass' ? 0.52 : prim.kind === 'screen' ? 0.18 : prim.kind === 'fabric' ? 0.02 : 0.07;
+    const shin = prim.kind === 'metal' ? 62 : prim.kind === 'glass' ? 88 : prim.kind === 'screen' ? 45 : 22;
     const spec = specK * Math.pow(Math.max(0, dot(n, Hv)), shin) * sh;
     // 垂直环境遮蔽：越靠近地面与柜体深处越暗
     const heightAO = 0.93 + 0.07 * Math.min(1, Math.max(0, wy / 2400));
@@ -3021,9 +3216,21 @@ function drawViewport(canvas, state, cur, req, pal) {
   const hwActive = state.showHardware && state.assemblyStep < 0 && state.view !== 'explode';
   // 轴测与正视都允许开合（爆炸图与装配演示时保持闭合，便于识别板件）
   const openActive = state.assemblyStep < 0 && state.view !== 'explode';
-  const doorAngle = openActive ? Math.max(0, Math.min(MAX_DOOR_ANGLE, state.doorOpen ?? 0.58)) : 0;
+  // 每块柜门 / 每组抽屉独立记录开合量：state.openMap 的键为门板 id 或 'drawer:<bay>-<seq>'
+  const openMap = state.openMap || {};
+  const clamp01 = v => Math.max(0, Math.min(1, Number(v) || 0));
+  const drawerGroup = id => {
+    const m = /^drawer-(?:front|side|bottom|back)-(\d+)-(\d+)/.exec(id || '');
+    return m ? m[1] + '-' + m[2] : null;
+  };
+  const drawerKey = id => { const g = drawerGroup(id); return g ? 'drawer:' + g : null; };
+  const doorAngleOf = id => openActive
+    ? Math.max(0, Math.min(MAX_DOOR_ANGLE, Number(openMap[id]) || 0)) : 0;
   const drawerMax = Math.min(280, D * 0.62);
-  const drawerPull = openActive ? Math.max(0, Math.min(1, state.drawerOpen ?? 0)) * drawerMax : 0;
+  const drawerPullOf = id => {
+    const key = drawerKey(id);
+    return openActive && key ? clamp01(openMap[key]) * drawerMax : 0;
+  };
   const hitSeeds = [];
 
   let allowed = null, highlight = null;
@@ -3051,20 +3258,22 @@ function drawViewport(canvas, state, cur, req, pal) {
     const isDoor = p.name === '柜门' || p.name === '衣柜门';
     const isDrawer = p.name === '抽屉面板';
     const isDrawerBox = /^drawer-/.test(p.id);
+    const style = p.doorStyle || (isDoor || isDrawer ? 'frame' : 'plain');
+    const isGlass = isDoor && style === 'glass';
     let rotY = null;
-    if (isDoor && doorAngle > 0.001) {
+    const thisDoorAngle = isDoor ? doorAngleOf(p.id) : 0;
+    if (isDoor && thisDoorAngle > 0.001) {
       const hingeSide = hingeOf(p);
-      const angle = hingeSide === 'left' ? doorAngle : -doorAngle;
+      const angle = hingeSide === 'left' ? thisDoorAngle : -thisDoorAngle;
       rotY = { angle, px: hingeSide === 'left' ? x - p.w / 2 : x + p.w / 2, pz: D / 2 };
     }
-    if (isDrawerBox && drawerPull > 0) {
-      const m = /^drawer-(?:front|side|bottom|back)-(\d+)-(\d+)/.exec(p.id);
-      if (m) z += drawerPull;
-    }
+    const thisDrawerPull = isDrawerBox ? drawerPullOf(p.id) : 0;
+    if (thisDrawerPull > 0) z += thisDrawerPull;
     const hl = highlight?.has(p.id);
     let rgb, ao = 0.95, grain = 'auto';
     if (hl) { rgb = [232, 186, 110]; ao = 1.06; }
     else if (isDesk) { rgb = [pal.dark[0] * 0.80, pal.dark[1] * 0.75, pal.dark[2] * 0.70]; ao = 0.98; grain = 'h'; }
+    else if (isGlass) { rgb = [168, 197, 206]; ao = 0.88; grain = 'none'; }
     else if (isDoor || isDrawer) { rgb = [pal.face[0] * 0.97, pal.face[1] * 0.96, pal.face[2] * 0.94]; ao = 1.03; grain = 'v'; }
     else if (p.name === '背板') { rgb = [pal.dark[0] * 0.92, pal.dark[1] * 0.92, pal.dark[2] * 0.92]; ao = 0.82; grain = 'v'; }
     else if (p.name === '挂衣杆') { rgb = STEEL; ao = 0.96; grain = 'none'; }
@@ -3073,7 +3282,8 @@ function drawViewport(canvas, state, cur, req, pal) {
     else { rgb = pal.face; ao = 0.97; grain = 'v'; }
     const prim = makeBox(x, y, z, p.w, p.h, p.d, {
       rgb, ao, grain, rotY, id: p.id, label: p.name, highlight: hl,
-      kind: p.name === '挂衣杆' ? 'metal' : 'wood', bevel: isDoor || isDrawer ? 2.2 : 1.6
+      kind: p.name === '挂衣杆' ? 'metal' : isGlass ? 'glass' : 'wood',
+      bevel: isDoor || isDrawer ? 2.2 : 1.6
     });
     add(prim);
     transformed.set(p.id, { p, x, y, z, rotY, prim });
@@ -3083,22 +3293,41 @@ function drawViewport(canvas, state, cur, req, pal) {
         : { type: 'drawer', id: p.id, p, x, y, z, rotY: null });
     }
 
-    // 门板/抽屉面板的铣型凹框：用细木线在面板正面造成真实的凹凸层次
-    if ((isDoor || isDrawer) && p.w > 180 && p.h > 180 && state.view !== 'explode') {
-      const inset = 42, frameT = 3.2, fz = p.d / 2 + 0.9;
-      const lx = -p.w / 2 + inset, rx = p.w / 2 - inset;
-      const by = -p.h / 2 + inset, ty = p.h / 2 - inset;
-      const bars = [
-        [lx, by, rx, by], [lx, ty, rx, ty], [lx, by, lx, ty], [rx, by, rx, ty]
-      ];
-      for (const [u1, v1, u2, v2] of bars) {
-        const pt = rotatePoint(x + (u1 + u2) / 2, y + (v1 + v2) / 2, z + fz, rotY);
-        add(makeBox(pt[0], pt[1], pt[2],
-          Math.abs(u2 - u1) + frameT, Math.abs(v2 - v1) + frameT, 1.2, {
-            rgb: [pal.dark[0] * 0.88, pal.dark[1] * 0.86, pal.dark[2] * 0.83],
-            ao: 1.04, grain: 'none', id: p.id + '-frame', label: '门板造型线',
-            kind: 'wood', bevel: 0
-          }));
+    // 门板 / 抽屉面板造型：框线门、平板门、玻璃门（木框 + 横梃）、百叶门（叠层斜百叶）
+    if ((isDoor || isDrawer) && p.w > 150 && p.h > 130 && state.view !== 'explode') {
+      const fz = p.d / 2 + 0.9;
+      const dark = [pal.dark[0] * 0.88, pal.dark[1] * 0.86, pal.dark[2] * 0.83];
+      const lighter = [pal.face[0] * 0.88, pal.face[1] * 0.86, pal.face[2] * 0.82];
+      const trimPrim = (cx, cy, cw, ch, rgb, lift = 0) => {
+        const pt = rotatePoint(x + cx, y + cy, z + fz + lift, rotY);
+        return makeBox(pt[0], pt[1], pt[2], cw, ch, 1.2, {
+          rgb, ao: 1.04, grain: 'none', rotY, id: p.id + '-trim', label: '门板造型线',
+          kind: 'wood', bevel: 0
+        });
+      };
+      const frame = inset => {
+        const lx = -p.w / 2 + inset, rx = p.w / 2 - inset;
+        const by = -p.h / 2 + inset, ty = p.h / 2 - inset;
+        add(trimPrim(0, by, rx - lx + 3.2, 3.2, dark));
+        add(trimPrim(0, ty, rx - lx + 3.2, 3.2, dark));
+        add(trimPrim(lx, 0, 3.2, ty - by + 3.2, dark));
+        add(trimPrim(rx, 0, 3.2, ty - by + 3.2, dark));
+      };
+      if (style === 'frame') frame(42);
+      else if (style === 'glass') {
+        frame(26);
+        add(trimPrim(0, 0, p.w - 60, 13, dark));
+        add(trimPrim(0, p.h * 0.25, p.w - 60, 6, dark, 0.4));
+      } else if (style === 'louver') {
+        frame(28);
+        const innerH = p.h - 76, count = Math.max(3, Math.min(12, Math.floor(innerH / 44)));
+        for (let j = 0; j < count; j++) {
+          const cy = -innerH / 2 + (j + 0.5) * innerH / count;
+          add(trimPrim(0, cy, p.w - 68, 16, lighter, j * 0.55));
+        }
+      } else {
+        add(trimPrim(0, p.h / 2 - 20, p.w - 60, 2.6, dark));
+        add(trimPrim(0, -p.h / 2 + 20, p.w - 60, 2.6, dark));
       }
     }
   }
@@ -3229,7 +3458,7 @@ function drawViewport(canvas, state, cur, req, pal) {
       const d = /^drawer-side-(\d+)-(\d+)/.exec(p.id);
       const drawerCenter = d ? bayCenter(Number(d[1])) : p.x;
       const dir = p.x < drawerCenter ? -1 : 1;
-      const z = p.z + drawerPull;
+      const z = p.z + drawerPullOf(p.id);
       add(makeBox(p.x + dir * (p.w / 2 + 1.6), p.y + p.h / 2 - 15, z, 3, 14, p.d * 0.86, {
         rgb: CHROME, kind: 'metal', ao: 1.02, bevel: 0, label: '三节缓冲滑轨'
       }));
@@ -3243,6 +3472,28 @@ function drawViewport(canvas, state, cur, req, pal) {
           rgb: BRASS, kind: 'metal', ao: 0.92, label: '挂衣杆法兰托'
         }));
       }
+    }
+  }
+
+  // ---------------- 柜体精细构件（渲染层表现，不改变 BOM / 排料 / 连接件） ----------------
+  if (state.assemblyStep < 0 && state.view !== 'explode') {
+    const trim = [pal.dark[0] * 0.74, pal.dark[1] * 0.70, pal.dark[2] * 0.64];
+    add(makeBox(0, 46, D / 2 - 7, W - 2 * t, 68, 15, {
+      rgb: trim, kind: 'wood', ao: 0.88, grain: 'h', bevel: 1.2, label: '踢脚板'
+    }));
+    add(makeBox(0, H + 6, D / 2 - 3, W - 2 * t + 24, 20, 32, {
+      rgb: trim, kind: 'wood', ao: 0.95, grain: 'h', bevel: 1.4, label: '顶板檐口'
+    }));
+    if (deskPart) add(makeBox(deskPart.x, deskY - 7, D / 2 + 6, deskPart.w - 6, 26, 20, {
+      rgb: trim, kind: 'wood', ao: 1.0, grain: 'h', bevel: 1.6, label: '桌面加厚前缘'
+    }));
+    // 开放格层板前缘封边高光：让板材厚度与倒角在光影中可辨
+    for (const p of cur.parts) {
+      if (p.name !== '层板') continue;
+      add(makeBox(p.x, p.y, p.z + p.d / 2 + 1.2, p.w - 4, 5, 3.5, {
+        rgb: [pal.face[0] * 1.04, pal.face[1] * 1.03, pal.face[2] * 1.0],
+        kind: 'wood', ao: 1.06, grain: 'h', bevel: 0.5, label: '层板封边'
+      }));
     }
   }
 
@@ -3316,6 +3567,8 @@ function drawViewport(canvas, state, cur, req, pal) {
     add(makeBox(bayCenter(deskBay), deskY + 125, zFront - 280, 360, 230, 12, { rgb: [68, 78, 90], kind: 'metal', ao: 0.96, label: 'item' }));
   }
 
+  // 顶板檐口略高于柜体，始终纳入取景包络
+  extraBounds.push([0, H + 30, D / 2 + 20]);
   if (state.showHuman) {
     const hh = state.mode === 'v3' ? (req.userHeight || 170) * 10 : 1700;
     extraBounds.push([-W / 2 - 440, 0, D / 2 + 140], [-W / 2 - 360, hh, D / 2 + 140]);
@@ -3384,10 +3637,12 @@ function drawViewport(canvas, state, cur, req, pal) {
       const hx = s.x + (hSide === 'left' ? -p.w / 2 + 42 : p.w / 2 - 42);
       const hy = s.y + Math.min(p.h * 0.24, 210);
       const handleAt = a => P(...rotatePoint(hx, hy, s.z + p.d / 2 + 10, { angle: sign * a, px: pivotX, pz: D / 2 }));
-      const q0 = handleAt(doorAngle), q1 = handleAt(doorAngle + 0.08);
+      const angle = doorAngleOf(s.id);
+      const q0 = handleAt(angle), q1 = handleAt(angle + 0.08);
       const dx = q1[0] - q0[0], dy = q1[1] - q0[1], len = Math.hypot(dx, dy);
       hits.push({
-        type: 'door', id: p.id, label: p.name, poly, depth,
+        type: 'door', id: p.id, key: p.id, label: p.name, style: p.doorStyle || 'frame',
+        value: angle, poly, depth,
         dir: len > 0.3 ? [dx / len, dy / len] : [s.hingeSide === 'left' ? -1 : 1, 0],
         // 灵敏度下限 90px/rad：门把手朝相机方向摆动时屏幕位移很小，避免轻点就甩到全开
         pxPerUnit: Math.max(90, len > 0.3 ? len / 0.08 : 0),
@@ -3397,8 +3652,10 @@ function drawViewport(canvas, state, cur, req, pal) {
       const h0 = P(s.x, s.y, s.z + p.d / 2 + 10);
       const h1 = P(s.x, s.y, s.z + p.d / 2 + 10 + 0.08 * drawerMax);
       const dx = h1[0] - h0[0], dy = h1[1] - h0[1], len = Math.hypot(dx, dy);
+      const key = drawerKey(s.p.id);
       hits.push({
-        type: 'drawer', id: p.id, label: p.name, poly, depth,
+        type: 'drawer', id: p.id, key, label: p.name, style: p.doorStyle || 'panel',
+        value: key ? clamp01(openMap[key]) : 0, group: drawerGroup(p.id), poly, depth,
         dir: len > 0.3 ? [dx / len, dy / len] : [0, 1],
         pxPerUnit: Math.max(110, len > 0.3 ? len / 0.08 : 0),
         max: 1
@@ -3424,14 +3681,51 @@ function drawViewport(canvas, state, cur, req, pal) {
     ctx.lineTo(hip[0] + 72 * sc, hip[1]); ctx.lineTo(hip[0] - 72 * sc, hip[1]);
     ctx.closePath(); ctx.fill(); ctx.stroke();
     if (state.mode === 'v3' && req.ergonomics) {
-      const lo = P(hx - 60, req.ergonomics.comfortableShelfMin, hz);
-      const hi = P(hx - 60, req.ergonomics.comfortableShelfMax, hz);
+      const e = req.ergonomics;
+      const lo = P(hx - 60, e.comfortableShelfMin, hz);
+      const hi = P(hx - 60, e.comfortableShelfMax, hz);
       ctx.strokeStyle = '#5c9d7b'; ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.moveTo(lo[0], lo[1]); ctx.lineTo(hi[0], hi[1]); ctx.stroke();
       // 文字右对齐贴在标尺外侧，不再压到柜体或尺寸线上
       ctx.fillStyle = '#3f7a5c'; ctx.font = '9.5px sans-serif'; ctx.textAlign = 'right';
       ctx.fillText('舒适取物区', Math.min(lo[0], hi[0]) - 9, (lo[1] + hi[1]) / 2 + 3);
       ctx.textAlign = 'left';
+
+      // 坐姿尺寸链刻度（数值在右侧「人体工学尺寸链」面板完整列出，画布内不再堆叠文字）
+      const chainX = hx + 105;
+      const marks = [
+        { y: e.seatHeight, color: '#7b8f86' },
+        { y: e.deskHeight, color: '#2d6a50' },
+        { y: e.monitorCenter, color: '#8a6f3c' },
+        { y: e.sittingEyeHeight, color: '#4d7d99' }
+      ];
+      ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(120,140,130,.60)';
+      const cBottom = P(chainX, 0, hz), cTop = P(chainX, e.sittingEyeHeight + 60, hz);
+      ctx.beginPath(); ctx.moveTo(cBottom[0], cBottom[1]); ctx.lineTo(cTop[0], cTop[1]); ctx.stroke();
+      ctx.setLineDash([]);
+      for (const m of marks) {
+        const q = P(chainX, m.y, hz);
+        ctx.strokeStyle = m.color; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(q[0] - 9, q[1]); ctx.lineTo(q[0] + 9, q[1]); ctx.stroke();
+      }
+
+      // 四级取物分区边界：常用区重点着色，其余以淡虚线区分
+      const zoneColors = ['#9aa6a0', '#4f9d76', '#c9a24a', '#b98080'];
+      (e.zones || []).forEach((z, i) => {
+        if (z.max <= 0) return;
+        const a = P(-W / 2, z.max, D / 2 + 12), b = P(W / 2, z.max, D / 2 + 12);
+        ctx.strokeStyle = zoneColors[i] || '#9aa6a0';
+        ctx.lineWidth = i === 1 ? 1.8 : 1;
+        ctx.setLineDash(i === 1 ? [7, 4] : [3, 5]);
+        ctx.globalAlpha = i === 1 ? 0.9 : 0.55;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha = 1;
+        if (i === 1) {
+          ctx.fillStyle = '#3f7a5c'; ctx.font = '9px sans-serif';
+          ctx.fillText('常用取物区上界', b[0] + 6, b[1] + 3);
+        }
+      });
     }
   }
 
@@ -3519,7 +3813,9 @@ const EXAMPLES = {
   demo: '我身高165厘米，想在1.8米宽的空间里设计一个带书桌、书架和储物柜的组合家具，能够放置电脑和30本书，喜欢原木色，预算2000元。',
   tall: '我身高180厘米，想在2米宽、深550毫米的空间里做一个带书桌和大书架的组合家具，放电脑、显示器和40本书，喜欢现代风格，预算2600元。',
   heavy: '我身高170厘米，宽1800毫米高2400毫米深500毫米，预算2200元，要书桌和储物柜，能放80本书、2个收纳盒和一台打印机，喜欢原木色。',
-  conflict: '我身高165厘米，宽1800毫米高2400毫米深500毫米，预算300元，要书桌、书架和储物柜，放电脑和30本书。'
+  conflict: '我身高165厘米，宽1800毫米高2400毫米深500毫米，预算300元，要书桌、书架和储物柜，放电脑和30本书。',
+  glasswall: '我身高175厘米，想在2.2米宽的空间里做一个现代风格的组合柜，要玻璃门展示柜、三层抽屉和书桌，放电脑、显示器和25本书，预算3200元。',
+  wardrobe: '我身高170厘米，宽2400毫米高2400毫米深600毫米，预算3600元，喜欢工业风格，想要带百叶门的衣柜、电视位和三层抽屉的组合家具，放2个收纳盒和一台打印机。'
 };
 
 const FINISHES = {
@@ -3532,6 +3828,8 @@ const state = {
   mode: 'v3', req: null, plans: [], selected: 0, current: null,
   classic: { req: null, outcome: null, selected: 0 },
   view: 'iso', finish: '原木', showScene: true, showHardware: true, doorOpen: 0.58, drawerOpen: 0, showHuman: true, showDims: true,
+  // 逐件开合：门板 id / 'drawer:<bay>-<seq>' → 角度(rad) 或拉出比例(0..1)
+  openMap: {}, activeDoorKey: null, activeDrawerKey: null,
   yaw: -0.52, pitch: 0.28, zoom: 1, hits: [],
   deliverTab: 'nesting', assemblyStep: -1, assemblyTimer: null,
   logs: []
@@ -3682,6 +3980,7 @@ function selectClassic() {
   const mfg = manufacturingCost(req, s.design, parts, nesting, connectors, assembly);
   state.current = { design: s.design, parts, bom: buildGeometry(req, s.design).bom, metrics: s.metrics, verification: null, storagePlan: null, nesting, connectors, assembly, mfg, classic: true };
   state.assemblyStep = -1;
+  resetOpenState(parts);
   $('modelTag').textContent = `候选 ${String(state.classic.selected + 1).padStart(2, '0')}`;
   renderHardwareLegend(); renderVerify(); renderDeliver(); draw();
 }
@@ -3693,6 +3992,7 @@ function selectPlan() {
   const req = state.req, design = p.design, parts = buildGeometry(req, design).parts;
   state.current = computeContext(req, design, parts);
   state.finish = design.finish || req.style || '原木';
+  resetOpenState(parts);
   document.querySelectorAll('#finishMode button').forEach(b => b.classList.toggle('active', b.dataset.finish === state.finish));
   state.assemblyStep = -1;
   $('modelTag').textContent = `${p.name} · ${parts.length} 块板件`;
@@ -3700,9 +4000,26 @@ function selectPlan() {
   renderHardwareLegend(); renderVerify(); renderDeliver(); draw();
 }
 
+function renderErgoPanel(e, userHeight) {
+  const box = $('ergoPanel'); if (!box) return;
+  if (!e) { box.innerHTML = '<div class="ergo-note">经典 1.0 模式按默认 170cm 基准，不含完整人体工学尺寸链。</div>'; return; }
+  const cells = [
+    ['身高', `${userHeight ?? 170} cm`], ['桌面高', `${e.deskHeight} mm`],
+    ['座椅高', `${e.seatHeight} mm`], ['坐姿肘高', `${e.elbowHeight} mm`],
+    ['坐姿眼高', `${e.sittingEyeHeight} mm`], ['显示器中心', `${e.monitorCenter} mm`],
+    ['推荐视距', `${e.viewDistance} mm`], ['膝部净空', `${e.kneeClearHeight}×${e.kneeClearDepth}`],
+    ['臂展取物', `${e.armReach} mm`], ['坐站交替桌面', `${e.standingDeskHeight} mm`]
+  ];
+  box.innerHTML = cells.map(([k, v]) => `<div class="ergo-item"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')
+    + '<div class="ergo-zones">' + (e.zones || []).map(z =>
+      `<span class="ergo-zone ${z.id === 'frequent' ? 'frequent' : ''}" title="${esc(z.advice)}">${esc(z.label)} ${z.min}–${z.max}mm</span>`).join('') + '</div>'
+    + `<div class="ergo-note">${esc(e.posture?.breakInterval || '')}；${esc(e.posture?.monitorTilt || '')}；${esc((e.zones || [])[1]?.advice || '')}。</div>`;
+}
+
 function renderVerify() {
   const c = state.current; if (!c) return;
   if (c.classic) {
+    renderErgoPanel(null);
     $('verifyScore').textContent = `得分 ${fmt(state.classic.outcome.solutions[state.classic.selected].score)}`;
     $('metrics').innerHTML = [
       ['净料成本', '¥' + fmt(c.metrics.cost), `预算 ¥${fmt(state.classic.req.budget)}`, ''],
@@ -3716,6 +4033,7 @@ function renderVerify() {
     return;
   }
   const m = c.metrics, v = c.verification;
+  renderErgoPanel(state.req?.ergonomics, state.req?.userHeight);
   $('verifyScore').textContent = `验证分 ${fmt(v.score)} · ${v.pass ? '通过' : '存在错误'}`;
   const desk = c.parts.find(p => p.name === '桌板');
   $('metrics').innerHTML = [
@@ -3901,16 +4219,52 @@ function pickInteractive(x, y) {
   return best;
 }
 
+const DOOR_STYLE_LABELS = { frame: '框线门', panel: '平板门', glass: '玻璃门', louver: '百叶门' };
+
+/** 生成/切换方案时重建逐件开合状态：默认只开第一扇门，其余门与抽屉闭合，直观体现独立控制。 */
+function resetOpenState(parts) {
+  const doors = parts.filter(p => p.name === '柜门' || p.name === '衣柜门').map(p => p.id);
+  const drawers = [...new Set(parts.filter(p => p.name === '抽屉面板').map(p => {
+    const m = /^drawer-front-(\d+)-(\d+)/.exec(p.id);
+    return m ? 'drawer:' + m[1] + '-' + m[2] : null;
+  }).filter(Boolean))];
+  const map = {};
+  doors.forEach((id, i) => { map[id] = i === 0 ? 0.62 : 0; });
+  drawers.forEach(k => { map[k] = 0; });
+  state.openMap = map;
+  state.activeDoorKey = doors[0] ?? null;
+  state.activeDrawerKey = drawers[0] ?? null;
+  state.doorOpen = state.activeDoorKey ? map[state.activeDoorKey] : 0;
+  state.drawerOpen = 0;
+}
+function setOpen(key, value, type) {
+  if (!key) return;
+  const max = type === 'door' ? MAX_DOOR_ANGLE : 1;
+  state.openMap[key] = Math.max(0, Math.min(max, Number(value) || 0));
+  if (type === 'door') { state.activeDoorKey = key; state.doorOpen = state.openMap[key]; }
+  else { state.activeDrawerKey = key; state.drawerOpen = state.openMap[key]; }
+}
+function openValue(key) { return key ? (state.openMap[key] ?? 0) : 0; }
+function firstKeyOf(type) {
+  return type === 'door' ? state.activeDoorKey : state.activeDrawerKey;
+}
+function partLabel(key, type) {
+  if (!key) return '无';
+  if (type === 'drawer') return '抽屉组 ' + key.replace('drawer:', '');
+  const p = state.current?.parts?.find(x => x.id === key);
+  return `${DOOR_STYLE_LABELS[p?.doorStyle] || '柜门'} ${key}`;
+}
+
 let openAnim = 0;
-/** 单击切换开合：用缓动动画过渡，滑块与三维状态同步。 */
-function animateOpen(kind, target, ms = 320) {
+/** 单击切换开合：用缓动动画过渡，滑块与三维状态同步（只作用于被点中的那一件）。 */
+function animateOpen(key, target, type, ms = 320) {
+  if (!key) return;
   cancelAnimationFrame(openAnim);
-  const key = kind === 'door' ? 'doorOpen' : 'drawerOpen';
-  const from = state[key] ?? 0, t0 = performance.now();
+  const from = openValue(key), t0 = performance.now();
   const tick = now => {
     const t = Math.min(1, Math.max(0, (now - t0) / ms));
     const e = 1 - Math.pow(1 - t, 3);
-    state[key] = from + (target - from) * e;
+    setOpen(key, from + (target - from) * e, type);
     draw();
     if (t < 1) openAnim = requestAnimationFrame(tick);
   };
@@ -3920,23 +4274,35 @@ function animateOpen(kind, target, ms = 320) {
 function syncOpenControls() {
   const open = state.assemblyStep < 0 && state.view !== 'explode';
   const parts = state.current?.parts || [];
-  const hasDoor = parts.some(p => p.name === '柜门' || p.name === '衣柜门');
-  const hasDrawer = parts.some(p => p.name === '抽屉面板');
+  const doorKeys = parts.filter(p => p.name === '柜门' || p.name === '衣柜门').map(p => p.id);
+  const drawerKeys = [...new Set(parts.filter(p => p.name === '抽屉面板').map(p => {
+    const m = /^drawer-front-(\d+)-(\d+)/.exec(p.id);
+    return m ? 'drawer:' + m[1] + '-' + m[2] : null;
+  }).filter(Boolean))];
+  if (!doorKeys.includes(state.activeDoorKey)) state.activeDoorKey = doorKeys[0] ?? null;
+  if (!drawerKeys.includes(state.activeDrawerKey)) state.activeDrawerKey = drawerKeys[0] ?? null;
+  state.doorOpen = openValue(state.activeDoorKey);
+  state.drawerOpen = openValue(state.activeDrawerKey);
   const d = $('doorOpen'), dr = $('drawerOpen');
   if (d) {
-    d.disabled = !open || !hasDoor;
-    d.value = (state.doorOpen ?? 0).toFixed(2);
-    d.title = !hasDoor ? '当前方案不含柜门' : !open ? '爆炸图/装配演示中不演示开合' : '拖动滑块，或直接在三维视图中拖动柜门';
+    d.disabled = !open || !doorKeys.length;
+    d.value = state.doorOpen.toFixed(2);
+    d.title = !doorKeys.length ? '当前方案不含柜门' : !open ? '爆炸图/装配演示中不演示开合'
+      : '选中：' + partLabel(state.activeDoorKey, 'door') + '；也可直接在三维视图中拖动任一柜门';
     const out = $('doorOpenOut');
-    if (out) out.textContent = hasDoor ? Math.round((state.doorOpen ?? 0) * 180 / Math.PI) + '°' : '—';
+    if (out) out.textContent = doorKeys.length ? Math.round(state.doorOpen * 180 / Math.PI) + '°' : '—';
   }
   if (dr) {
-    dr.disabled = !open || !hasDrawer;
-    dr.value = (state.drawerOpen ?? 0).toFixed(2);
-    dr.title = !hasDrawer ? '当前方案不含抽屉' : !open ? '爆炸图/装配演示中不演示开合' : '拖动滑块，或直接在三维视图中拖动抽屉';
+    dr.disabled = !open || !drawerKeys.length;
+    dr.value = state.drawerOpen.toFixed(2);
+    dr.title = !drawerKeys.length ? '当前方案不含抽屉' : !open ? '爆炸图/装配演示中不演示开合'
+      : '选中：' + partLabel(state.activeDrawerKey, 'drawer') + '；也可直接在三维视图中拖动任一抽屉';
     const out = $('drawerOpenOut');
-    if (out) out.textContent = hasDrawer ? Math.round((state.drawerOpen ?? 0) * 100) + '%' : '—';
+    if (out) out.textContent = drawerKeys.length ? Math.round(state.drawerOpen * 100) + '%' : '—';
   }
+  const lbl = $('activePartLabel');
+  if (lbl) lbl.textContent = `当前部件：${partLabel(state.activeDrawerKey && state.drawerOpen > 0 ? state.activeDrawerKey : state.activeDoorKey,
+    state.activeDrawerKey && state.drawerOpen > 0 ? 'drawer' : 'door')}`;
 }
 
 function initCanvas() {
@@ -3944,10 +4310,6 @@ function initCanvas() {
   if (!c) return;
   let drag = null, lx = 0, ly = 0, hover = '';
   const local = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const moveTo = (kind, value) => {
-    if (kind === 'door') state.doorOpen = Math.max(0, Math.min(MAX_DOOR_ANGLE, value));
-    else state.drawerOpen = Math.max(0, Math.min(1, value));
-  };
   const setHover = hit => {
     const key = hit ? hit.type : '';
     if (key === hover) return;
@@ -3962,7 +4324,9 @@ function initCanvas() {
     const hit = pickInteractive(x, y);
     lx = e.clientX; ly = e.clientY;
     if (hit) {
-      drag = { mode: hit.type, hit, sx: e.clientX, sy: e.clientY, start: hit.type === 'door' ? state.doorOpen : state.drawerOpen, moved: false };
+      // 选中这一件：滑块、读数与键盘随后都只作用于它，其它门/抽屉保持各自状态
+      setOpen(hit.key, hit.value, hit.type);
+      drag = { mode: hit.type, hit, key: hit.key, start: hit.value, sx: e.clientX, sy: e.clientY, moved: false };
     } else {
       drag = { mode: 'orbit', sx: e.clientX, sy: e.clientY, moved: false };
     }
@@ -3986,7 +4350,7 @@ function initCanvas() {
     }
     // 柜门/抽屉：把指针位移投影到该部件的开合方向，按 1:1 屏幕灵敏度换算开合量
     const along = dx * drag.hit.dir[0] + dy * drag.hit.dir[1];
-    moveTo(drag.mode, drag.start + along / Math.max(8, drag.hit.pxPerUnit));
+    setOpen(drag.key, drag.start + along / Math.max(8, drag.hit.pxPerUnit), drag.mode);
     draw();
   });
 
@@ -3998,8 +4362,8 @@ function initCanvas() {
     if (d.mode === 'orbit') { c.style.cursor = ''; hover = ''; setHover(pickInteractive(...local(e))); return; }
     if (!d.moved) {
       // 单击（未拖动）：切换全开/关闭
-      if (d.mode === 'door') animateOpen('door', (state.doorOpen ?? 0) < 0.35 ? 1.15 : 0);
-      else animateOpen('drawer', (state.drawerOpen ?? 0) < 0.3 ? 0.85 : 0);
+      if (d.mode === 'door') animateOpen(d.key, d.hit.value < 0.35 ? MAX_DOOR_ANGLE : 0, 'door');
+      else animateOpen(d.key, d.hit.value < 0.3 ? 0.85 : 0, 'drawer');
     }
     setHover(null);
   };
@@ -4017,8 +4381,14 @@ function initCanvas() {
     else if (k === 'ArrowDown') state.pitch = Math.max(-0.2, state.pitch - 0.06);
     else if (k === '+' || k === '=') state.zoom = Math.min(2.2, state.zoom * 1.08);
     else if (k === '-' || k === '_') state.zoom = Math.max(0.55, state.zoom / 1.08);
-    else if (k === 'o' || k === 'O') { animateOpen('door', (state.doorOpen ?? 0) < 0.35 ? 1.15 : 0); return; }
-    else if (k === 'd' || k === 'D') { animateOpen('drawer', (state.drawerOpen ?? 0) < 0.3 ? 0.85 : 0); return; }
+    else if (k === 'o' || k === 'O') {
+      const key = firstKeyOf('door');
+      animateOpen(key, openValue(key) < 0.35 ? MAX_DOOR_ANGLE : 0, 'door'); return;
+    }
+    else if (k === 'd' || k === 'D') {
+      const key = firstKeyOf('drawer');
+      animateOpen(key, openValue(key) < 0.3 ? 0.85 : 0, 'drawer'); return;
+    }
     else return;
     e.preventDefault(); draw();
   });
@@ -4119,8 +4489,11 @@ function bind() {
   };
   $('viewMode').querySelectorAll('button').forEach(b => b.onclick = () => {
     state.view = b.dataset.view;
-    // 进入正视图时柜门/抽屉复位闭合，保证立面尺寸图干净；之后仍可拖动或调滑块重新打开
-    if (state.view === 'front') { state.doorOpen = 0; state.drawerOpen = 0; }
+    // 进入正视图时所有柜门/抽屉复位闭合，保证立面尺寸图干净；之后仍可逐件拖动重新打开
+    if (state.view === 'front') {
+      for (const key of Object.keys(state.openMap)) state.openMap[key] = 0;
+      state.doorOpen = 0; state.drawerOpen = 0;
+    }
     $('viewMode').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
     draw();
   });
@@ -4133,8 +4506,14 @@ function bind() {
   $('showHardware').onchange = e => { state.showHardware = e.target.checked; renderHardwareLegend(); draw(); };
   $('showHuman').onchange = e => { state.showHuman = e.target.checked; draw(); };
   $('showDims').onchange = e => { state.showDims = e.target.checked; draw(); };
-  $('doorOpen').oninput = e => { cancelAnimationFrame(openAnim); state.doorOpen = Number(e.target.value); draw(); };
-  $('drawerOpen').oninput = e => { cancelAnimationFrame(openAnim); state.drawerOpen = Number(e.target.value); draw(); };
+  $('doorOpen').oninput = e => {
+    cancelAnimationFrame(openAnim);
+    setOpen(state.activeDoorKey, Number(e.target.value), 'door'); draw();
+  };
+  $('drawerOpen').oninput = e => {
+    cancelAnimationFrame(openAnim);
+    setOpen(state.activeDrawerKey, Number(e.target.value), 'drawer'); draw();
+  };
   $('zoomIn').onclick = () => { state.zoom = Math.min(2.2, state.zoom * 1.15); draw(); };
   $('zoomOut').onclick = () => { state.zoom = Math.max(0.55, state.zoom / 1.15); draw(); };
   $('deliverTabs').querySelectorAll('button').forEach(b => b.onclick = () => {
